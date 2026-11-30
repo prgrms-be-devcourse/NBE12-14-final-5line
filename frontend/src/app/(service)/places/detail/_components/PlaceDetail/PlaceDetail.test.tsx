@@ -99,3 +99,14 @@ describe('DB 장소 상세 화면',()=>{
     expect(screen.queryByRole('heading', { name: '확인된 정상 이용요금' })).toBeNull();
   });
 });
+
+
+it('상세 탭과 오류 제보가 같은 장소에서도 중복 React 키 없이 표시된다',async()=>{
+  const errors=vi.spyOn(console,'error').mockImplementation(()=>{});
+  try {
+    mount();
+    expect(await screen.findByRole('heading',{name:'DB 장소'})).toBeTruthy();
+    expect(screen.getByRole('button',{name:'오류 제보'})).toBeTruthy();
+    expect(errors.mock.calls.some(args=>args.some(value=>String(value).includes('same key')))).toBe(false);
+  } finally { errors.mockRestore(); }
+});

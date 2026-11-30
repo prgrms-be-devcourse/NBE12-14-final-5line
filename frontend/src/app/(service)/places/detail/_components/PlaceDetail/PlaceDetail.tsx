@@ -92,7 +92,7 @@ export default function PlaceDetail() {
               {phoneHref && <a href={phoneHref}>전화하기</a>}
               {homepage && <a href={homepage} target="_blank" rel="noopener noreferrer">홈페이지 ↗</a>}
             </div>
-            <PlaceDetailNavigation key={place.id}/>
+            <PlaceDetailNavigation key={`navigation-${place.id}`}/>
             <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(250px,.55fr)] md:gap-[60px]">
               <div>
                 {place.description?.trim() && <section className={sectionClassName} aria-labelledby="place-introduction">
@@ -149,7 +149,7 @@ export default function PlaceDetail() {
                 <Link href={returnUrl} scroll={false} className={actionClassName}>다른 장소 살펴보기</Link>
               </aside>
             </div>
-            <PlaceReportForm key={place.id} placeId={place.id} />
+            <PlaceReportForm key={`report-${place.id}`} placeId={place.id} />
             <PlaceReviews placeId={place.id} />
             <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-[#ececf2] bg-white px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:hidden">
               <FavoritePlaceButton placeId={place.id} iconOnly placeName={place.name}/>
