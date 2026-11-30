@@ -150,3 +150,38 @@
 - 앞선 전체 프런트 테스트 197개 및 빌드 통과. 추가 요금 구분 파싱 검증 진행. 브라우저 접근 비활성화로 화면 검증 미완료.
 - 오투 반일·주간 대인/소인 평일·주말 비교, 비발디 시간권 대인/소인 비교, 엘리시안 운영/준비시간 비교를 보완. 곤지암 기준 14~15px 숫자 및 행 간격 통일.
 - 최종 프런트 테스트 199개 및 빌드 통과. 브라우저 시각 검증은 미완료. 관련 프런트 파일만 기존 공유 브랜치에 업로드.
+
+### 2026-11-30 장소 정보 오류 제보 및 관리자 검토
+- 빈 관리자 오류 제보/내 제보 상태 화면을 실제 API로 연결. 장소 상세에 항목별 제보 폼, 출처 링크, 접수 결과 추가.
+- V38 place_error_report와 접수/본인 조회/관리자 목록/처리 API 구현. 상태 필터·페이지·검토 시작·완료/반려 답변·기존 AdminPlaceDetail 수정 화면 연결.
+- 로그인/관리자 권한, 중복 접수 및 하루 10건 제한, URL 검증, 완료 제보 재처리 차단. 탈퇴 시 제보 본문·링크·답변 익명화.
+- 기존 V35 테스트 고정과 시드 제외 유지. 테스트 전용 반복 마이그레이션은 V38 원본 SQL을 재사용.
+- 프런트 테스트 201개·빌드 성공, 린트 오류 0개(기존 이미지 경고 2개). 백엔드 제보 및 전체 회귀 검증 진행 중.
+- 기존 데이터 수집 미커밋 변경 보존. 운영 DB·GitHub 변경 없음. 실행 중인 기존 백엔드에는 아직 반영하지 않음.
+
+### 2026-11-30 팀원 동기화 및 관심 종목 추천
+- origin/develop c4368eb까지 fast-forward, stash `backup local reports and research before develop sync`로 미커밋/미추적 작업 보관 후 복원. build.gradle.kts 충돌은 팀원 운영 비교와 기존 Import 작업 모두 보존.
+- 팀원 V37~V40과 겹치는 로컬 전용 상세정보/제보를 V41/V42로 이동. 로컬 history 2행 백업: /private/tmp/outpick-flyway-before-team-sync.tsv. script/checksum 확인 후 버전·파일명만 조정, 팀원 마이그레이션 4개 적용 및 백엔드 정상 기동. V41 미공유 내보내기의 false 문자열 오류 수정, 로컬 체크섬 2130113458로 동기화.
+- V43 member_interest 복합 PK/FK, GET/PUT /api/v1/members/me/interests, 공개 GET /api/v1/places/recommendations 추가. 회원 ID는 인증에서만 사용. 공개 7개 카테고리·종목 목록을 재사용.
+- 추천 후보/거리/계절/즐겨찾기·공개 후기 집계/정렬은 DB CTE에서 계산하고 최대 요청 개수만 반환. 관심 일치 우선, 카테고리별 순번으로 다양성, 부족분 POPULAR_FALLBACK 명시. 스노클링 안전 검증 정책 보존.
+- 실제 별점 컬럼 없음: ratingAvailable=false, 30% 평점 요소 제외. 거리 0.4/운영 0.2/인기도 0.1 사용, 누락 요소 제외 후 재정규화. 운영 시즌과 당일 영업 보장 구분. 가중치는 app.recommendation.* 속성으로 조정 가능.
+- 홈 추천/관심 탭·위치 동의·거부·해제, 마이페이지 관심 다중 선택 및 ActionToast 연동. 기존 탐색 카드 본문을 PlaceCardBody로 추출해 동일 표시 유지. 회원별 관심 캐시 분리, 저장 즉시 추천 무효화.
+- 추천 API 통합 5개 통과, 프런트 205개·린트 오류 0개·빌드 통과. 로컬 공개 Place 680건, 비회원 limit=10/위치 없음/동시성1, 워밍업10회 후60회: P50 21.66ms/P95 31.11ms, 10건 중복0. 개인화 성능/운영 환경 P95는 미측정.
+- 백엔드 전체 검사에서 기존 미공유 V41 boolean SQL 오류 확인 후 수정, 나머지 검사 진행 중. 브라우저 시각 검증 미완료, GitHub 업로드 없음.
+- 후속 실내외: 기존 자료/DB 근거만 재사용하는 PlaceEnvironmentCommand와 BOTH 필터 호환 준비. 1차 dry-run 124개 복구 가능/344개 추가 근거 필요, 아직 미적용.
+
+### 관심 종목 추천 및 실내외 분류 최종 검증
+- 팀원 동기화 후 불필요해진 V35 테스트 보조 Java 마이그레이션 제거. 백엔드 전체 222개 실행 중 V41 SQL 때문에 실패한 4개 수정. 실패 항목 및 영향 범위(신규 DB/추천/제보/검색) 35개 재실행 모두 통과. 후속 추천 다양성/휴업 동점 정렬을 포함한 추천 7개 재검증도 모두 통과.
+- 최종 프런트 전체 205개 통과, 린트 오류 0/기존 이미지 경고 2, 프로덕션 빌드 통과. 홈/관심 종목 라우트 HTTP 200. 브라우저 접근 비활성화로 화면 시각/375px 실기 검증은 미완료.
+- V43 관심 종목, V44 기존 근거 실내외 복구, V45 통합 MD 분류 근거 반영. 장소 ID/회원/후기/즐겨찾기 유지. V44 115개+V45 14개=실제 신규 분류129개. 공개9종목 분류366개, 미분류314개(원본 근거 부족290/동일 이름·주소 중복검수24). 추가 조사·추정 분류 없음.
+- 실제 검색: INDOOR 25곳 / OUTDOOR 344곳 / BOTH3곳은 양쪽에 포함. 이 값은 검색 중복 집계이며 합계 장소 수가 아님. 비회원 interests API 401, 헬스 UP, 추천10건/중복0.
+- 로컬 백엔드 정상 설정으로 재시작하여 V45까지 적용; out-of-order는 최초 팀원 이력 정렬 때만 사용. 프런트 개발 서버도 빌드 후 재시작. GitHub commit/push/PR/merge 없음.
+- 주요 신규 파일: RecommendationController.java, RecommendationService.java, RecommendationApiTests.java, PlaceEnvironmentCommand.java, V43~V45, frontend/src/domains/recommendation/{api.ts,HomeRecommendations.tsx,InterestSettings.tsx,Recommendation.test.tsx}, frontend/src/domains/place/components/PlaceCardBody.tsx.
+- 주요 수정 파일: SecurityConfig.java, PlaceSearchRepository.java, frontend PlaceExplorer.tsx/HomePage.tsx, accountNavigationItems.ts/AccountSidebar.test.tsx, placeApi.ts. V41 및 SharedResearchExportCommand.java의 미공유 SQL boolean 호환성도 보완.
+
+### 이슈 #65 업로드 준비: 로그인 겹침 및 스노클링 제거
+- 로그인 겹침 원인인 공통 CSS의 filled-field padding-top:0을 인증 화면에서 덮어쓰고 라벨/입력 줄 높이 분리. 자동완성 :autofill/:placeholder-shown 대응, 로그인/가입 공통 적용.
+- 스노클링을 PUBLIC_CATEGORIES/PUBLIC_ACTIVITY_TYPES, 홈, 탐색, 추천 후보, 관심 선택에서 제외. 저장된 옛 관심 값은 공개 응답에서 제외하며 DB 기록은 유지. 이전 카테고리 링크는 전체 탐색으로 전환, 관리자 조사 후보 패널도 비노출.
+- 스노클링 전용 장소 상세/검색 차단, 다른 공개 종목이 연결된 장소는 유지. 후기/즐겨찾기/장소 물리 삭제 없음.
+- 제거 정책 포함 추천8개+검색23개=31개 최신 백엔드 검사 통과. 프런트205개 통과, 린트 오류0/기존 이미지 경고2, 최종 빌드 성공. 이전 신규DB/제보/추천/검색35개 재검증도 통과.
+- 이슈 https://github.com/prgrms-be-devcourse/NBE12-14-final-5line/issues/65, 브랜치 feat/#65-recommendation-reports. develop c4368eb 기준. 미완성 별도 수집 스크립트·개인 자료는 업로드에서 제외.

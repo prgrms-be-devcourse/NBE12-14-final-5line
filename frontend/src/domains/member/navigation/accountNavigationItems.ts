@@ -11,6 +11,7 @@ export const memberShortcutItems = [
 ];
 
 export const memberNavigationItems = [
+  { label: '관심 종목', href: '/mypage/interests/', Icon: Bookmark },
   memberReportLink,
   ...memberShortcutItems,
   { label: '알림함', href: '/mypage/notifications/', Icon: Bell },

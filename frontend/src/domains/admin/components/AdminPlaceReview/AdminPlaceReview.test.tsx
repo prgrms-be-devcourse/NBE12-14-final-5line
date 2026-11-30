@@ -113,18 +113,8 @@ it('장소 초안을 저장하면 목록을 갱신하고 종목과 출처가 비
   expect(screen.getByText('등록된 출처가 없어요.')).toBeTruthy();
 });
 
-it('스노클링 후보를 입수 미확인 검수 대기로 표시하고 공개 추천으로 안내하지 않는다', async () => {
-  server.use(
-    regions,
-    http.get(placesUrl, () => HttpResponse.json({ items: [], page: 0, size: 20, totalElements: 0 })),
-    http.get(`${api}/admin/place-candidates/snorkeling`, () => HttpResponse.json({
-      items: [{ candidateId: 'candidate-1', facilityName: '검수 대기 해변', reviewStatus: 'PENDING',
-        recommendable: false, existingPlaceId: null }], page: 0, size: 20, totalElements: 1,
-    }))
-  );
+it('제거한 스노클링 조사 후보 영역을 표시하지 않는다',async()=>{
+  server.use(regions,http.get(placesUrl,()=>HttpResponse.json({items:[],page:0,size:20,totalElements:0})));
   renderPlaces();
-  const review = within(screen.getByRole('region', { name: '스노클링 조사 후보' }));
-  expect(await review.findByText('검수 대기 해변')).toBeTruthy();
-  expect(review.getByText('입수 미확인 · 검수 대기')).toBeTruthy();
-  expect(review.getByText(/공개 추천에 표시되지 않습니다/)).toBeTruthy();
+  expect(screen.queryByRole('region',{name:'스노클링 조사 후보'})).toBeNull();
 });

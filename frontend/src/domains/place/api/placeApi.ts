@@ -5,7 +5,7 @@ import type { PlaceMapBounds } from '../types/kakaoMap.type';
 export const seasonCodes: Record<string, string> = { 봄: 'SPRING', 여름: 'SUMMER', 가을: 'AUTUMN', 겨울: 'WINTER' };
 export const environmentCodes: Record<string, string> = { 실내: 'INDOOR', 실외: 'OUTDOOR' };
 export const seasonLabel = (value: string) => Object.entries(seasonCodes).find(([, code]) => code === value)?.[0] ?? value;
-export const environmentLabel = (value: string | null) => Object.entries(environmentCodes).find(([, code]) => code === value)?.[0] ?? value ?? '실내외 미확인';
+export const environmentLabel = (value: string | null) => value === 'BOTH' ? '실내·실외' : Object.entries(environmentCodes).find(([, code]) => code === value)?.[0] ?? value ?? '실내외 미확인';
 const placeSearchLimit = 50;
 
 export async function getPlaceCatalog(signal?: AbortSignal): Promise<PlaceCatalog> {

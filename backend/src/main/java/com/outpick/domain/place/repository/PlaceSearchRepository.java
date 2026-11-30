@@ -112,7 +112,7 @@ public class PlaceSearchRepository {
             conditions.add(activity.get("activityType").get("name")
                     .in(com.outpick.domain.place.service.PlaceFilterService.PUBLIC_ACTIVITY_TYPES));
             if (!request.activityTypeIds().isEmpty()) conditions.add(activity.get("activityType").get("id").in(request.activityTypeIds()));
-            if (request.environmentType() != null) conditions.add(cb.equal(activity.get("environmentType"), request.environmentType()));
+            if (request.environmentType() != null) conditions.add(activity.get("environmentType").in(request.environmentType(), "BOTH"));
             if (request.season() != null) {
                 var seasonQuery = activityQuery.subquery(Integer.class);
                 var season = seasonQuery.from(PlaceActivitySeason.class);

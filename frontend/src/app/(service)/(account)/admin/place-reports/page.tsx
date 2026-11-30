@@ -1,3 +1,2 @@
-export default function Page() {
-  return <h1 className="text-3xl font-extrabold tracking-tight">오류 제보</h1>;
-}
+import PlaceReports from '@/domains/place-reports/PlaceReports';
+export default function Page() { return <PlaceReports admin/>; }

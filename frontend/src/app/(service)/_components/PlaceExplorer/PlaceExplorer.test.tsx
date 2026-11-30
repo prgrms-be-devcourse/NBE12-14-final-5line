@@ -459,15 +459,10 @@ it('장소 카드에서 미확인 요금·출처와 상세 도로명주소를 �
   expect(within(card as HTMLElement).queryByRole('link', { name: /카카오맵 길찾기/ })).toBeNull();
 });
 
-it('지도 범위가 남아 있어도 좌표 없는 스노클링 장소를 목록에서 제외하지 않는다',async()=>{
-  window.history.replaceState(null,'','/explore/?category=스노클링&south=37&west=127&north=38&east=128');
-  server.use(http.get(base+'/filters',()=>HttpResponse.json({regions:[],categories:[{id:15,name:'스노클링',activityTypeIds:[15]}]})),http.get(base,({request})=>{
-    const params=new URL(request.url).searchParams;
-    expect(params.getAll('activityTypeIds')).toEqual(['15']);
-    expect(params.has('south')).toBe(false);
-    return HttpResponse.json({items:[{id:999,name:'스노클링 검증 장소',address:'제주',latitude:null,longitude:null}],page:0,size:50,totalElements:1});
-  }));
+it('제거한 스노클링 공유 링크는 전체 탐색으로 돌아간다',async()=>{
+  window.history.replaceState(null,'','/explore/?category=스노클링');
+  server.use(http.get(base+'/filters',()=>HttpResponse.json({regions:[],categories:[{id:1,name:'스키',activityTypeIds:[1]}]})),http.get(base,()=>HttpResponse.json({items:[],page:0,size:50,totalElements:0})));
   mount();
-  expect(await screen.findByRole('heading',{name:'스노클링 검증 장소'})).toBeTruthy();
-  expect(screen.getByLabelText('테스트 지도').getAttribute('data-ids')).toBe('');
+  expect(await screen.findByRole('button',{name:/스키/})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:/스노클링/})).toBeNull();
 });

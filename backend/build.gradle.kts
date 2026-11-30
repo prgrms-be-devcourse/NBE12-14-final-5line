@@ -180,3 +180,15 @@ tasks.register<JavaExec>("comparePlaceOperatingInfo") {
 	systemProperty("spring.devtools.restart.enabled", "false")
 	javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
+
+tasks.register<JavaExec>("exportSharedResearch") {
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.outpick.domain.place.importer.SharedResearchExportCommand"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register<JavaExec>("exportPlaceEnvironments") {
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.outpick.domain.place.importer.PlaceEnvironmentCommand"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
