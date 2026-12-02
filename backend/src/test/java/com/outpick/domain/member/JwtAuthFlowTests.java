@@ -25,11 +25,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @AutoConfigureMockMvc
 @Testcontainers
+@org.springframework.test.context.event.RecordApplicationEvents
 class JwtAuthFlowTests {
     @Container @ServiceConnection static MySQLContainer mysql = new MySQLContainer("mysql:8.4.13");
     @Autowired MockMvc mvc;
     @Autowired MemberRepository members;
     @Autowired RefreshTokenRepository refreshTokens;
+    @Autowired org.springframework.test.context.event.ApplicationEvents events;
 
     @Test
     @DisplayName("로그인 쿠키의 액세스 토큰으로 인증하고 리프레시 토큰은 한 번만 회전한다")
@@ -47,15 +49,27 @@ class JwtAuthFlowTests {
 
         mvc.perform(client.auth(post("/api/v1/auth/refresh"))).andExpect(status().isForbidden());
 
+        var stolenRefresh = client.refreshCookie();
         var refreshed = mvc.perform(client.csrf(post("/api/v1/auth/refresh")))
                 .andExpect(status().isNoContent()).andReturn();
         assertThat(refreshed.getResponse().getCookie("outpick_access")).isNotNull();
         assertThat(refreshed.getResponse().getCookie("outpick_refresh")).isNotNull();
+        mvc.perform(get("/api/v1/members/me").cookie(refreshed.getResponse().getCookie("outpick_access")))
+                .andExpect(status().isOk());
         mvc.perform(client.csrf(post("/api/v1/auth/refresh"))).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/members/me").cookie(refreshed.getResponse().getCookie("outpick_access")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(client.auth(get("/api/v1/members/me"))).andExpect(status().isUnauthorized());
+        assertThat(events.stream(com.outpick.domain.member.security.MemberAuthenticationRevoked.class).count()).isEqualTo(1);
         mvc.perform(post("/api/v1/auth/refresh")
                         .cookie(client.csrfCookie(), refreshed.getResponse().getCookie("outpick_refresh"))
                         .header(client.header(), client.token()))
                 .andExpect(status().isUnauthorized());
+        client.login("jwt@example.com", "password123");
+        mvc.perform(post("/api/v1/auth/refresh").cookie(client.csrfCookie(), stolenRefresh)
+                        .header(client.header(), client.token())).andExpect(status().isUnauthorized());
+        mvc.perform(client.auth(get("/api/v1/members/me"))).andExpect(status().isOk());
+        assertThat(events.stream(com.outpick.domain.member.security.MemberAuthenticationRevoked.class).count()).isEqualTo(1);
     }
 
     @Test

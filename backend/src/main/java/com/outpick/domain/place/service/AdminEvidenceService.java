@@ -98,6 +98,40 @@ public class AdminEvidenceService {
     }
 
     @Transactional
+    public void updatePrice(long memberId,long placeId,long priceId,com.outpick.domain.place.dto.AdminPriceUpdateRequest request) {
+        requirePlace(memberId,placeId);
+        if(!SOURCES.contains(request.sourceKind())||!validSource(request.sourceUrl())||
+            (request.freeOfCharge()&&request.amountKrw()!=0)||
+            (request.validFrom()!=null&&request.validUntil()!=null&&request.validFrom().isAfter(request.validUntil())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"금액·출처·기간을 확인해 주세요.");
+        int updated=jdbc.update("""
+            UPDATE place_price SET ticket_name=?,amount_krw=?,free_of_charge=?,source_kind=?,source_url=?,
+              checked_at=?,valid_from=?,valid_until=?,verification_status='NEEDS_REVIEW',verified_at=NULL
+            WHERE place_id=? AND price_id=? AND price_basis='NORMAL'
+            """,request.ticketName(),request.amountKrw(),request.freeOfCharge(),request.sourceKind(),request.sourceUrl(),
+            request.checkedAt(),request.validFrom(),request.validUntil(),placeId,priceId);
+        if(updated==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    @Transactional
+    public void updateFact(long memberId,long placeId,long factId,AdminFactDraftRequest request) {
+        requirePlace(memberId,placeId);
+        if(!SOURCES.contains(request.sourceKind())||!validSource(request.sourceUrl())||
+            !request.fieldKey().matches("[A-Za-z][A-Za-z0-9]{1,79}")||
+            (request.validFrom()!=null&&request.validUntil()!=null&&request.validFrom().isAfter(request.validUntil())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"상세정보·출처·기간을 확인해 주세요.");
+        try { if(json.readTree(request.valueJson()).isNull())throw new IllegalArgumentException(); }
+        catch(RuntimeException ex){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"값을 확인해 주세요.");}
+        int updated=jdbc.update("""
+            UPDATE place_detail_fact SET field_key=?,value_json=?,source_kind=?,source_url=?,checked_at=?,
+              valid_from=?,valid_until=?,verification_status='NEEDS_REVIEW',verified_at=NULL
+            WHERE place_id=? AND fact_id=?
+            """,request.fieldKey(),request.valueJson(),request.sourceKind(),request.sourceUrl(),request.checkedAt(),
+            request.validFrom(),request.validUntil(),placeId,factId);
+        if(updated==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    @Transactional
     public void reviewPrice(long memberId, long placeId, long priceId, String status) {
         requirePlace(memberId, placeId);
         var rows = jdbc.query("""

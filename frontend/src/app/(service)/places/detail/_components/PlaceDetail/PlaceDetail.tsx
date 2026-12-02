@@ -92,7 +92,7 @@ export default function PlaceDetail() {
               {phoneHref && <a href={phoneHref}>전화하기</a>}
               {homepage && <a href={homepage} target="_blank" rel="noopener noreferrer">홈페이지 ↗</a>}
             </div>
-            <PlaceDetailNavigation key={place.id}/>
+            <PlaceDetailNavigation key={`navigation-${place.id}`}/>
             <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(250px,.55fr)] md:gap-[60px]">
               <div>
                 {place.description?.trim() && <section className={sectionClassName} aria-labelledby="place-introduction">

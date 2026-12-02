@@ -1,3 +1,4 @@
+import AdminEvidenceEditor from './AdminEvidenceEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { createAdminFact, createAdminPrice, getAdminEvidence, reviewAdminEvidence } from '../../api/adminApi';
@@ -31,7 +32,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
   };
   const addFactDraft = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
-    addFact.mutate({ fieldKey: text(data, 'fieldKey'), valueJson: text(data, 'valueJson'),
+    addFact.mutate({ fieldKey: text(data, 'fieldKey'), valueJson: /^[{[]/.test(text(data,'valueJson')) ? text(data,'valueJson') : JSON.stringify(text(data,'valueJson')),
       sourceKind: text(data, 'sourceKind'), sourceUrl: text(data, 'sourceUrl'),
       checkedAt: text(data, 'checkedAt'), validFrom: optional(data, 'validFrom'), validUntil: optional(data, 'validUntil') },
     { onSuccess: () => form.reset() });
@@ -75,8 +76,8 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
     <details className="rounded-lg border border-slate-200 p-3 text-sm">
       <summary className="cursor-pointer font-semibold">상세·안전정보 후보 추가</summary>
       <form className="mt-3 grid gap-2 sm:grid-cols-2" onSubmit={addFactDraft}>
-        <label className={placeFieldLabel}>정보 키<input name="fieldKey" required className={placeField} placeholder="예: snorkelingSafety" /></label>
-        <label className={`${placeFieldLabel} sm:col-span-2`}>JSON 값<textarea name="valueJson" required className={placeField} rows={3} placeholder='{"entryStatus":"UNKNOWN"}' /></label>
+        <label className={placeFieldLabel}>정보 종류<select name="fieldKey" required className={placeField}><option value="operatingHours">이용 시간</option><option value="restDays">휴무일</option><option value="openingDate">개장일</option><option value="closingDate">폐장일</option><option value="parking">주차장</option><option value="amenities">편의시설</option><option value="usageRestrictions">이용 제한</option><option value="contactPhone">전화번호</option></select></label>
+        <label className={`${placeFieldLabel} sm:col-span-2`}>내용<textarea name="valueJson" required className={placeField} rows={3} placeholder="예: 평일 09:00~18:00, 주말 09:00~19:00" /></label>
         <label className={placeFieldLabel}>출처 종류<select name="sourceKind" className={placeField}><option value="OFFICIAL_WEBSITE">공식 홈페이지</option><option value="OFFICIAL_PUBLIC_DATA">공공데이터</option><option value="OFFICIAL_TOURISM_ARTICLE">관광공사</option><option value="TOUR_API">TourAPI</option></select></label>
         <label className={placeFieldLabel}>출처 URL<input name="sourceUrl" type="url" required className={placeField} /></label>
         <label className={placeFieldLabel}>확인 시각<input name="checkedAt" type="datetime-local" required className={placeField} /></label>
@@ -96,6 +97,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
         <strong>{price.ticketName || price.priceKind} · {price.freeOfCharge ? '무료' : price.amountKrw === null ? '금액 미확인' : `${price.amountKrw.toLocaleString()}원`}</strong>
         <p>{price.priceBasis} · {labels[price.status]} · 적용 {price.validFrom ?? '시작 미확인'} ~ {price.validUntil ?? '종료 미확인'}</p>
         <p>출처 {price.sourceUrl ?? '미등록'} · 확인일 {price.checkedAt?.slice(0, 10) ?? '미확인'}</p>
+        {price.priceBasis==='NORMAL'&&<AdminEvidenceEditor key={`price-${price.id}`} placeId={placeId} price={price}/>}
         {controls('prices', price.id, price.status)}
       </li>)}</ul>
       <h5 className="text-sm font-semibold">상세·안전정보 {evidence.data.facts.length}건</h5>
@@ -105,6 +107,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
         <p>출처 {fact.sourceUrl ?? '미등록'} · 확인일 {fact.checkedAt?.slice(0, 10) ?? '미확인'}</p>
         <p>적용 {fact.validFrom ?? '시작 미확인'} ~ {fact.validUntil ?? '종료 미확인'}</p>
         <details><summary>원본 값 보기</summary><pre className="mt-2 whitespace-pre-wrap">{fact.valueJson}</pre></details>
+        <AdminEvidenceEditor key={`fact-${fact.id}`} placeId={placeId} fact={fact}/>
         {controls('facts', fact.id, fact.status)}
       </li>)}</ul>
     </>}

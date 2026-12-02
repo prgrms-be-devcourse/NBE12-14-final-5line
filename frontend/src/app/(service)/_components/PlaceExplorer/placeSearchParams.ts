@@ -25,7 +25,7 @@ function optionName(value: string | null, fallback = '') {
 export function readPlaceSearchParams(params: Pick<URLSearchParams, 'get'>): PlaceSearchFilters {
   return {
     query: (params.get('query') ?? '').trim(),
-    category: optionName(params.get('category'), '전체'),
+    category: params.get('category') === '스노클링' ? '전체' : optionName(params.get('category'), '전체'),
     region: optionName(params.get('region')),
     season: allowedValue(params.get('season'), seasons),
     environment: allowedValue(params.get('environment'), ['실내', '실외']),

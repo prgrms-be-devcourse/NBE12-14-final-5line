@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { placeSecondaryButton } from '@/domains/admin/components/adminPlaceStyles';
-import { readPositiveInteger } from '@/domains/admin/navigation/adminPlaceRoutes';
+import { adminPlaceHref, readPositiveInteger } from '@/domains/admin/navigation/adminPlaceRoutes';
 import { usePlaceDetail } from '@/domains/place/hooks/usePlaces';
 import { ApiError } from '@/shared/lib/http/apiError';
 import NoticeWorkspace from './NoticeWorkspace';
@@ -22,7 +22,10 @@ export default function NoticePlacePage() {
       <Link href={noticePlaceHref(search)} className={placeSecondaryButton}>
         <ChevronLeft size={16} aria-hidden /> 장소 목록으로
       </Link>
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight">장소별 공지 관리</h1>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-extrabold tracking-tight">장소별 공지 관리</h1>
+        {placeId!==null&&<Link className={placeSecondaryButton} href={adminPlaceHref({query:'',status:null,page:0},placeId)}>장소 상세 수정</Link>}
+      </div>
       {placeId === null ? <p role="alert" className="mt-4 text-sm text-red-700">장소 주소를 확인해 주세요.</p>
         : <PlaceNotices key={placeId} placeId={placeId} createHref={noticeCreateHref(search, placeId)} initialFeedback={feedback} />}
     </div>

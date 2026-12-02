@@ -57,8 +57,8 @@ public class ReviewController {
     }
 
     @GetMapping("/admin/review-reports")
-    public List<ReviewReportResponse> pendingReports(Authentication authentication) {
-        return reviews.pendingReports(memberId(authentication));
+    public List<ReviewReportResponse> pendingReports(@org.springframework.web.bind.annotation.RequestParam(defaultValue="PENDING") String status, Authentication authentication) {
+        return reviews.reports(memberId(authentication),status);
     }
 
     @PatchMapping("/admin/reviews/{reviewId}/hide")

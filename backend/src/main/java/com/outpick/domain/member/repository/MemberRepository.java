@@ -11,6 +11,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface MemberRepository extends JpaRepository<Member, Long> {
 
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value="UPDATE correction_request SET reason='탈퇴한 회원의 제보입니다.', process_result_memo=NULL WHERE requester_id=:id", nativeQuery=true)
+    void anonymizePlaceReports(@Param("id") Long id);
+
     boolean existsByEmail(String email);
 
     boolean existsByRole(MemberRole role);

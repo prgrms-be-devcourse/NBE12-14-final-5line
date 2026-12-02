@@ -115,7 +115,7 @@ describe('DB 장소 목록 화면', () => {
     expect(screen.getByLabelText('테스트 지도').getAttribute('data-hovered')).toBeNull();
     expect(link.querySelector('h2')?.textContent).toBe('눈마루 리조트');
     expect(link.querySelector('button, a')).toBeNull();
-    expect(card.querySelectorAll('a')).toHaveLength(2);
+    expect(card.querySelectorAll('a')).toHaveLength(3);
     expect(requests).toHaveLength(1);
   });
   it('한 번 받은 50곳으로 마커를 표시하고 스크롤과 마커 선택으로 카드를 10개씩 펼친다', async () => {
@@ -456,18 +456,15 @@ it('장소 카드에서 미확인 요금·출처와 상세 도로명주소를 �
   expect(within(card as HTMLElement).getByText('경기도 고양시 일산동구')).toBeTruthy();
   expect(card.textContent).not.toMatch(/요금 미확인|중앙로|TourAPI|공공누리|사진 출처/);
   expect(within(card as HTMLElement).getByRole('link', { name: `${rows[0].name} 상세 보기` })).toBeTruthy();
-  expect(within(card as HTMLElement).queryByRole('link', { name: /카카오맵 길찾기/ })).toBeNull();
+  const directions=within(card as HTMLElement).getByRole('link', { name: /카카오맵 길찾기/ });
+  expect(directions.getAttribute('href')).toContain('https://map.kakao.com/link/to/');
+  expect(directions.closest('a')?.parentElement?.closest('a')).toBeNull();
 });
 
-it('지도 범위가 남아 있어도 좌표 없는 스노클링 장소를 목록에서 제외하지 않는다',async()=>{
-  window.history.replaceState(null,'','/explore/?category=스노클링&south=37&west=127&north=38&east=128');
-  server.use(http.get(base+'/filters',()=>HttpResponse.json({regions:[],categories:[{id:15,name:'스노클링',activityTypeIds:[15]}]})),http.get(base,({request})=>{
-    const params=new URL(request.url).searchParams;
-    expect(params.getAll('activityTypeIds')).toEqual(['15']);
-    expect(params.has('south')).toBe(false);
-    return HttpResponse.json({items:[{id:999,name:'스노클링 검증 장소',address:'제주',latitude:null,longitude:null}],page:0,size:50,totalElements:1});
-  }));
+it('제거한 스노클링 공유 링크는 전체 탐색으로 돌아간다',async()=>{
+  window.history.replaceState(null,'','/explore/?category=스노클링');
+  server.use(http.get(base+'/filters',()=>HttpResponse.json({regions:[],categories:[{id:1,name:'스키',activityTypeIds:[1]}]})),http.get(base,()=>HttpResponse.json({items:[],page:0,size:50,totalElements:0})));
   mount();
-  expect(await screen.findByRole('heading',{name:'스노클링 검증 장소'})).toBeTruthy();
-  expect(screen.getByLabelText('테스트 지도').getAttribute('data-ids')).toBe('');
+  expect(await screen.findByRole('button',{name:/스키/})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:/스노클링/})).toBeNull();
 });

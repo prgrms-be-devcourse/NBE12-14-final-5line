@@ -8,9 +8,9 @@ import java.time.LocalDateTime;
 
 public record AdminFactDraftRequest(
         @NotBlank @Size(max=80) String fieldKey,
-        @NotBlank String valueJson,
-        @NotBlank String sourceKind,
-        @NotBlank String sourceUrl,
+        @NotBlank @Size(max=65536) String valueJson,
+        @NotBlank @Size(max=30) String sourceKind,
+        @NotBlank @Size(max=1000) String sourceUrl,
         @NotNull LocalDateTime checkedAt,
         LocalDate validFrom,
         LocalDate validUntil) {}

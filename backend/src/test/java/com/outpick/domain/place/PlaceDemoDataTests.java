@@ -35,7 +35,7 @@ class PlaceDemoDataTests {
     @Autowired MockMvc mvc;
 
     @Test
-    @DisplayName("데모를 중복 생성하지 않고 입수 미확인 스노클링도 공개 탐색에 표시한다")
+    @DisplayName("데모를 보존하되 제외된 스노클링 종목은 공개 탐색에 표시하지 않는다")
     void seedsOnlyOnceAndProvidesRealFilterIds() throws Exception {
         assertThat(places.count()).isEqualTo(6);
         assertThat(places.findAll()).allSatisfy(place -> assertThat(place.getName()).startsWith("[데모]"));
@@ -44,10 +44,10 @@ class PlaceDemoDataTests {
         mvc.perform(get("/api/v1/places/filters"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.regions[*].name", containsInAnyOrder("강원", "경기")))
-                .andExpect(jsonPath("$.categories[*].name", containsInAnyOrder("아이스스케이팅", "해수욕장", "스노클링", "워터파크", "루지·레일바이크·중력 레이싱", "스키", "눈썰매")))
+                .andExpect(jsonPath("$.categories[*].name", containsInAnyOrder("아이스스케이팅", "해수욕장", "워터파크", "루지·레일바이크·중력 레이싱", "스키", "눈썰매")))
                 .andExpect(jsonPath("$.categories[?(@.name == '스키')].activityTypeIds[0]").exists());
         mvc.perform(get("/api/v1/places"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(5))
-                .andExpect(jsonPath("$.items[?(@.name == '[데모] 파도 서프 스테이션')]").isNotEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(4))
+                .andExpect(jsonPath("$.items[?(@.name == '[데모] 파도 서프 스테이션')]").isEmpty());
     }
 }

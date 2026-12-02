@@ -89,6 +89,41 @@ class AdminPlaceApiTests {
     @Autowired JdbcTemplate jdbc;
 
     @Test
+    @DisplayName("상세값과 정상 요금 수정은 검수 대기로 돌아가며 타 장소 데이터는 수정하지 못한다")
+    void editingEvidenceRequiresReviewAndPlaceOwnership() throws Exception {
+        var region=regions.saveAndFlush(Region.builder().name("수정 지역").build());
+        var place=places.saveAndFlush(Place.builder().region(region).name("수정 장소").build());
+        jdbc.update("INSERT INTO place_detail_fact(place_id,field_key,value_json,source_kind,verification_status,verified_at) VALUES (?,'operatingHours','\"09:00~18:00\"','TOUR_API','VERIFIED',CURRENT_TIMESTAMP)",place.getId());
+        long fact=jdbc.queryForObject("SELECT MAX(fact_id) FROM place_detail_fact WHERE place_id=?",Long.class,place.getId());
+        jdbc.update("INSERT INTO place_price(place_id,price_kind,price_basis,amount_krw,source_kind,verification_status,verified_at) VALUES (?,'ADMISSION','NORMAL',10000,'TOUR_API','VERIFIED',CURRENT_TIMESTAMP)",place.getId());
+        long price=jdbc.queryForObject("SELECT MAX(price_id) FROM place_price WHERE place_id=?",Long.class,place.getId());
+        var admin=login("admin@example.com","12341234");
+        String factBody="""
+            {"fieldKey":"operatingHours","valueJson":"\\\"10:00~19:00\\\"","sourceKind":"OFFICIAL_WEBSITE",
+             "sourceUrl":"https://example.com/hours","checkedAt":"2026-11-30T10:00:00"}
+            """;
+        mvc.perform(patch("/api/v1/admin/places/{id}/facts/{fact}",place.getId(),fact).cookie(admin.cookies())
+            .header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON).content(factBody)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT verification_status FROM place_detail_fact WHERE fact_id=?",String.class,fact)).isEqualTo("NEEDS_REVIEW");
+        mvc.perform(patch("/api/v1/admin/places/{id}/facts/{fact}",place.getId(),fact).cookie(admin.cookies())
+            .header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON)
+            .content(factBody.replace("https://example.com/hours","https://example.com/"+"x".repeat(1001))))
+            .andExpect(status().isBadRequest());
+        String priceBody="""
+            {"ticketName":"성인","amountKrw":12000,"freeOfCharge":false,"sourceKind":"OFFICIAL_WEBSITE",
+             "sourceUrl":"https://example.com/prices","checkedAt":"2026-11-30T10:00:00"}
+            """;
+        mvc.perform(patch("/api/v1/admin/places/{id}/prices/{price}",place.getId(),price).cookie(admin.cookies())
+            .header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON).content(priceBody)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT amount_krw FROM place_price WHERE price_id=?",Integer.class,price)).isEqualTo(12000);
+        assertThat(jdbc.queryForObject("SELECT verification_status FROM place_price WHERE price_id=?",String.class,price)).isEqualTo("NEEDS_REVIEW");
+        mvc.perform(patch("/api/v1/admin/places/{id}/facts/{fact}",place.getId(),fact+100000).cookie(admin.cookies())
+            .header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON).content(factBody)).andExpect(status().isNotFound());
+        mvc.perform(patch("/api/v1/admin/places/{id}/prices/{price}",place.getId(),price).cookie(admin.cookies())
+            .header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON).content(priceBody.replace("12000","-1"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("스노클링 입수 미확인 후보는 운영자에게만 검수 대기로 표시한다")
     void snorkelingCandidatesAreAdminOnly() throws Exception {
         long existingCandidateCount = jdbc.queryForObject(
