@@ -47,15 +47,25 @@ class JwtAuthFlowTests {
 
         mvc.perform(client.auth(post("/api/v1/auth/refresh"))).andExpect(status().isForbidden());
 
+        var stolenRefresh = client.refreshCookie();
         var refreshed = mvc.perform(client.csrf(post("/api/v1/auth/refresh")))
                 .andExpect(status().isNoContent()).andReturn();
         assertThat(refreshed.getResponse().getCookie("outpick_access")).isNotNull();
         assertThat(refreshed.getResponse().getCookie("outpick_refresh")).isNotNull();
+        mvc.perform(get("/api/v1/members/me").cookie(refreshed.getResponse().getCookie("outpick_access")))
+                .andExpect(status().isOk());
         mvc.perform(client.csrf(post("/api/v1/auth/refresh"))).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/members/me").cookie(refreshed.getResponse().getCookie("outpick_access")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(client.auth(get("/api/v1/members/me"))).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/auth/refresh")
                         .cookie(client.csrfCookie(), refreshed.getResponse().getCookie("outpick_refresh"))
                         .header(client.header(), client.token()))
                 .andExpect(status().isUnauthorized());
+        client.login("jwt@example.com", "password123");
+        mvc.perform(post("/api/v1/auth/refresh").cookie(client.csrfCookie(), stolenRefresh)
+                        .header(client.header(), client.token())).andExpect(status().isUnauthorized());
+        mvc.perform(client.auth(get("/api/v1/members/me"))).andExpect(status().isOk());
     }
 
     @Test

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { environmentLabel, seasonLabel } from '@/domains/place/api/placeApi';
 import { adminPlaceDetailQuery } from '../../queries/adminPlacesQuery';
 import { placeSecondaryButton } from '../adminPlaceStyles';
+import AdminClassification from './AdminClassification';
 import AdminPlaceControls from './AdminPlaceControls';
 import AdminPlaceEvidence from './AdminPlaceEvidence';
 
@@ -38,21 +38,8 @@ export default function AdminPlaceDetail({ placeId }: { placeId: number }) {
             {place.nameAlias && <><dt className="font-semibold">별칭</dt><dd>{place.nameAlias}</dd></>}
             {place.homepage && <><dt className="font-semibold">홈페이지</dt><dd>{place.homepage}</dd></>}
           </dl>
-          <AdminPlaceControls key={place.id} place={place} />
-          <section>
-            <h4 className="mb-2 text-sm font-bold">종목</h4>
-            {place.activities.length === 0 ? <p className="text-sm text-slate-600">등록된 종목이 없어요.</p> : (
-              <ul className="space-y-2 text-sm text-slate-700">
-                {place.activities.map(activity => (
-                  <li key={activity.placeActivityId} className="rounded-lg border border-slate-200 p-3">
-                    <p className="wrap-anywhere font-semibold">{activity.activityTypeName ?? '이름 없음'}</p>
-                    <p>{environmentLabel(activity.environmentType)}</p>
-                    {activity.seasons.length > 0 && <p>{activity.seasons.map(seasonLabel).join(', ')}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <AdminPlaceControls key={`basic-${place.id}`} place={place} />
+          <AdminClassification key={`classification-${place.id}`} place={place} />
           <section>
             <h4 className="mb-2 text-sm font-bold">출처</h4>
             {place.sources.length === 0 ? <p className="text-sm text-slate-600">등록된 출처가 없어요.</p> : (

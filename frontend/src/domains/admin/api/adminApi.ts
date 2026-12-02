@@ -64,3 +64,16 @@ export async function createAdminPrice(placeId: number, input: Record<string, un
 export async function createAdminFact(placeId: number, input: Record<string, unknown>): Promise<void> {
   await apiClient.post(`/api/v1/admin/places/${placeId}/facts`, input, { headers: await csrfHeader() });
 }
+
+export async function getAdminRegions(): Promise<{id:number;name:string}[]> {
+  return (await apiClient.get<{id:number;name:string}[]>('/api/v1/admin/place-regions')).data;
+}
+export async function updateClassification(placeId:number,input: {regionId:number;activities:AdminPlaceDetail['activities']}):Promise<void> {
+  await apiClient.patch(`/api/v1/admin/places/${placeId}/classification`,input,{headers:await csrfHeader()});
+}
+export async function updateAdminFact(placeId:number,factId:number,input:Record<string,unknown>):Promise<void> {
+  await apiClient.patch(`/api/v1/admin/places/${placeId}/facts/${factId}`,input,{headers:await csrfHeader()});
+}
+export async function updateAdminPrice(placeId:number,priceId:number,input:Record<string,unknown>):Promise<void> {
+  await apiClient.patch(`/api/v1/admin/places/${placeId}/prices/${priceId}`,input,{headers:await csrfHeader()});
+}

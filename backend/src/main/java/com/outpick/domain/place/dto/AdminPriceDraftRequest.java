@@ -24,9 +24,9 @@ public record AdminPriceDraftRequest(
         Boolean equipmentIncluded,
         Boolean mandatoryExtraCost,
         @Size(max=160) String residencyCondition,
-        String rawPriceText,
-        @NotBlank String sourceKind,
-        @NotBlank String sourceUrl,
+        @Size(max=65536) String rawPriceText,
+        @NotBlank @Size(max=30) String sourceKind,
+        @NotBlank @Size(max=1000) String sourceUrl,
         @NotNull LocalDateTime checkedAt,
         LocalDate validFrom,
         LocalDate validUntil) {}

@@ -9,6 +9,7 @@ import { adminNoticeListQuery, noticePlaceSearchQuery, refreshNoticeQueries } fr
 import type { AdminNotice } from '@/domains/admin/types/adminNotice.type';
 import type { PlaceSummary } from '@/domains/place/types/placeApi.type';
 import { ApiError } from '@/shared/lib/http/apiError';
+import AdminPlaceDetail from '@/domains/admin/components/AdminPlaceReview/AdminPlaceDetail';
 import NoticeForm from './NoticeForm';
 
 const panel = 'rounded-2xl border border-slate-200 bg-white p-4 sm:p-6';
@@ -167,6 +168,7 @@ function NoticeWorkspace({ place }: { place: PlaceSummary }) {
 export default function AdminNotices() {
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState({ query: '', page: 0 });
+  const [workspace,setWorkspace]=useState<'notices'|'details'>('notices');
   const [selectedPlace, setSelectedPlace] = useState<PlaceSummary | null>(null);
   const places = useQuery(noticePlaceSearchQuery(search.query, search.page));
 
@@ -223,7 +225,13 @@ export default function AdminNotices() {
           </>
         ) : null}
       </section>
-      {selectedPlace ? <NoticeWorkspace key={selectedPlace.id} place={selectedPlace} /> : null}
+      {selectedPlace ? <section className={`${panel} mt-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">{selectedPlace.name}</h2><div className="flex gap-2">
+          <button className={secondaryButton} aria-pressed={workspace==='details'} onClick={()=>setWorkspace('details')}>장소 상세 수정</button>
+          <button className={secondaryButton} aria-pressed={workspace==='notices'} onClick={()=>setWorkspace('notices')}>공지 관리</button>
+        </div></div>
+        {workspace==='details'?<AdminPlaceDetail key={selectedPlace.id} placeId={selectedPlace.id}/>:<NoticeWorkspace key={selectedPlace.id} place={selectedPlace}/>}
+      </section> : null}
     </div>
   );
 }

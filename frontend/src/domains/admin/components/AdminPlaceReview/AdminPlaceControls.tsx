@@ -12,15 +12,16 @@ export default function AdminPlaceControls({ place }: { place: AdminPlaceDetail 
   const [address, setAddress] = useState(place.address ?? '');
   const [description, setDescription] = useState(place.description ?? '');
   const [error, setError] = useState('');
+  const [saved,setSaved]=useState(false);
   const refresh = async () => { await Promise.all([
     client.invalidateQueries({ queryKey: adminDraftPlacesKey }),
     client.invalidateQueries({ queryKey: ['admin', 'places', 'detail', place.id] }),
   ]); };
   const edit = useMutation({ mutationFn: () => updateAdminPlace(place.id, { name: name.trim(), address: address.trim(), description: description.trim() }),
-    onSuccess: refresh, onError: () => setError('장소 정보를 저장하지 못했어요.') });
+    onSuccess: async()=>{await refresh();await client.invalidateQueries({queryKey:['places']});await client.invalidateQueries({queryKey:['recommendations']});setSaved(true);}, onError: () => setError('장소 정보를 저장하지 못했어요.') });
   const visibility = useMutation({ mutationFn: (status: AdminPlaceDetail['status']) => changeAdminPlaceStatus(place.id, status),
     onSuccess: refresh, onError: () => setError('공개 상태를 변경하지 못했어요. 검증된 출처와 공개 가능한 종목을 확인해 주세요.') });
-  const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setError(''); edit.mutate(); };
+  const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setError('');setSaved(false); edit.mutate(); };
   return <section aria-label="장소 정보와 공개 상태" className="space-y-3 rounded-lg border border-slate-200 p-3">
     <h4 className="text-sm font-bold">정보 수정</h4>
     <form className="space-y-2" onSubmit={submit}>
@@ -35,6 +36,7 @@ export default function AdminPlaceControls({ place }: { place: AdminPlaceDetail 
         <button key={status} type="button" className={placeSecondaryButton} disabled={visibility.isPending}
           onClick={() => { setError(''); visibility.mutate(status); }}>{status === 'PUBLISHED' ? '공개' : status === 'HIDDEN' ? '숨기기' : '검수 전환'}</button>)}
     </div>
+    {saved&&<p role="status" className="text-sm text-emerald-700">장소 정보를 저장했습니다.</p>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
   </section>;
 }

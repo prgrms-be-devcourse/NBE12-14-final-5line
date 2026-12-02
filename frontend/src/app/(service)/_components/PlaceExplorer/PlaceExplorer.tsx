@@ -1,4 +1,5 @@
 'use client';
+import KakaoDirectionsButton from './KakaoDirectionsButton';
 
 import Link from 'next/link';
 import FavoritePlaceButton from '../../places/detail/_components/FavoritePlaceButton';
@@ -262,7 +263,7 @@ export default function PlaceExplorer() {
               {places.slice(0, visibleCount).map(place => (
                 <li key={place.id} className="min-w-0">
                   <article data-place-id={place.id} onMouseEnter={() => setHoveredId(place.id)} onMouseLeave={() => setHoveredId(null)} onFocus={() => setHoveredId(place.id)} onBlur={() => setHoveredId(null)} className={`outpick-placeCard group relative h-full ${selectedPlace?.id === place.id ? 'outpick-placeCardSelected' : ''}`}>
-                    <div className="absolute top-3 right-3 z-10"><FavoritePlaceButton placeId={place.id} placeName={place.name} iconOnly /></div>
+                    <div className="absolute top-3 right-3 z-10 flex items-center gap-2"><KakaoDirectionsButton place={place}/><FavoritePlaceButton placeId={place.id} placeName={place.name} iconOnly /></div>
                     <Link className="block h-full text-inherit no-underline" aria-label={`${place.name} 상세 보기`} href={getPlaceDetailUrl(place.id, listUrl)} onClick={event => openPlaceDetail(event, place.id)}>
                       <PlaceCardBody place={place} category={category}/>
                     </Link>

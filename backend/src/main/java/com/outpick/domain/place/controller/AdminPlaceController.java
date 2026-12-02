@@ -46,6 +46,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminPlaceController {
     private final AdminPlaceService service;
     private final AdminEvidenceService evidence;
+    private final com.outpick.domain.place.service.AdminClassificationService classification;
+
+    @GetMapping("/place-regions")
+    public java.util.List<com.outpick.domain.place.service.AdminClassificationService.RegionOption> regions(Authentication authentication) {
+        return classification.regions(memberId(authentication));
+    }
+
+    @PatchMapping("/places/{placeId}/classification")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void classification(@PathVariable @Positive long placeId,
+            @Valid @RequestBody com.outpick.domain.place.dto.AdminClassificationRequest request, Authentication authentication) {
+        classification.update(memberId(authentication),placeId,request);
+    }
+
+    @PatchMapping("/places/{placeId}/prices/{priceId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updatePrice(@PathVariable @Positive long placeId,@PathVariable @Positive long priceId,
+            @Valid @RequestBody com.outpick.domain.place.dto.AdminPriceUpdateRequest request,Authentication authentication) {
+        evidence.updatePrice(memberId(authentication),placeId,priceId,request);
+    }
+
+    @PatchMapping("/places/{placeId}/facts/{factId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateFact(@PathVariable @Positive long placeId,@PathVariable @Positive long factId,
+            @Valid @RequestBody AdminFactDraftRequest request,Authentication authentication) {
+        evidence.updateFact(memberId(authentication),placeId,factId,request);
+    }
 
     @GetMapping("/dashboard")
     public Map<String, Long> dashboard(Authentication authentication) {

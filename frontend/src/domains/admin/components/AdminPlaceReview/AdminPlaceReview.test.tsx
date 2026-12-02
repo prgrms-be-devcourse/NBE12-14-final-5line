@@ -24,6 +24,7 @@ const regions = http.get(`${api}/places/filters`, () => HttpResponse.json({
 }));
 
 beforeEach(() => server.use(
+  http.get(`${api}/admin/place-regions`,()=>HttpResponse.json([{id:3,name:'강원특별자치도'}])),
   http.get(`${api}/admin/place-candidates/snorkeling`, () => HttpResponse.json({ items: [], page: 0, size: 20, totalElements: 0 })),
   http.get(`${api}/admin/places/:placeId/evidence`, () => HttpResponse.json({ prices: [], facts: [] }))
 ));

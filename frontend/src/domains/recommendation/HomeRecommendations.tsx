@@ -1,12 +1,19 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import KakaoDirectionsButton from '@/app/(service)/_components/PlaceExplorer/KakaoDirectionsButton';
+import { useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { currentMemberQuery } from '@/domains/member/queries/currentMemberQuery';
 import PlaceCardBody from '@/domains/place/components/PlaceCardBody';
 import FavoritePlaceButton from '@/app/(service)/places/detail/_components/FavoritePlaceButton';
 import { getInterests, getRecommendations } from './api';
+const subscribeToHydration = () => () => {};
 export default function HomeRecommendations(){
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  if (!hydrated) return <section aria-label="추천 장소 로딩" className="border-t border-slate-100 py-12"><div className="h-7 w-56 rounded bg-slate-100" /></section>;
+  return <HydratedRecommendations />;
+}
+function HydratedRecommendations(){
   const member=useQuery(currentMemberQuery);
   const interests=useQuery({queryKey:['member-interests',member.data?.id],queryFn:getInterests,enabled:!!member.data});
   const [categoryId,setCategory]=useState<number|undefined>();const [position,setPosition]=useState<{latitude:number;longitude:number}>();const [locationMessage,setLocationMessage]=useState('');
@@ -23,6 +30,6 @@ export default function HomeRecommendations(){
     {(member.isPending||recommendations.isPending)&&!interests.isError&&<div role="status" className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-3">{[0,1,2].map(i=><div key={i} className="aspect-[4/3] rounded-xl bg-slate-100 motion-safe:animate-pulse"/>)}<span className="sr-only">추천 장소를 불러오고 있습니다.</span></div>}
     {(recommendations.isError||interests.isError)&&<div role="alert" className="mt-6 text-sm text-red-700">추천을 불러오지 못했습니다. <button className="underline" onClick={()=>{void recommendations.refetch();if(interests.isError)void interests.refetch();}}>다시 시도</button></div>}
     {recommendations.data?.items.length===0&&<p className="mt-7 rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-500">조건에 맞는 공개 장소가 없습니다. 다른 종목도 살펴보세요.</p>}
-    <ul className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{recommendations.data?.items.map(place=><li key={place.id} className="relative min-w-0"><div className="absolute top-3 right-3 z-10"><FavoritePlaceButton placeId={place.id} placeName={place.name??'장소'} iconOnly/></div><Link href={`/places/detail/?id=${place.id}`} aria-label={`${place.name} 상세 보기`}><PlaceCardBody place={place} category={place.category}/></Link><div className="mt-3 flex flex-wrap gap-1.5">{place.recommendationType==='POPULAR_FALLBACK'&&<span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-600">다른 종목도 둘러보기</span>}{place.reasons.slice(0,2).map(reason=><span key={reason} className="rounded-md bg-[#F3F0FF] px-2 py-1 text-[11px] text-[#5942FF]">{reason}</span>)}</div></li>)}</ul>
+    <ul className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{recommendations.data?.items.map(place=><li key={place.id} className="relative min-w-0"><div className="absolute top-3 right-3 z-10 flex items-center gap-2"><KakaoDirectionsButton place={place}/><FavoritePlaceButton placeId={place.id} placeName={place.name??'장소'} iconOnly/></div><Link href={`/places/detail/?id=${place.id}`} aria-label={`${place.name} 상세 보기`}><PlaceCardBody place={place} category={place.category}/></Link><div className="mt-3 flex flex-wrap gap-1.5">{place.recommendationType==='POPULAR_FALLBACK'&&<span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-600">다른 종목도 둘러보기</span>}{place.reasons.slice(0,2).map(reason=><span key={reason} className="rounded-md bg-[#F3F0FF] px-2 py-1 text-[11px] text-[#5942FF]">{reason}</span>)}</div></li>)}</ul>
   </section>;
 }

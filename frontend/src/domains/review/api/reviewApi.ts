@@ -58,8 +58,8 @@ export async function reportReview(reviewId: number, reason: string): Promise<vo
   await apiClient.post(`/api/v1/reviews/${reviewId}/reports`, { reason }, { headers: await csrfHeader() });
 }
 
-export async function pendingReviewReports(): Promise<ReviewReport[]> {
-  const { data } = await apiClient.get<ReviewReport[]>('/api/v1/admin/review-reports');
+export async function pendingReviewReports(status: string = 'PENDING'): Promise<ReviewReport[]> {
+  const { data } = await apiClient.get<ReviewReport[]>('/api/v1/admin/review-reports', {params:{status}});
   return data;
 }
 

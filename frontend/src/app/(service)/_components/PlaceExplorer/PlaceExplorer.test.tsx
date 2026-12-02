@@ -115,7 +115,7 @@ describe('DB 장소 목록 화면', () => {
     expect(screen.getByLabelText('테스트 지도').getAttribute('data-hovered')).toBeNull();
     expect(link.querySelector('h2')?.textContent).toBe('눈마루 리조트');
     expect(link.querySelector('button, a')).toBeNull();
-    expect(card.querySelectorAll('a')).toHaveLength(2);
+    expect(card.querySelectorAll('a')).toHaveLength(3);
     expect(requests).toHaveLength(1);
   });
   it('한 번 받은 50곳으로 마커를 표시하고 스크롤과 마커 선택으로 카드를 10개씩 펼친다', async () => {
@@ -456,7 +456,9 @@ it('장소 카드에서 미확인 요금·출처와 상세 도로명주소를 �
   expect(within(card as HTMLElement).getByText('경기도 고양시 일산동구')).toBeTruthy();
   expect(card.textContent).not.toMatch(/요금 미확인|중앙로|TourAPI|공공누리|사진 출처/);
   expect(within(card as HTMLElement).getByRole('link', { name: `${rows[0].name} 상세 보기` })).toBeTruthy();
-  expect(within(card as HTMLElement).queryByRole('link', { name: /카카오맵 길찾기/ })).toBeNull();
+  const directions=within(card as HTMLElement).getByRole('link', { name: /카카오맵 길찾기/ });
+  expect(directions.getAttribute('href')).toContain('https://map.kakao.com/link/to/');
+  expect(directions.closest('a')?.parentElement?.closest('a')).toBeNull();
 });
 
 it('제거한 스노클링 공유 링크는 전체 탐색으로 돌아간다',async()=>{
