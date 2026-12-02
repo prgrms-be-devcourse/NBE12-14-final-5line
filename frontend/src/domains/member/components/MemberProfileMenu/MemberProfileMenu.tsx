@@ -4,6 +4,7 @@ import { CircleUserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import NotificationMenu from '@/domains/notification/components/NotificationMenu';
+import AdminNotificationMenu from '@/domains/notification/components/AdminNotificationMenu';
 import { useCurrentMember } from '../../hooks/useCurrentMember';
 import { memberShortcutItems } from '../../navigation/accountNavigationItems';
 import { profileMenuItems, type ProfileMenuAudience } from './profileMenuItems';
@@ -45,6 +46,7 @@ export default function MemberProfileMenu() {
         </Link>
       ))}
       {memberStatus === 'member' && member && <NotificationMenu key={member.id} memberId={member.id} iconClassName={iconClassName} />}
+      {memberStatus === 'admin' && member && <AdminNotificationMenu key={member.id} adminId={member.id} iconClassName={iconClassName} />}
       <div
         className="relative"
         ref={menuRef}

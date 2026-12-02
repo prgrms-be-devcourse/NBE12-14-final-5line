@@ -3,6 +3,8 @@ package com.outpick.domain.place.importer;
 import com.outpick.domain.member.AuthTestClient;
 import com.outpick.domain.member.entity.Member;
 import com.outpick.domain.member.repository.MemberRepository;
+import com.outpick.domain.notification.repository.AdminNotificationStore;
+import com.outpick.domain.notification.service.AdminNotificationProcessor;
 import com.outpick.domain.place.entity.PlacePublishStatus;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +47,7 @@ import java.util.List;
 class AdminOperatingChangeApiTests {
     private static final String PASSWORD = "password123";
     private static final String PATH = "/api/v1/admin/place-operating-changes";
+    private static final String NOTIFICATIONS = "/api/v1/admin/notifications";
 
     @Container @ServiceConnection
     static MySQLContainer mysql = new MySQLContainer("mysql:8.4.13");
@@ -58,6 +61,8 @@ class AdminOperatingChangeApiTests {
     @Autowired TourOperatingCandidateStore candidateStore;
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManager em;
+    @Autowired AdminNotificationStore notifications;
+    @Autowired AdminNotificationProcessor notificationProcessor;
 
     @Test
     @DisplayName("비로그인 사용자와 일반 회원은 운영 정보 검수 후보를 조회할 수 없다")
@@ -65,6 +70,8 @@ class AdminOperatingChangeApiTests {
         mvc.perform(get(PATH)).andExpect(status().isUnauthorized());
         var member = members.saveAndFlush(new Member("operation-review-user@example.com", "일반 회원", passwords.encode(PASSWORD)));
         mvc.perform(get(PATH).cookie(login(member).cookies())).andExpect(status().isForbidden());
+        mvc.perform(get(NOTIFICATIONS)).andExpect(status().isUnauthorized());
+        mvc.perform(get(NOTIFICATIONS).cookie(login(member).cookies())).andExpect(status().isForbidden());
     }
 
     @Test
@@ -102,6 +109,58 @@ class AdminOperatingChangeApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].placeId").value(first));
         mvc.perform(get(PATH).param("size", "51").cookie(adminCookies)).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).param("placeId", Long.toString(second)).cookie(adminCookies))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].candidates.length()").value(2));
+        mvc.perform(get(NOTIFICATIONS + "/work-counts").cookie(adminCookies))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.operatingReviewPlaces").value(2));
+    }
+
+    @Test
+    @DisplayName("관리자 알림 목록은 수신자별로 이어서 조회하고 읽음도 해당 수신자에게만 적용한다")
+    void listsAndMarksOnlyRecipientsOwnNotifications() throws Exception {
+        var first = members.saveAndFlush(Member.createAdmin("inbox-first@example.com", "운영자 A", passwords.encode(PASSWORD)));
+        var second = members.saveAndFlush(Member.createAdmin("inbox-second@example.com", "운영자 B", passwords.encode(PASSWORD)));
+        long olderPlace = place("404", PlacePublishStatus.PUBLISHED);
+        long newerPlace = place("405", PlacePublishStatus.PUBLISHED);
+        for (long placeId : List.of(olderPlace, newerPlace)) {
+            notifications.recordOperatingReview(placeId);
+            notificationProcessor.process(jdbc.queryForObject("""
+                    SELECT event_id FROM admin_notification_event WHERE event_type = 'OPERATING_REVIEW' AND target_id = ?
+                    """, Long.class, placeId));
+        }
+        long firstNotification = jdbc.queryForObject("SELECT MAX(notification_id) FROM admin_notification WHERE recipient_user_id = ?",
+                Long.class, first.getId());
+        long secondNotification = jdbc.queryForObject("SELECT MAX(notification_id) FROM admin_notification WHERE recipient_user_id = ?",
+                Long.class, second.getId());
+        var firstSession = login(first);
+        var secondSession = login(second);
+
+        mvc.perform(get(NOTIFICATIONS).param("size", "1").cookie(firstSession.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].notificationId").value(firstNotification))
+                .andExpect(jsonPath("$.items[0].targetId").value(newerPlace))
+                .andExpect(jsonPath("$.nextBeforeId").value(firstNotification));
+        mvc.perform(get(NOTIFICATIONS).param("beforeId", Long.toString(firstNotification)).cookie(firstSession.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].targetId").value(olderPlace));
+        mvc.perform(firstSession.csrf(patch(NOTIFICATIONS + "/{id}/read", secondNotification)))
+                .andExpect(status().isNotFound());
+        mvc.perform(firstSession.csrf(patch(NOTIFICATIONS + "/{id}/read", firstNotification)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.readAt").isString());
+        mvc.perform(get(NOTIFICATIONS).param("unreadOnly", "true").cookie(firstSession.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].targetId").value(olderPlace));
+        mvc.perform(get(NOTIFICATIONS).param("unreadOnly", "true").cookie(secondSession.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].notificationId").value(secondNotification));
+
+        mvc.perform(firstSession.csrf(patch(NOTIFICATIONS + "/read-all")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.updatedCount").value(1));
+        mvc.perform(firstSession.csrf(patch(NOTIFICATIONS + "/read-all")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.updatedCount").value(0));
+        mvc.perform(get(NOTIFICATIONS + "/unread-status").cookie(firstSession.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasUnread").value(false));
+        mvc.perform(get(NOTIFICATIONS + "/unread-status").cookie(secondSession.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasUnread").value(true));
     }
 
     @Test

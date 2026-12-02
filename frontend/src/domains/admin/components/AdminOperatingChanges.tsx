@@ -1,11 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
 import { getOperatingChanges, resolveOperatingChange } from '../api/adminOperatingChangeApi';
 import type { OperatingChange, OperatingChangeResolution } from '../api/adminOperatingChangeApi';
 import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
 import { placeQueryKeys } from '@/domains/place/queries/placeQueryKeys';
+import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
 
 const listKey = ['admin', 'operating-changes'] as const;
 const fieldLabels: Record<string, string> = {
@@ -17,11 +19,22 @@ const fieldLabels: Record<string, string> = {
 };
 const button = 'rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50';
 
-export default function AdminOperatingChanges() {
+export default function AdminOperatingChanges({ placeId }: { placeId?: number }) {
   const [page, setPage] = useState(0);
   const [message, setMessage] = useState('');
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: [...listKey, page], queryFn: ({ signal }) => getOperatingChanges(page, signal) });
+  const target = useQuery({
+    queryKey: [...listKey, 'place', placeId],
+    queryFn: ({ signal }) => getOperatingChanges(0, signal, placeId),
+    enabled: placeId !== undefined,
+    refetchOnMount: 'always',
+  });
+  const targetUnavailable = placeId !== undefined && target.data?.totalElements === 0;
+  const showTarget = placeId !== undefined && !targetUnavailable;
+  const list = useQuery({
+    queryKey: [...listKey, page], queryFn: ({ signal }) => getOperatingChanges(page, signal), enabled: !showTarget,
+  });
+  const query = showTarget ? target : list;
   const mutation = useMutation({
     mutationFn: resolveOperatingChange,
     onMutate: () => setMessage(''),
@@ -35,6 +48,7 @@ export default function AdminOperatingChanges() {
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: listKey }),
+        queryClient.invalidateQueries({ queryKey: adminWorkCountsKey }),
         decision === 'APPROVED'
           ? queryClient.invalidateQueries({ queryKey: placeQueryKeys.detail(placeId), exact: true })
           : undefined,
@@ -48,6 +62,10 @@ export default function AdminOperatingChanges() {
         <h1 className="text-3xl font-extrabold tracking-tight">운영 정보 검수</h1>
         <p className="mt-2 text-sm text-slate-600">이전 값과 새 값을 비교해 주세요. 승인하면 해당 항목이 장소 상세에 반영돼요.</p>
       </header>
+      {showTarget && <Link href="/admin/operating-changes/" className="inline-block text-sm font-semibold text-indigo-700 hover:underline">
+        전체 검수 후보 보기
+      </Link>}
+      {targetUnavailable && <p role="status" className="text-sm text-slate-600">이 장소에 현재 검수할 후보가 없어요. 전체 검수 목록을 표시합니다.</p>}
       {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
       {query.isPending && <p role="status">검수 후보를 불러오고 있어요.</p>}
       {query.isError && <div role="alert" className="flex items-center gap-3">
@@ -74,7 +92,7 @@ export default function AdminOperatingChanges() {
             ))}
           </article>
         ))}
-        {(page > 0 || (page + 1) * query.data.size < query.data.totalElements) && (
+        {!showTarget && (page > 0 || (page + 1) * query.data.size < query.data.totalElements) && (
           <nav aria-label="검수 후보 페이지" className="flex gap-3">
             <button className={button} disabled={page === 0 || mutation.isPending} onClick={() => setPage(page - 1)}>이전</button>
             <button className={button} disabled={(page + 1) * query.data.size >= query.data.totalElements || mutation.isPending}

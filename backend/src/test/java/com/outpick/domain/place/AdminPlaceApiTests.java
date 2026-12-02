@@ -1149,6 +1149,8 @@ class AdminPlaceApiTests {
         mvc.perform(resolvePlaceReport(first, user, approve)).andExpect(status().isForbidden());
         mvc.perform(get(path).cookie(admin.cookies()).param("status", "PENDING"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(existingPendingReports + 2));
+        mvc.perform(get("/api/v1/admin/notifications/work-counts").cookie(admin.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.placeReports").value(existingPendingReports + 2));
         mvc.perform(get(path + "/" + first).cookie(admin.cookies()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.report.reason").value("장소명 오류"));
         mvc.perform(resolvePlaceReport(first, admin, """
@@ -1164,6 +1166,8 @@ class AdminPlaceApiTests {
         entityManager.clear();
         mvc.perform(get(path).cookie(admin.cookies()).param("status", "PENDING"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(existingPendingReports));
+        mvc.perform(get("/api/v1/admin/notifications/work-counts").cookie(admin.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.placeReports").value(existingPendingReports));
         mvc.perform(get(path + "/" + first).cookie(admin.cookies()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.processorId").isNumber());
         mvc.perform(get(mine + "/" + first).cookie(user.cookies()))

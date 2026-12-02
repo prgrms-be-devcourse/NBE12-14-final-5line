@@ -40,16 +40,16 @@ public class AdminOperatingChangeService {
     private final PlaceCanonicalResolver canonicalResolver;
 
     @Transactional(readOnly = true)
-    public AdminOperatingChangePageResponse pending(long memberId, int page, int size) {
+    public AdminOperatingChangePageResponse pending(long memberId, int page, int size, Long placeId) {
         requireAdmin(memberId);
         byte published = PlacePublishStatus.PUBLISHED.getCode();
-        long total = jdbc.queryForObject("SELECT COUNT(DISTINCT c.place_id) " + PENDING_PUBLIC_CANDIDATES,
-                Long.class, published);
+        long total = countPendingPlaces(placeId);
         var groups = new LinkedHashMap<ReviewPlace, List<AdminOperatingChangePageResponse.Candidate>>();
         jdbc.query("""
                 WITH page_places AS (
                     SELECT c.place_id, MAX(c.detected_at) AS latest_detected_at
                 """ + PENDING_PUBLIC_CANDIDATES + """
+                      AND (? IS NULL OR c.place_id = ?)
                     GROUP BY c.place_id
                     ORDER BY latest_detected_at DESC, c.place_id DESC
                     LIMIT ? OFFSET ?
@@ -68,12 +68,21 @@ public class AdminOperatingChangeService {
                     row.getString("new_value"), row.getString("previous_source_url"), row.getString("new_source_url"),
                     row.getObject("detected_at", LocalDateTime.class));
             groups.computeIfAbsent(place, key -> new ArrayList<>()).add(candidate);
-        }, published, size, (long) page * size);
+        }, published, placeId, placeId, size, (long) page * size);
         var items = groups.entrySet().stream()
                 .map(group -> new AdminOperatingChangePageResponse.Item(
                         group.getKey().id(), group.getKey().name(), group.getValue()))
                 .toList();
         return new AdminOperatingChangePageResponse(items, page, size, total);
+    }
+
+    public long countPendingPlaces() {
+        return countPendingPlaces(null);
+    }
+
+    private long countPendingPlaces(Long placeId) {
+        return jdbc.queryForObject("SELECT COUNT(DISTINCT c.place_id) " + PENDING_PUBLIC_CANDIDATES
+                + "AND (? IS NULL OR c.place_id = ?)", Long.class, PlacePublishStatus.PUBLISHED.getCode(), placeId, placeId);
     }
 
     private record ReviewPlace(long id, String name) {}

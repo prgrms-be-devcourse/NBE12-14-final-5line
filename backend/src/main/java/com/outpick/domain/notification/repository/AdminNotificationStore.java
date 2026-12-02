@@ -1,11 +1,15 @@
 package com.outpick.domain.notification.repository;
 
 import com.outpick.domain.member.entity.MemberRole;
+import com.outpick.domain.notification.dto.AdminNotificationPageResponse.Item;
+import com.outpick.domain.notification.dto.NotificationReadResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
@@ -55,5 +59,48 @@ public class AdminNotificationStore {
                 UPDATE admin_notification_event SET task_status = 'COMPLETED', processed_at = CURRENT_TIMESTAMP(6)
                 WHERE event_id = ?
                 """, eventId);
+    }
+
+    public List<Item> findInbox(long adminId, boolean unreadOnly, Long beforeId, int limit) {
+        return jdbc.query("""
+                SELECT n.notification_id, e.event_type, e.target_id, p.name, n.created_at, n.read_at
+                FROM admin_notification n
+                JOIN admin_notification_event e ON e.event_id = n.event_id
+                LEFT JOIN correction_request r ON e.event_type = 'PLACE_REPORT' AND r.correction_request_id = e.target_id
+                LEFT JOIN place p ON p.place_id = CASE WHEN e.event_type = 'OPERATING_REVIEW' THEN e.target_id ELSE r.place_id END
+                WHERE n.recipient_user_id = ? AND (? = FALSE OR n.read_at IS NULL)
+                  AND (? IS NULL OR n.notification_id < ?)
+                ORDER BY n.notification_id DESC LIMIT ?
+                """, (row, index) -> new Item(row.getLong("notification_id"), row.getString("event_type"),
+                row.getLong("target_id"), row.getString("name"), row.getObject("created_at", LocalDateTime.class),
+                row.getObject("read_at", LocalDateTime.class)), adminId, unreadOnly, beforeId, beforeId, limit);
+    }
+
+    public boolean hasUnread(long adminId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM admin_notification WHERE recipient_user_id = ? AND read_at IS NULL)
+                """, Boolean.class, adminId));
+    }
+
+    public Optional<NotificationReadResponse> findForReadUpdate(long adminId, long notificationId) {
+        return jdbc.query("""
+                SELECT notification_id, read_at FROM admin_notification
+                WHERE recipient_user_id = ? AND notification_id = ? FOR UPDATE
+                """, (row, index) -> new NotificationReadResponse(row.getLong("notification_id"),
+                row.getObject("read_at", LocalDateTime.class)), adminId, notificationId).stream().findFirst();
+    }
+
+    public void updateReadAt(long adminId, long notificationId, LocalDateTime readAt) {
+        jdbc.update("""
+                UPDATE admin_notification SET read_at = ?
+                WHERE recipient_user_id = ? AND notification_id = ? AND read_at IS NULL
+                """, readAt, adminId, notificationId);
+    }
+
+    public int updateAllUnread(long adminId, LocalDateTime readAt) {
+        return jdbc.update("""
+                UPDATE admin_notification SET read_at = ?
+                WHERE recipient_user_id = ? AND read_at IS NULL
+                """, readAt, adminId);
     }
 }

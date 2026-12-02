@@ -11,7 +11,8 @@ import { server } from '../../../../../tests/mocks/server';
 import MemberProfileMenu from './MemberProfileMenu';
 
 const memberUrl = 'https://api.outpick.test/api/v1/members/me';
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 function renderMenu(children?: React.ReactNode) {
   render(
@@ -63,6 +64,96 @@ describe('탐색 화면의 프로필 메뉴', () => {
     expect([...menu?.querySelectorAll('a') ?? []].map(link => [
       link.textContent, link.getAttribute('href')?.replace(/\/$/, ''),
     ])).toEqual([['마이페이지', '/mypage'], ['내 제보 상태', '/mypage/place-reports']]);
+  });
+
+  it('관리자 알림함을 여는 동안 읽음을 유지하고 제보를 선택하면 읽음 처리 후 상세로 이동한다', async () => {
+    const modal = HTMLDialogElement.prototype;
+    Object.defineProperties(modal, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) {
+        this.open = false;
+        this.dispatchEvent(new Event('close'));
+      } },
+    });
+    try {
+      const inboxUrl = 'https://api.outpick.test/api/v1/admin/notifications';
+      let readAt: string | null = null;
+      const report = { notificationId: 102, eventType: 'PLACE_REPORT', targetId: 53,
+        placeName: '제보 장소', createdAt: '2026-12-02T12:00:00' };
+      const review = { notificationId: 101, eventType: 'OPERATING_REVIEW', targetId: 7,
+        placeName: '검수 장소', createdAt: '2026-12-02T11:00:00', readAt: '2026-12-02T11:10:00' };
+      const read = vi.fn(() => {
+        readAt = '2026-12-02T12:10:00';
+        return HttpResponse.json({ notificationId: 102, readAt });
+      });
+      server.use(
+        http.get(memberUrl, () => HttpResponse.json({ id: 1, role: 'ADMIN' })),
+        http.get('https://api.outpick.test/api/v1/auth/csrf', () => HttpResponse.json({ token: 'test', headerName: 'X-CSRF-TOKEN' })),
+        http.get(`${inboxUrl}/unread-status`, () => HttpResponse.json({ hasUnread: !readAt })),
+        http.get(inboxUrl, ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get('unreadOnly') === 'true') return HttpResponse.json({ items: readAt ? [] : [{ ...report, readAt }], nextBeforeId: null });
+          return params.get('beforeId') === '102' ? HttpResponse.json({ items: [review], nextBeforeId: null })
+            : HttpResponse.json({ items: [{ ...report, readAt }], nextBeforeId: 102 });
+        }),
+        http.patch(`${inboxUrl}/102/read`, read)
+      );
+      const user = userEvent.setup();
+      renderMenu();
+      await user.click(await screen.findByRole('button', { name: '관리자 알림함', description: '읽지 않은 알림 있음' }));
+      const dialog = within(screen.getByRole('dialog', { name: '관리자 알림함' }));
+      expect(await dialog.findByRole('link', { name: /장소 오류 제보 · 제보 장소/ })).toBeTruthy();
+      expect(read).not.toHaveBeenCalled();
+      await user.click(dialog.getByRole('button', { name: '전체' }));
+      await user.click(await dialog.findByRole('button', { name: '더 보기' }));
+      const reviewLink = await dialog.findByRole('link', { name: /운영 정보 검수 · 검수 장소/ });
+      expect(reviewLink.getAttribute('href')).toMatch(/^\/admin\/operating-changes\/?\?placeId=7$/);
+      await user.click(dialog.getByRole('link', { name: /장소 오류 제보 · 제보 장소/ }));
+      await screen.findByRole('button', { name: '관리자 알림함', description: '' });
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith('/admin/place-reports/?id=53');
+    } finally {
+      Reflect.deleteProperty(modal, 'showModal');
+      Reflect.deleteProperty(modal, 'close');
+    }
+  });
+
+  it('관리자 전체 읽음 후 빨간 점과 미읽음 목록을 갱신하고 전체 목록은 유지한다', async () => {
+    const modal = HTMLDialogElement.prototype;
+    Object.defineProperty(modal, 'showModal', { configurable: true, value(this: HTMLDialogElement) { this.open = true; } });
+    try {
+      const inboxUrl = 'https://api.outpick.test/api/v1/admin/notifications';
+      let readAt: string | null = null;
+      const item = { notificationId: 102, eventType: 'PLACE_REPORT', targetId: 53,
+        placeName: '제보 장소', createdAt: '2026-12-02T12:00:00' };
+      server.use(
+        http.get(memberUrl, () => HttpResponse.json({ id: 1, role: 'ADMIN' })),
+        http.get('https://api.outpick.test/api/v1/auth/csrf', () => HttpResponse.json({ token: 'test', headerName: 'X-CSRF-TOKEN' })),
+        http.get(`${inboxUrl}/unread-status`, () => HttpResponse.json({ hasUnread: readAt === null })),
+        http.get(inboxUrl, ({ request }) => {
+          const unreadOnly = new URL(request.url).searchParams.get('unreadOnly') === 'true';
+          return HttpResponse.json({ items: unreadOnly && readAt ? [] : [{ ...item, readAt }], nextBeforeId: null });
+        }),
+        http.patch(`${inboxUrl}/read-all`, () => {
+          readAt = '2026-12-02T12:05:00';
+          return HttpResponse.json({ updatedCount: 1 });
+        })
+      );
+
+      const user = userEvent.setup();
+      renderMenu();
+      await user.click(await screen.findByRole('button', { name: '관리자 알림함', description: '읽지 않은 알림 있음' }));
+      const dialog = within(screen.getByRole('dialog', { name: '관리자 알림함' }));
+      expect(await dialog.findByRole('link', { name: /장소 오류 제보 · 제보 장소/ })).toBeTruthy();
+      await user.click(dialog.getByRole('button', { name: '전체 읽음' }));
+      expect(await dialog.findByText('읽지 않은 알림이 없어요.')).toBeTruthy();
+      await screen.findByRole('button', { name: '관리자 알림함', description: '' });
+      expect((await dialog.findByRole<HTMLButtonElement>('button', { name: '전체 읽음' })).disabled).toBe(true);
+      await user.click(dialog.getByRole('button', { name: '전체' }));
+      expect(await dialog.findByRole('link', { name: /장소 오류 제보 · 제보 장소/ })).toBeTruthy();
+    } finally {
+      Reflect.deleteProperty(modal, 'showModal');
+    }
   });
 
   it('미읽음 모달의 모든 알림을 읽으면 첫 페이지로 돌아가고 빨간 점이 사라진다', async () => {
