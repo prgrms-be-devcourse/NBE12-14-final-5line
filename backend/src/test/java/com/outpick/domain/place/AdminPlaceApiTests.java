@@ -1095,6 +1095,9 @@ class AdminPlaceApiTests {
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.reason").value("주소 오류")).andReturn();
         Number reportId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        assertThat(jdbc.queryForList("""
+                SELECT task_status FROM admin_notification_event WHERE event_type = 'PLACE_REPORT' AND target_id = ?
+                """, String.class, reportId.longValue())).containsExactly("PENDING");
         entityManager.flush();
         entityManager.clear();
 
@@ -1109,6 +1112,14 @@ class AdminPlaceApiTests {
         mvc.perform(get(mine + "/{id}", reportId).cookie(other.cookies())).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/places/{id}", place.getId()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("제보 대상 장소"));
+
+        TestTransaction.flagForRollback();
+        TestTransaction.end();
+        assertThat(jdbc.queryForList("SELECT correction_request_id FROM correction_request WHERE correction_request_id = ?",
+                Long.class, reportId.longValue())).isEmpty();
+        assertThat(jdbc.queryForList("""
+                SELECT event_id FROM admin_notification_event WHERE event_type = 'PLACE_REPORT' AND target_id = ?
+                """, Long.class, reportId.longValue())).isEmpty();
     }
 
     @Test
@@ -1163,6 +1174,10 @@ class AdminPlaceApiTests {
                 .andExpect(jsonPath("$.resolutionReason").value("현재 주소가 맞습니다"));
         mvc.perform(get("/api/v1/places/{id}", place.getId()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("수정한 장소"));
+        assertThat(jdbc.queryForList("""
+                SELECT target_id FROM admin_notification_event WHERE event_type = 'PLACE_REPORT' AND target_id IN (?, ?)
+                """, Long.class, first.longValue(), second.longValue()))
+                .containsExactlyInAnyOrder(first.longValue(), second.longValue());
     }
 
     @Test

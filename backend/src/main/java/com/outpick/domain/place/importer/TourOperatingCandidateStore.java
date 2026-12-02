@@ -1,5 +1,6 @@
 package com.outpick.domain.place.importer;
 
+import com.outpick.domain.notification.repository.AdminNotificationStore;
 import com.outpick.domain.place.entity.PlacePublishStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -12,23 +13,40 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/** 외부 조회가 끝난 뒤 장소별 트랜잭션에서 검수 후보만 저장한다. */
+/** 외부 조회가 끝난 뒤 장소별 트랜잭션에서 검수 후보를 저장한다. */
 class TourOperatingCandidateStore {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final AdminNotificationStore notifications;
     private final JsonMapper mapper = JsonMapper.builder().build();
 
-    TourOperatingCandidateStore(JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
+    TourOperatingCandidateStore(JdbcTemplate jdbc, PlatformTransactionManager transactionManager,
+                                AdminNotificationStore notifications) {
         this.jdbc = jdbc;
         this.transactions = new TransactionTemplate(transactionManager);
+        this.notifications = notifications;
     }
 
     record Summary(int saved, int duplicate, int stale) {}
 
     Summary save(List<TourOperatingChangeReport.Candidate> candidates) {
+        return save(candidates, false);
+    }
+
+    Summary saveScheduled(List<TourOperatingChangeReport.Candidate> candidates) {
+        return save(candidates, true);
+    }
+
+    private Summary save(List<TourOperatingChangeReport.Candidate> candidates, boolean notifyAdmins) {
         int saved = 0, duplicate = 0, stale = 0;
         for (var candidate : candidates) {
-            var result = Objects.requireNonNull(transactions.execute(transaction -> savePlace(candidate)));
+            var result = Objects.requireNonNull(transactions.execute(transaction -> {
+                var summary = savePlace(candidate);
+                if (notifyAdmins && summary.saved() > 0) {
+                    notifications.recordOperatingReview(candidate.placeId());
+                }
+                return summary;
+            }));
             saved += result.saved();
             duplicate += result.duplicate();
             stale += result.stale();

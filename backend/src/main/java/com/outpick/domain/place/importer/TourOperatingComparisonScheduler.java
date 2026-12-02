@@ -33,7 +33,7 @@ class TourOperatingComparisonScheduler {
         boolean hasMore = baselines.size() > maxPlaces;
         var batch = hasMore ? baselines.subList(0, maxPlaces) : baselines;
         var report = new TourOperatingChangeReport().compare(batch, client, afterPlaceId);
-        var result = store.save(report.candidates());
+        var result = store.saveScheduled(report.candidates());
         long nextAfterPlaceId = hasMore || report.stopped() ? report.lastCompletedPlaceId() : 0;
         reader.updateScheduledCursor(nextAfterPlaceId);
 
