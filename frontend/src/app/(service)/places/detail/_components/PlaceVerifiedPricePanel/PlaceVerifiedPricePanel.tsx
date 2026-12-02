@@ -70,7 +70,7 @@ export default function PlaceVerifiedPricePanel({ prices }: { prices: VerifiedPl
                 </th>
                 {columns.map(day => {
                   const amounts = [...new Set(row.filter(price => (price.dayType ?? '') === day).map(price =>
-                    price.freeOfCharge ? '무료' : `${price.amountKrw!.toLocaleString('ko-KR')}원`,
+                    price.freeOfCharge ? '무료' : `${price.amountKrw!.toLocaleString('ko-KR')}원`
                   ))];
                   return <td key={day} className="whitespace-nowrap px-2 py-2.5 text-right font-semibold tabular-nums text-[#182238] sm:px-3">
                     {amounts.length ? amounts.map(amount => <span key={amount} className="block">{amount}</span>) : <span className="font-normal text-slate-500">—</span>}

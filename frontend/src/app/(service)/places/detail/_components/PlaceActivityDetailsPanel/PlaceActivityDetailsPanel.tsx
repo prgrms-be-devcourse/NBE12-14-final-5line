@@ -44,9 +44,9 @@ export default function PlaceActivityDetailsPanel({ activities, facts, operating
       </div>)}
     </dl>}
     {visible.map(item => <div key={item.name} className="mb-4 rounded-lg border border-[#e9edf3] p-4 text-[13px]">
-        <h3 className="font-bold">{item.name}</h3><dl className="mt-2 space-y-2">{item.fields.map(key =>
-          <div key={key} className="grid grid-cols-[120px_1fr] gap-3"><dt className="text-[#8793a7]">{labels[key]}</dt>
-            <dd className="wrap-anywhere">{display(facts[key] ?? operating[key])}</dd></div>)}</dl>
-      </div>)}
+      <h3 className="font-bold">{item.name}</h3><dl className="mt-2 space-y-2">{item.fields.map(key =>
+        <div key={key} className="grid grid-cols-[120px_1fr] gap-3"><dt className="text-[#8793a7]">{labels[key]}</dt>
+          <dd className="wrap-anywhere">{display(facts[key] ?? operating[key])}</dd></div>)}</dl>
+    </div>)}
   </section>;
 }

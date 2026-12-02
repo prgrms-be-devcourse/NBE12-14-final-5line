@@ -14,7 +14,7 @@ export default function VisitDatePrices({
     queryKey: ['place-verified-prices', placeId, visitDate],
     enabled: Boolean(visitDate),
     queryFn: async ({ signal }) => (await apiClient.get<{ prices: VerifiedPlacePrice[] }>(
-      `/api/v1/places/${placeId}/verified-details`, { params: { visitDate }, signal },
+      `/api/v1/places/${placeId}/verified-details`, { params: { visitDate }, signal }
     )).data.prices,
   });
   const prices = data?.filter(price => price.freeOfCharge || price.amountKrw !== null) ?? [];

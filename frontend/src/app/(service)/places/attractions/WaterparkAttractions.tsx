@@ -48,25 +48,25 @@ export default function WaterparkAttractions() {
     </div>}
     {research.isPending && facilities.length === 0 ? <p role="status">시설 목록을 불러오고 있어요.</p>
       : research.isError && facilities.length === 0 ? <p role="alert">시설 목록을 불러오지 못했어요. <button type="button" className="underline" onClick={() => void research.refetch()}>다시 시도</button></p>
-      : shown.length > 0 ? <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 px-4 sm:px-6">
-        {shown.map(facility => {
-          const source = safeHttpUrl(facility.source ?? null);
-          return <li key={`${facility.environment}:${facility.name}`} className="flex gap-4 py-5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#F3F0FF] text-indigo-700"><Waves aria-hidden="true" size={21} /></span>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#17172B]">{facility.name}</h2>
-              <p className="mt-1 text-sm text-slate-600">{[facility.environment, facility.kind].filter(Boolean).join(' · ')}</p>
-              {facility.height && <p className="mt-1 text-sm">신장 제한 {facility.height}</p>}
-              {facility.capacity && <p className="mt-1 text-sm">탑승 인원 {facility.capacity}</p>}
-              {facility.operation && <p className="mt-1 text-sm">{facility.operation}</p>}
-              {facility.note && <p className="mt-1 text-sm">{facility.note}</p>}
-              {source && <a href={source} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-indigo-700 underline">시설 자료 출처 ↗</a>}
-            </div>
-          </li>;
-        })}
-      </ul> : <p className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">
-        {facilities.length ? '이 조건에 맞는 시설 정보가 없어요.' : '등록된 세부 시설 정보가 없어요. 방문 전 시설 운영과 탑승 조건을 공식 안내에서 확인해 주세요.'}
-      </p>}
+        : shown.length > 0 ? <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 px-4 sm:px-6">
+          {shown.map(facility => {
+            const source = safeHttpUrl(facility.source ?? null);
+            return <li key={`${facility.environment}:${facility.name}`} className="flex gap-4 py-5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#F3F0FF] text-indigo-700"><Waves aria-hidden="true" size={21} /></span>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold text-[#17172B]">{facility.name}</h2>
+                <p className="mt-1 text-sm text-slate-600">{[facility.environment, facility.kind].filter(Boolean).join(' · ')}</p>
+                {facility.height && <p className="mt-1 text-sm">신장 제한 {facility.height}</p>}
+                {facility.capacity && <p className="mt-1 text-sm">탑승 인원 {facility.capacity}</p>}
+                {facility.operation && <p className="mt-1 text-sm">{facility.operation}</p>}
+                {facility.note && <p className="mt-1 text-sm">{facility.note}</p>}
+                {source && <a href={source} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-indigo-700 underline">시설 자료 출처 ↗</a>}
+              </div>
+            </li>;
+          })}
+        </ul> : <p className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">
+          {facilities.length ? '이 조건에 맞는 시설 정보가 없어요.' : '등록된 세부 시설 정보가 없어요. 방문 전 시설 운영과 탑승 조건을 공식 안내에서 확인해 주세요.'}
+        </p>}
     {homepage && <a href={homepage} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-700">공식 홈페이지 ↗</a>}
   </main>;
 }
