@@ -105,7 +105,7 @@ function FavoritePlaceItem({ memberId, place }: { memberId: number; place: Favor
                 disabled={mutation.isPending}
                 onChange={event => mutation.mutate({ type: 'notification', isNotified: event.currentTarget.checked })}
               />
-              변경 알림 {place.isNotified ? '켜짐' : '꺼짐'}
+              변경 알림
             </label>
           )}
           <button

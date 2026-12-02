@@ -12,7 +12,10 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://outpick.chocobe.shop'),
   title: 'OUTPICK',
+  openGraph: { title: 'OUTPICK | 밖으로, 더 멀리', description: '나에게 맞는 스포츠·액티비티 장소를 찾아보세요.', locale: 'ko_KR', type: 'website' },
+  twitter: { card: 'summary', title: 'OUTPICK | 밖으로, 더 멀리' },
   description: '스포츠·액티비티 장소 탐색 서비스',
 };
 

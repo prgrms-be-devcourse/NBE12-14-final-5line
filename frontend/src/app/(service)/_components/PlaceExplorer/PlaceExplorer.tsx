@@ -46,7 +46,7 @@ function mapSearchKey(params: URLSearchParams) {
 
 export default function PlaceExplorer() {
   const searchParams = useSearchParams();
-  const { query: search, category, region, season, environment, sort } = readPlaceSearchParams(searchParams);
+  const { query: search, category, region: requestedRegion, season, environment, sort } = readPlaceSearchParams(searchParams);
   const [selection, setSelection] = useState<PlaceMapSelection | null>(null);
   const [mobileMap, setMobileMap] = useState(false);
   const [sheetSize, setSheetSize] = useState(0);
@@ -63,7 +63,16 @@ export default function PlaceExplorer() {
   const mapView = readPlaceMapParams(searchParams);
   const areaKey = mapSearchKey(searchParams);
   const activeMapSearch = mapSearch?.to === areaKey;
-  const filters = { query: search, category, region, season, environment };
+  const [position,setPosition]=useState<{latitude:number;longitude:number}>();
+  const [locationMessage,setLocationMessage]=useState('');
+  const region = requestedRegion;
+  const filters = { query: search, category, region: requestedRegion, season, environment, ...(sort==='distance'&&position?{sort,...position}:{}) };
+  function changeSort(value:string){
+    if(value!=='distance'){changePlaceSearchFilters({sort:value});return;}
+    if(!navigator.geolocation){setLocationMessage('현재 브라우저에서는 위치를 사용할 수 없습니다.');return;}
+    setLocationMessage('현재 위치를 확인하고 있습니다.');
+    navigator.geolocation.getCurrentPosition(p=>{setPosition({latitude:p.coords.latitude,longitude:p.coords.longitude});changePlaceSearchFilters({sort:'distance'});setLocationMessage('현재 위치 기준 거리순입니다. 위치는 공유 링크에 포함되지 않습니다.');},()=>{setLocationMessage('위치 권한을 허용하면 거리순으로 볼 수 있습니다.');},{timeout:10000,maximumAge:60000});
+  }
   const { catalog, places: placeQuery } = usePlaces(filters, mapBounds, activeMapSearch);
   const searchingArea = activeMapSearch && placeQuery.fetchStatus !== 'idle';
   const listIsPrevious = placeQuery.isPlaceholderData;
@@ -71,7 +80,9 @@ export default function PlaceExplorer() {
   const failed = catalog.isError || placeQuery.isError;
   const listKey = JSON.stringify([filters, mapBounds, sort]);
   const [listWindow, setListWindow] = useState<ListWindow>(() => ({ key: listKey, count: cardBatchSize }));
-  const categories = ['전체', ...(catalog.data?.categories.map(item => item.name) ?? [])];
+  const categories = ['전체', ...(catalog.data?.categories.flatMap(({ name }) =>
+    name === '실내' || name === '실외' ? [] : [name]) ?? [])];
+  const hasFilters = Boolean(search || category !== defaultFilters.category || region || season || environment || sort !== defaultFilters.sort);
   const locatedPlaces = useMemo(() => (placeQuery.data?.items ?? []).flatMap(place => {
     const { latitude, longitude } = place;
     if (latitude === null || longitude === null) return [];
@@ -206,7 +217,7 @@ export default function PlaceExplorer() {
         [&_:is(a,button,input,select):focus-visible]:outline-[#5147ff]`}>
       {searchParams.has('withdrawn') && <p className="mx-9 mb-4 rounded-xl bg-[#e8f7ef] px-4 py-3 text-[14px] font-bold text-[#176547] md:shrink-0" role="status">회원 탈퇴가 완료되었습니다.</p>}
 
-      <div className="border-b border-[#e9edf3] px-5 md:flex md:shrink-0 md:flex-wrap md:justify-between md:px-6 min-[68.8125rem]:gap-5 min-[68.8125rem]:px-9">
+      <div className="border-b border-[#e9edf3] px-5 md:shrink-0 md:px-6 min-[68.8125rem]:px-9">
         <nav aria-label="활동 카테고리" className="flex w-full gap-6 overflow-x-auto md:gap-7">
           {categories.map(item => (
             <button
@@ -221,20 +232,21 @@ export default function PlaceExplorer() {
             </button>
           ))}
         </nav>
-        <div className="hidden items-center gap-1.5 py-3 md:flex md:gap-[7px] md:pt-0 min-[68.8125rem]:pb-3">
-          <label className={filterLabelClassName}><span className="sr-only">지역</span><select className={filterSelectClassName} value={region} onChange={event => changePlaceSearchFilters({ region: event.target.value })}>
+        <div role="group" aria-label="탐색 필터" className="hidden items-center gap-2 py-3 md:flex">
+          <label className={filterLabelClassName}><span className="sr-only">지역</span><select className={filterSelectClassName} value={catalog.data?.regions.find(item => item.aliases?.includes(region))?.name ?? region} onChange={event => changePlaceSearchFilters({ region: event.target.value })}>
             <option value="">지역 전체</option>
-            {region && !catalog.data?.regions.some(item => item.name === region) && <option value={region}>{region} (미제공)</option>}
+            {region && !catalog.data?.regions.some(item => item.name === region || item.aliases?.includes(region)) && <option value={region}>{region} (미제공)</option>}
             {catalog.data?.regions.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
           </select></label>
-          <label className={filterLabelClassName}><span className="sr-only">시즌</span><select className={filterSelectClassName} value={season} onChange={event => changePlaceSearchFilters({ season: event.target.value })}>
-            <option value="">시즌 전체</option>{seasons.map(item => <option key={item}>{item}</option>)}
+          <label className={filterLabelClassName}><span className="sr-only">계절</span><select className={filterSelectClassName} value={season} onChange={event => changePlaceSearchFilters({ season: event.target.value })}>
+            <option value="">계절 전체</option>{seasons.map(item => <option key={item}>{item}</option>)}
           </select></label>
-          <label className={filterLabelClassName}><span className="sr-only">실내외</span><select className={filterSelectClassName} value={environment} onChange={event => changePlaceSearchFilters({ environment: event.target.value })}>
-            <option value="">실내외 전체</option><option>실내</option><option>실외</option>
+          <label className={filterLabelClassName}><span className="sr-only">장소 유형</span><select className={filterSelectClassName} value={environment} onChange={event => changePlaceSearchFilters({ environment: event.target.value })}>
+            <option value="">장소 유형 전체</option><option>실내</option><option>실외</option>
           </select></label>
+          {hasFilters && <button type="reset" form={placeSearchFormId} className="ml-2 cursor-pointer text-xs font-semibold text-[#6156cc]" onClick={resetFilters}>필터 초기화</button>}
         </div>
-        <MobilePlaceFilters filters={{region,season,environment}} regions={catalog.data?.regions ?? []} seasons={seasons} onApply={changePlaceSearchFilters}/>
+        <MobilePlaceFilters filters={{region: catalog.data?.regions.find(item => item.aliases?.includes(region))?.name ?? region,season,environment}} regions={catalog.data?.regions ?? []} seasons={seasons} onApply={changePlaceSearchFilters}/>
       </div>
 
       <main className="relative md:grid md:min-h-0 md:flex-1 md:grid-cols-[55fr_45fr] md:grid-rows-[minmax(0,1fr)]">
@@ -246,16 +258,14 @@ export default function PlaceExplorer() {
         >
           {mobileMap && <button type="button" aria-label="장소 목록 시트 높이 조절" aria-expanded={sheetSize > 0} onPointerDown={event => { sheetPointerY.current=event.clientY; sheetDragged.current=false; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={event => { const delta=(sheetPointerY.current ?? event.clientY)-event.clientY; sheetDragged.current=Math.abs(delta)>25; if(sheetDragged.current)setSheetSize(current=>Math.max(0,Math.min(2,current+(delta>0?1:-1)))); sheetPointerY.current=null; }} onClick={() => { if(!sheetDragged.current)setSheetSize(current=>(current+1)%3); }} onKeyDown={event => { if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();setSheetSize(current=>Math.max(0,Math.min(2,current+(event.key==='ArrowUp'?1:-1))));} }} className="mx-auto mb-3 flex h-7 w-full touch-none flex-col items-center justify-center md:hidden"><span className="h-1 w-10 rounded-full bg-slate-300"/><span className="sr-only">접기·절반·전체 높이로 전환</span></button>}
           <div><h1 id="results-title" className="text-[22px] font-bold tracking-tight text-[#17172B]">{category === '전체' ? '새로운 즐거움을 발견하세요' : category}</h1></div>
-          <div className="mt-4 flex items-center gap-[9px] text-[12px] md:gap-4">
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs md:gap-3">
             <p role="status">{loading ? '장소를 불러오고 있어요' : failed ? '조회 실패' : <>검색 결과 <strong className="text-[#5147ff]">{placeQuery.data?.totalElements ?? 0}곳</strong></>}</p>
-            <label className="ml-auto"><span className="sr-only">정렬</span><select className="max-w-[115px] cursor-pointer bg-white p-2" value={sort} onChange={event => changePlaceSearchFilters({ sort: event.target.value })}>
-              <option value="name">이름순</option><option value="name-desc">이름 역순</option>
+            <label className="ml-auto"><span className="sr-only">정렬</span><select className="max-w-[115px] cursor-pointer bg-white p-2" value={sort} onChange={event => changeSort(event.target.value)}>
+              <option value="name">이름순</option><option value="distance">내 위치에서 가까운 순</option><option value="name-desc">이름 역순</option>
             </select></label>
-            <button type="reset" form={placeSearchFormId} className="cursor-pointer text-[#758299] underline underline-offset-3" onClick={resetFilters}>필터 초기화</button>
+            <CopyPlaceLinkButton label="공유하기" />
           </div>
-          <div className="mt-2">
-            <CopyPlaceLinkButton label="검색 링크 복사" />
-          </div>
+          {locationMessage && <p role="status" className="mt-2 text-xs text-slate-600">{locationMessage}</p>}
           {places.some(place => place.name?.startsWith('[데모]')) && <p className={noticeClassName}>[데모] 표시는 가상 장소이며 실제 시설 정보가 아닙니다.</p>}
           <p className={noticeClassName} role="status">{searchingArea ? '이 영역의 장소를 찾는 중' : ''}</p>
           {failed ? <div className={emptyClassName} role="alert"><h2 className={emptyHeadingClassName}>장소를 불러오지 못했어요</h2><p className={emptyTextClassName}>서버 연결을 확인하고 다시 시도해 주세요.</p><button className={emptyButtonClassName} type="button" onClick={retrySearch}>다시 시도</button></div> : loading ? <PlaceCardSkeleton /> : places.length > 0 ? (
@@ -284,7 +294,7 @@ export default function PlaceExplorer() {
         </section>
 
         <aside aria-label="장소 지도" className={`relative max-md:h-[75dvh] max-md:min-h-[560px] md:border-l md:border-l-[#e5e9ef] ${!mobileMap ? 'max-md:hidden' : ''}`}>
-          <KakaoPlaceMap places={locatedPlaces} hoveredId={hoveredId} totalPlaces={placeQuery.data?.totalElements} searchingArea={searchingArea} selection={selectedPlace ? selection : null} onSelect={togglePlaceSelection} onBoundsChange={changeMapBounds} view={mapView} hasSearchBounds={mapBounds !== null} />
+          <KakaoPlaceMap places={locatedPlaces} hoveredId={hoveredId} totalPlaces={placeQuery.data?.totalElements} searchingArea={searchingArea} selection={selectedPlace ? selection : null} onSelect={togglePlaceSelection} onBoundsChange={changeMapBounds} fitKey={JSON.stringify([category,region,search,season,environment])} view={mapView} hasSearchBounds={mapBounds !== null} />
           {failed && mobileMap && (
             <div className={mapMessageClassName} role="alert">
               <p>지도에 표시할 장소를 불러오지 못했어요.</p>

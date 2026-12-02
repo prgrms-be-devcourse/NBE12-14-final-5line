@@ -13,7 +13,7 @@ const button = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibo
 export default function PlaceReportForm({ placeId }: { placeId: number }) {
   const member = useCurrentMember();
   if (member.isPending || member.isError) return null;
-  if (!member.data) return <Link href="/login/" className={button}>로그인하고 오류 제보</Link>;
+  if (!member.data) return <Link href="/login/" className={`${button} flex min-h-11 items-center justify-center text-center`}>로그인하고 오류 제보</Link>;
   if (member.data.role !== 'USER') return null;
   return <MemberPlaceReportForm key={`${member.data.id}:${placeId}`} memberId={member.data.id} placeId={placeId} />;
 }
@@ -38,8 +38,8 @@ function MemberPlaceReportForm({ memberId, placeId }: { memberId: number; placeI
   }
 
   return (
-    <div className="mt-4 space-y-3">
-      {!open && <button type="button" className={button} onClick={() => {
+    <div className="space-y-3">
+      {!open && <button type="button" className={`${button} min-h-11 w-full`} onClick={() => {
         report.reset();
         setOpen(true);
       }}>장소 정보 오류 제보</button>}

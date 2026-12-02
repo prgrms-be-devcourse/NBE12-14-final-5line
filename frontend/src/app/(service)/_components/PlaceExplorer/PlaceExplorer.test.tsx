@@ -91,6 +91,28 @@ afterEach(() => {
 });
 
 describe('DB 장소 목록 화면', () => {
+  it('비로그인 탐색에서 장소 목록을 한 번만 요청하고 회원 정보는 요청하지 않는다', async () => {
+    const sessionRequested = vi.fn();
+    const memberRequested = vi.fn();
+    server.use(
+      http.get('https://api.outpick.test/api/v1/auth/session', () => {
+        sessionRequested();
+        return HttpResponse.json({ authenticated: false, canRefresh: false });
+      }),
+      http.get('https://api.outpick.test/api/v1/members/me', () => {
+        memberRequested();
+        return new HttpResponse(null, { status: 401 });
+      })
+    );
+
+    mount();
+    expect(await screen.findByRole('heading', { name: '눈마루 리조트' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: '눈마루 리조트 로그인하고 관심 장소 저장' })).toBeTruthy();
+    expect(sessionRequested).toHaveBeenCalledOnce();
+    expect(memberRequested).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(1);
+  });
+
   it('좌표가 없는 장소도 목록에 유지하고 지도에는 좌표가 있는 곳만 표시한다', async () => {
     mount();
     expect(await screen.findByRole('heading', { name: '눈마루 리조트' })).toBeTruthy();
@@ -175,8 +197,8 @@ describe('DB 장소 목록 화면', () => {
     await screen.findByRole('heading', { name: '눈마루 리조트' });
     await user.click(screen.getByRole('button', { name: '스키·보드' }));
     await user.selectOptions(screen.getByRole('combobox', { name: '지역' }), '강원');
-    await user.selectOptions(screen.getByRole('combobox', { name: '시즌' }), '겨울');
-    await user.selectOptions(screen.getByRole('combobox', { name: '실내외' }), '실외');
+    await user.selectOptions(screen.getByRole('combobox', { name: '계절' }), '겨울');
+    await user.selectOptions(screen.getByRole('combobox', { name: '장소 유형' }), '실외');
     await user.type(screen.getByRole('textbox', { name: '장소명 검색' }), '눈마루');
     expect(new URLSearchParams(window.location.search).get('query')).toBeNull();
     await user.click(screen.getByRole('button', { name: '검색' }));
@@ -357,14 +379,14 @@ describe('DB 장소 목록 화면', () => {
     expect(await screen.findByRole('heading', { name: '눈마루 리조트' })).toBeTruthy();
     expect(window.location.search).toBe('');
   });
-  it('기본 필터에서 초기화해도 제출하지 않은 검색어를 지운다', async () => {
+  it('검색어 지우기로 제출하지 않은 검색어를 지운다', async () => {
     const user = userEvent.setup();
     mount();
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: '장소명 검색' });
     await screen.findByRole('heading', { name: '눈마루 리조트' });
     await user.type(input, '미제출 검색어');
 
-    await user.click(screen.getByRole('button', { name: '필터 초기화' }));
+    await user.click(screen.getByRole('button', { name: '검색어 지우기' }));
 
     expect(input.value).toBe('');
     expect(window.location.search).toBe('');
@@ -434,12 +456,12 @@ describe('DB 장소 목록 화면', () => {
     const user = userEvent.setup(); mount();
     await screen.findByRole('heading', { name: '눈마루 리조트' });
     expect(screen.getByLabelText('테스트 지도').getAttribute('data-view')).toBe(JSON.stringify({ lat: 37.375, lng: 128.525, level: 8 }));
-    await user.selectOptions(screen.getByRole('combobox', { name: '시즌' }), '겨울');
+    await user.selectOptions(screen.getByRole('combobox', { name: '계절' }), '겨울');
     await act(async () => {
       const traversed = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
       window.history.back(); await traversed;
     });
-    expect((screen.getByRole('combobox', { name: '시즌' }) as HTMLSelectElement).value).toBe('');
+    expect((screen.getByRole('combobox', { name: '계절' }) as HTMLSelectElement).value).toBe('');
     expect(new URLSearchParams(window.location.search).get('region')).toBe('강원');
   });
 });

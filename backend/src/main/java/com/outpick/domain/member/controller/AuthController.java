@@ -38,6 +38,15 @@ public class AuthController {
         this.loginAttemptLimiter = loginAttemptLimiter;
     }
 
+    @GetMapping("/session")
+    public Map<String, Boolean> session(org.springframework.security.core.Authentication authentication,
+                                      HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        boolean authenticated = authentication != null && authentication.getPrincipal() instanceof com.outpick.domain.member.security.MemberPrincipal;
+        return Map.of("authenticated", authenticated, "canRefresh",
+                AuthTokenService.cookie(request, AuthTokenService.REFRESH_COOKIE) != null);
+    }
+
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken csrfToken, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");

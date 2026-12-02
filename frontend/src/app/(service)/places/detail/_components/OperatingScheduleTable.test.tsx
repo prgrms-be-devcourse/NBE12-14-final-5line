@@ -18,3 +18,13 @@ it('실제 API 원문을 평일·주말 열과 운영시간·회차 행으로 �
 it('원문 회차 수와 시간이 맞지 않으면 임의로 회차를 생성하지 않는다',()=>{
   expect(readOperatingSchedule(text.replace('출발(6회)','출발(9회)'))).toBeNull();
 });
+
+it('붙어 들어온 월요일~금요일과 토요일을 분리하고 일요일 휴무를 표시한다', () => {
+  render(<OperatingScheduleTable items={[
+    { label: '운영시간', text: '- 월요일~금요일 12:00~18:00- 토요일 10:00~14:00', sourceUrl: '', checkedAt: '', status: 'NEEDS_REVIEW' },
+    { label: '휴무일', text: '매주 일요일', sourceUrl: '', checkedAt: '', status: 'NEEDS_REVIEW' },
+  ]}/>);
+  expect(screen.getByRole('columnheader', { name: '월요일~금요일' })).toBeTruthy();
+  expect(screen.getByRole('columnheader', { name: '토요일' })).toBeTruthy();
+  expect(screen.getByText('휴무 · 매주 일요일')).toBeTruthy();
+});

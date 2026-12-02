@@ -23,7 +23,9 @@ export async function login(input: LoginInput): Promise<Member> {
   return data;
 }
 
-export async function currentMember(signal?: AbortSignal): Promise<Member> {
+export async function currentMember(signal?: AbortSignal): Promise<Member | null> {
+  const session = await apiClient.get<{ authenticated: boolean; canRefresh: boolean }>(`${authPath}/session`, { signal });
+  if (!session.data.authenticated && !session.data.canRefresh) return null;
   const { data } = await apiClient.get<Member>(memberPath, { signal });
   return data;
 }

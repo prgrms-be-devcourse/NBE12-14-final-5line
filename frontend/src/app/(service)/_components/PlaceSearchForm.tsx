@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { changePlaceSearchFilters, placeSearchFormId, readPlaceSearchParams } from './PlaceExplorer/placeSearchParams';
 
@@ -43,6 +44,10 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
         onChange={event => setQuery(event.target.value)}
         placeholder="어떤 장소를 찾고 있나요?"
       />
+      {query && <button type="button" aria-label="검색어 지우기" onClick={() => {
+        setQuery('');
+        if (initialQuery) changePlaceSearchFilters({ query: '' });
+      }} className="grid size-8 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-white"><X size={16} aria-hidden="true" /></button>}
       <button type="submit" className="shrink-0 cursor-pointer rounded-[20px] bg-[#5942FF] px-4 py-2 text-[12px] font-semibold text-white">
         검색
       </button>

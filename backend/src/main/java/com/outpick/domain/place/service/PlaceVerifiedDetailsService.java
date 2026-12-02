@@ -12,6 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,7 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class PlaceVerifiedDetailsService {
     private static final Set<String> OPERATING_KEYS = Set.of("operatingHours", "restDays", "openingDate",
-            "closingDate", "operationStatus", "publicHours", "weeklyClosure", "seasonStart", "seasonEnd");
+            "closingDate", "operationStatus", "publicHours", "weeklyClosure", "seasonStart", "seasonEnd", "contactPhone", "feeInfo", "openingPeriod", "booking", "restriction");
     private final PlaceDetailRepository places;
     private final JdbcTemplate jdbc;
     private final Clock placeClock;
@@ -52,6 +53,7 @@ public class PlaceVerifiedDetailsService {
                 SELECT field_key, value_json, source_kind, source_url, checked_at, verified_at, valid_from, valid_until
                 FROM place_detail_fact
                 WHERE place_id = ? AND verification_status = 'VERIFIED' AND verified_at IS NOT NULL
+                  AND COALESCE(review_due_at, DATE_ADD(verified_at, INTERVAL 30 DAY)) > ?
                   AND (valid_from IS NULL OR valid_from <= ?)
                   AND (valid_until IS NULL OR valid_until >= ?)
                 ORDER BY field_key,
@@ -65,7 +67,7 @@ public class PlaceVerifiedDetailsService {
                 rs.getTimestamp("verified_at").toLocalDateTime(),
                 rs.getDate("valid_from") == null ? null : rs.getDate("valid_from").toLocalDate(),
                 rs.getDate("valid_until") == null ? null : rs.getDate("valid_until").toLocalDate()),
-                placeId, today, today);
+                placeId, LocalDateTime.now(placeClock), today, today);
         List<PlaceVerifiedDetailsResponse.Price> prices = jdbc.query("""
                 SELECT price_kind, age_band, day_type, season_label, amount_krw, free_of_charge,
                        ticket_name, price_type, price_unit, duration_minutes, use_count, passenger_count,
@@ -73,6 +75,7 @@ public class PlaceVerifiedDetailsService {
                        raw_price_text, additional_conditions, source_kind, source_url, checked_at, verified_at, valid_from, valid_until
                 FROM place_price
                 WHERE place_id = ? AND verification_status = 'VERIFIED' AND verified_at IS NOT NULL
+                  AND COALESCE(review_due_at, DATE_ADD(verified_at, INTERVAL 30 DAY)) > ?
                   AND price_basis = 'NORMAL'
                   AND (valid_from IS NULL OR valid_from <= ?)
                   AND (valid_until IS NULL OR valid_until >= ?)
@@ -96,7 +99,7 @@ public class PlaceVerifiedDetailsService {
                 (Boolean) rs.getObject("equipment_included"), (Boolean) rs.getObject("mandatory_extra_cost"),
                 rs.getString("residency_condition"), rs.getString("raw_price_text"),
                 rs.getString("additional_conditions") == null ? null : json.readTree(rs.getString("additional_conditions"))),
-                placeId, visitDate, visitDate, visitDate.isAfter(today) ? 1 : 0);
+                placeId, LocalDateTime.now(placeClock), visitDate, visitDate, visitDate.isAfter(today) ? 1 : 0);
         List<String> tags = jdbc.query("""
                 SELECT DISTINCT tag FROM place_tag
                 WHERE place_id = ? AND verification_status = 'VERIFIED' AND verified_at IS NOT NULL

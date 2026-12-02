@@ -99,7 +99,7 @@ class PlaceSearchApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/places'].get.parameters[*].name", containsInAnyOrder(
                         "query", "regionId", "activityTypeIds", "season", "environmentType",
-                        "south", "west", "north", "east", "page", "size", "sort")));
+                        "south", "west", "north", "east", "page", "size", "sort", "latitude", "longitude")));
     }
 
     @Test

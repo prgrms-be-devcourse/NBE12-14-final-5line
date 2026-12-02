@@ -43,6 +43,8 @@ final class TourOperatingChangeReport {
                 compareField("contactPhone", previous.contactPhone(), next.contactPhone(), changes, missing);
                 compareField("openingPeriod", previous.openingPeriod(), next.openingPeriod(), changes, missing);
                 compareField("feeInfo", previous.feeInfo(), next.feeInfo(), changes, missing);
+                compareField("booking", previous.booking(), next.booking(), changes, missing);
+                compareField("restriction", previous.restriction(), next.restriction(), changes, missing);
                 if (!missing.isEmpty()) issues.add(issue(baseline, "MISSING_FIELDS", List.copyOf(missing)));
                 if (!changes.isEmpty()) {
                     candidates.add(new Candidate(baseline.placeId(), baseline.placeName(), previous.contentId(),

@@ -5,7 +5,7 @@ import type { PlaceMapBounds } from '../types/kakaoMap.type';
 export const seasonCodes: Record<string, string> = { 봄: 'SPRING', 여름: 'SUMMER', 가을: 'AUTUMN', 겨울: 'WINTER' };
 export const environmentCodes: Record<string, string> = { 실내: 'INDOOR', 실외: 'OUTDOOR' };
 export const seasonLabel = (value: string) => Object.entries(seasonCodes).find(([, code]) => code === value)?.[0] ?? value;
-export const environmentLabel = (value: string | null) => value === 'BOTH' ? '실내·실외' : Object.entries(environmentCodes).find(([, code]) => code === value)?.[0] ?? value ?? '실내외 미확인';
+export const environmentLabel = (value: string | null) => (value === 'BOTH' || value === 'MIXED') ? '실내·실외' : Object.entries(environmentCodes).find(([, code]) => code === value)?.[0] ?? value ?? '실내외 미확인';
 const placeSearchLimit = 50;
 
 export async function getPlaceCatalog(signal?: AbortSignal): Promise<PlaceCatalog> {
@@ -17,17 +17,18 @@ export async function getPlacePage(params: URLSearchParams, signal?: AbortSignal
 }
 
 export async function searchPlaces(
-  selection: Omit<PlaceSelection, 'sort'>,
+  selection: Omit<PlaceSelection, 'sort'> & { sort?:string; latitude?:number; longitude?:number },
   catalog: PlaceCatalog,
   bounds: PlaceMapBounds | null,
   signal?: AbortSignal
 ): Promise<PlacePage> {
-  const region = catalog.regions.find(item => item.name === selection.region);
+  const region = catalog.regions.find(item => item.name === selection.region || item.aliases?.includes(selection.region));
   const category = catalog.categories.find(item => item.name === selection.category);
   if ((selection.region && !region) || (selection.category !== '전체' && !category?.activityTypeIds.length)) {
     return { items: [], page: 0, size: placeSearchLimit, totalElements: 0 };
   }
-  const params = new URLSearchParams({ page: '0', size: String(placeSearchLimit), sort: 'name' });
+  const params = new URLSearchParams({ page: '0', size: String(placeSearchLimit), sort: selection.sort==='distance'?'distance':'name' });
+  if(selection.sort==='distance'&&selection.latitude!==undefined&&selection.longitude!==undefined){params.set('latitude',String(selection.latitude));params.set('longitude',String(selection.longitude));}
   if (selection.query) params.set('query', selection.query);
   if (region) params.set('regionId', String(region.id));
   if (selection.category !== '전체') category?.activityTypeIds.forEach(id => params.append('activityTypeIds', String(id)));

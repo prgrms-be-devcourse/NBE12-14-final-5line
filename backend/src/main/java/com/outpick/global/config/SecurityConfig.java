@@ -35,7 +35,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/validate", "/api/v1/auth/password-reset/confirm").permitAll()
                         .requestMatchers("/api/v1/auth/password-reset/validate").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf", "/api/v1/auth/session").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/places", "/api/v1/places/filters", "/api/v1/places/recommendations", "/api/v1/places/{placeId}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/places/{placeId}/research-details", "/api/v1/places/{placeId}/verified-details", "/api/v1/places/{placeId}/snorkeling-safety", "/api/v1/places/{placeId}/fishery-protection").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/places/{placeId}/reviews").permitAll()

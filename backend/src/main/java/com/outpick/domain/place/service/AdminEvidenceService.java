@@ -26,6 +26,7 @@ public class AdminEvidenceService {
     private final PlaceRepository places;
     private final JdbcTemplate jdbc;
     private final Clock placeClock;
+    private final VerificationReviewPolicy verification;
     private static final Set<String> SOURCES=Set.of("OFFICIAL_WEBSITE","OFFICIAL_PUBLIC_DATA","OFFICIAL_TOURISM_ARTICLE","TOUR_API");
     private static final Set<String> PRICE_UNITS=Set.of("PERSON","VEHICLE","EQUIPMENT","GROUP");
     private final JsonMapper json=JsonMapper.builder().build();
@@ -149,6 +150,7 @@ public class AdminEvidenceService {
                     (row[6]!=null && row[7]!=null && ((java.sql.Date)row[6]).after((java.sql.Date)row[7])))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"정상가·금액·출처·확인일·시즌 적용기간을 확인해 주세요.");
         }
+        if(status.equals("VERIFIED"))verification.approved(placeId,"PRICE",priceId,null,(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_price SET verification_status=?,verified_at=? WHERE place_id=? AND price_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,priceId);
     }
@@ -171,6 +173,7 @@ public class AdminEvidenceService {
                     !("OFFICIAL_WEBSITE".equals(row[2]) || "OFFICIAL_PUBLIC_DATA".equals(row[2]))))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"입수 허용에는 공식 출처와 유효기간이 필요합니다.");
         }
+        if(status.equals("VERIFIED"))verification.approved(placeId,"FACT",factId,(String)row[0],(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_detail_fact SET verification_status=?,verified_at=? WHERE place_id=? AND fact_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,factId);
     }
