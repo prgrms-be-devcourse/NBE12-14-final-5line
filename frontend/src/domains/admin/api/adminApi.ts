@@ -4,7 +4,7 @@ import type {
   AdminPlace, AdminPlaceDetail, AdminPlaceEditOptions, AdminPlaceFilters, AdminPlacePage, PlaceDraftInput, PlaceDraftUpdateInput, PlaceVerificationInput,
 } from '../types/adminPlace.type';
 
-export type AdminSummary = { pendingReports: number; draftPlaces: number; publishedPlaces: number };
+export type AdminSummary = { failedSocialUnlinks?: number; pendingReports: number; draftPlaces: number; publishedPlaces: number };
 
 export async function getAdminSummary(signal?: AbortSignal): Promise<AdminSummary> {
   return (await apiClient.get<AdminSummary>('/api/v1/admin/dashboard', { signal })).data;

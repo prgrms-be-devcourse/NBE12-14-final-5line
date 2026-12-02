@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { confirmPasswordReset, login, requestPasswordReset, signup, validatePasswordReset } from '../api/memberApi';
 import { setCurrentMember } from '../queries/currentMemberQuery';
 import AccountFrame from './AccountFrame';
+import SocialSignIn from './SocialSignIn';
 import FloatingField from './FloatingField';
 import PasswordStrength from './PasswordStrength';
 import { consumeResetToken } from './consumeResetToken';
@@ -57,6 +58,7 @@ export function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const socialStatus = loginParams.get('social');
   const notice = loginParams.has('reset') ? '비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.'
     : loginParams.has('signup') ? '회원가입이 완료되었습니다. 로그인해 주세요.' : '';
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -73,13 +75,14 @@ export function LoginScreen() {
   }
   return <AccountFrame compact><Header title="로그인" description="로그인하면 계정 정보를 확인하고 장소 탐색을 이어갈 수 있어요." />
     <form className={`${panelClassName} ${formClassName}${error ? ' has-error' : ''}`} onSubmit={submit}>
+      {socialStatus && <p className={errorClassName} role="alert">{socialStatus === 'cancelled' ? '간편 로그인을 취소했어요.' : '간편 로그인을 완료하지 못했어요. 다시 시도해 주세요.'}</p>}
       {notice && <p className={`${alertClassName} bg-[#e9f8f1] text-[#177a57]`} role="status">{notice}</p>}
       <FloatingField label="이메일" type="email" value={email} onChange={setEmail} autoComplete="email" disabled={busy || success} autoFocus />
       <FloatingField label="비밀번호" type="password" value={password} onChange={setPassword} autoComplete="current-password" disabled={busy || success} />
       {error && <p className={errorClassName} role="alert">{error}</p>}
       <Submit busy={busy} success={success}>로그인</Submit>
       <Link className={`self-end text-[13px] text-[#555ed5] underline underline-offset-4 ${focusClassName}`} href="/password-reset/">비밀번호를 잊으셨나요?</Link>
-    </form><div className={linksClassName}><span>아직 계정이 없나요?</span><Link className={focusClassName} href={destination ? `/signup/?next=${encodeURIComponent(destination)}` : '/signup/'}>회원가입</Link></div>
+    </form><SocialSignIn next={destination} /><div className={linksClassName}><span>아직 계정이 없나요?</span><Link className={focusClassName} href={destination ? `/signup/?next=${encodeURIComponent(destination)}` : '/signup/'}>회원가입</Link></div>
   </AccountFrame>;
 }
 
@@ -112,7 +115,7 @@ export function SignupScreen() {
       <FloatingField label="비밀번호 확인" type="password" value={confirmation} onChange={value => { setConfirmation(value); setConfirmationError(''); }} autoComplete="new-password" minLength={8} maxLength={64} error={confirmationError} disabled={busy || success} />
       {error && <p className={errorClassName} role="alert">{error}</p>}
       <Submit busy={busy} success={success} disabled={password.length < 8 || password.length > 64}>회원가입</Submit>
-    </form><div className={linksClassName}><span>이미 계정이 있나요?</span><Link className={focusClassName} href={loginHref}>로그인</Link></div>
+    </form><SocialSignIn next={destination} /><div className={linksClassName}><span>이미 계정이 있나요?</span><Link className={focusClassName} href={loginHref}>로그인</Link></div>
   </AccountFrame>;
 }
 

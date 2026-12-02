@@ -3,7 +3,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { logout, withdraw } from '@/domains/member/api/memberApi';
+import { useSearchParams } from 'next/navigation';
+import { confirmSocialWithdrawal, logout, socialWithdrawalUrl, withdraw } from '@/domains/member/api/memberApi';
 import { ApiError } from '@/shared/lib/http/apiError';
 import { useCurrentMember } from '@/domains/member/hooks/useCurrentMember';
 import { setCurrentMember } from '@/domains/member/queries/currentMemberQuery';
@@ -17,7 +18,10 @@ export default function MypageAccount() {
   const [confirmation, setConfirmation] = useState('');
   const [logoutError, setLogoutError] = useState('');
   const [withdrawalError, setWithdrawalError] = useState('');
-  const canWithdraw = password.length > 0 && confirmation === '탈퇴';
+  const socialStatus = useSearchParams().get('social');
+  const providerNames = { kakao: '카카오', google: 'Google', naver: '네이버' };
+  const providerName = member?.socialProvider ? providerNames[member.socialProvider] : '';
+  const canWithdraw = (member?.socialProvider || password.length > 0) && confirmation === '탈퇴';
 
   async function doLogout() {
     setBusy(true);
@@ -41,6 +45,10 @@ export default function MypageAccount() {
     setBusy(true);
     setWithdrawalError('');
     try {
+      if (member?.socialProvider) {
+        window.location.assign(await socialWithdrawalUrl());
+        return;
+      }
       await withdraw(password);
       withdrawalDialog.current?.close();
       await setCurrentMember(queryClient, null);
@@ -49,6 +57,20 @@ export default function MypageAccount() {
       setWithdrawalError(cause instanceof ApiError && cause.details.kind === 'http' && cause.details.code === 'WITHDRAWAL_PASSWORD_MISMATCH'
         ? '현재 비밀번호가 올바르지 않습니다.'
         : '탈퇴를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function finishSocialWithdrawal() {
+    setBusy(true);
+    setWithdrawalError('');
+    try {
+      const unlinked = await confirmSocialWithdrawal();
+      await setCurrentMember(queryClient, null);
+      window.location.replace(unlinked ? '/?withdrawn=1' : '/?withdrawn=1&socialUnlink=pending');
+    } catch {
+      setWithdrawalError('탈퇴를 완료하지 못했어요. 로그인에 사용한 계정을 다시 확인해 주세요.');
     } finally {
       setBusy(false);
     }
@@ -73,8 +95,8 @@ export default function MypageAccount() {
             <dd className="mt-1 font-semibold break-words">{member.nickname}</dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-600">이메일</dt>
-            <dd className="mt-1 font-semibold break-words">{member.email}</dd>
+            <dt className="text-sm text-slate-600">{member.socialProvider ? '로그인 방식' : '이메일'}</dt>
+            <dd className="mt-1 font-semibold break-words">{member.socialProvider ? providerName : member.email}</dd>
           </div>
         </dl>
         <button type="button" onClick={doLogout} disabled={busy}
@@ -85,6 +107,18 @@ export default function MypageAccount() {
       </section>
       <section aria-labelledby="withdrawal-heading" className="mt-5 rounded-2xl border border-[#e4e9f1] bg-white p-5 sm:p-6">
         <h2 id="withdrawal-heading" className="text-xl font-bold">회원 탈퇴</h2>
+        {socialStatus === 'verified' && <div className="mt-4 rounded-xl bg-violet-50 p-4">
+          <p role="status" className="text-sm">소셜 계정을 확인했어요. 탈퇴를 확정하면 연결을 해제합니다.</p>
+          <button type="button" disabled={busy} onClick={finishSocialWithdrawal}
+            className="mt-3 min-h-11 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white disabled:opacity-50">
+            {busy ? '처리 중...' : '탈퇴 확정'}
+          </button>
+          {withdrawalError && <p role="alert" className="mt-2 text-sm text-rose-700">{withdrawalError}</p>}
+        </div>}
+        {socialStatus === 'recent-login-required' && <p role="alert">Google에서 다시 로그인한 뒤 탈퇴를 다시 시도해 주세요.</p>}
+        {(socialStatus === 'cancelled' || socialStatus === 'failed') && <p role="status" className="mt-2 text-sm text-rose-700">
+          {socialStatus === 'cancelled' ? '계정 확인을 취소했어요.' : '로그인에 사용한 계정으로 다시 확인해 주세요.'}
+        </p>}
         <p className="mt-2 text-sm text-slate-600">탈퇴 후에는 기존 계정으로 로그인할 수 없습니다.</p>
         <button type="button" disabled={busy} onClick={() => withdrawalDialog.current?.showModal()}
           className="mt-4 min-h-11 rounded-lg border border-rose-200 px-4 text-sm font-semibold text-rose-700 cursor-pointer hover:bg-rose-50 disabled:opacity-50">
@@ -99,10 +133,12 @@ export default function MypageAccount() {
           계정과 관심 장소, 알림 설정이 삭제됩니다. 남긴 제보 기록은 개인을 식별할 수 없도록 처리됩니다.
         </p>
         <form onSubmit={doWithdraw} className="mt-4 grid gap-4">
-          <label className="grid gap-1 text-sm font-semibold">현재 비밀번호
-            <input type="password" required autoComplete="current-password" value={password} disabled={busy}
-              onChange={event => setPassword(event.target.value)} className="min-h-11 rounded-lg border border-slate-300 px-3 font-normal" />
-          </label>
+          {member.socialProvider
+            ? <p className="text-sm text-slate-600">{providerName} 계정을 다시 확인하면 탈퇴하고 연결을 해제합니다.</p>
+            : <label className="grid gap-1 text-sm font-semibold">현재 비밀번호
+              <input type="password" required autoComplete="current-password" value={password} disabled={busy}
+                onChange={event => setPassword(event.target.value)} className="min-h-11 rounded-lg border border-slate-300 px-3 font-normal" />
+            </label>}
           <label className="grid gap-1 text-sm font-semibold">확인을 위해 ‘탈퇴’를 입력해 주세요
             <input required value={confirmation} disabled={busy} onChange={event => setConfirmation(event.target.value)}
               className="min-h-11 rounded-lg border border-slate-300 px-3 font-normal" />

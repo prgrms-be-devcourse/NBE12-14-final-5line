@@ -48,7 +48,7 @@ public class PasswordResetService {
     public Optional<ResetMail> request(String rawEmail) {
         String email = rawEmail.trim().toLowerCase(Locale.ROOT);
         var member = members.findByEmailForUpdate(email).orElse(null);
-        if (member == null || !"ACTIVE".equals(member.getStatus())) {
+        if (member == null || member.getPasswordHash() == null || !"ACTIVE".equals(member.getStatus())) {
             return Optional.empty();
         }
         LocalDateTime now = LocalDateTime.now(clock);

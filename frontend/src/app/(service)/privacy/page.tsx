@@ -53,6 +53,7 @@ export default function PrivacyPage() {
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">01</span>처리 목적과 항목</h2>
               <div className={`${bodyClass} space-y-4`}>
                 <p>OUTPICK은 회원가입과 계정 관리에 이메일, 닉네임, 비밀번호를 사용합니다. 비밀번호는 원문 대신 해시값으로 저장합니다.</p>
+                <p>간편 로그인 시 서비스 계정과 연결하기 위해 로그인 제공자와 제공자별 회원 식별자를 저장합니다. 제공자가 전달한 표시 이름 또는 닉네임을 사용자 이름으로 사용합니다. 닉네임이 전달되지 않으면 OUTPICK에서 기본 닉네임을 부여합니다.</p>
                 <p>회원이 이용하는 관심 장소, 알림 설정, 후기와 사진은 해당 기능을 제공하고 관리하기 위해 처리합니다. 후기 신고가 접수되면 신고 사유와 처리 상태를 관리합니다.</p>
                 <p>로그인 상태 유지, 비밀번호 재설정, 반복 로그인 시도 제한에 필요한 인증 정보와 접속 관련 정보도 처리합니다. 위치 권한을 허용하고 거리순 정렬을 선택하면 브라우저가 제공한 위도·경도를 장소 조회 요청에 사용합니다.</p>
               </div>
@@ -67,7 +68,7 @@ export default function PrivacyPage() {
             </section>
             <section id="deletion" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">04</span>개인정보 파기</h2>
-              <p className={bodyClass}>회원이 탈퇴를 요청하면 비밀번호로 본인 여부를 확인합니다. 탈퇴 처리 시 계정에 연결된 관심 장소, 후기와 후기 사진, 개인 알림 및 인증 정보를 서비스에서 삭제하거나 접근할 수 없게 처리하며 기존 로그인 세션을 무효화합니다.</p>
+              <p className={bodyClass}>회원이 탈퇴를 요청하면 가입 방식에 따라 비밀번호 또는 소셜 계정으로 본인 여부를 확인합니다. 소셜 회원이 탈퇴하면 서비스의 계정 연결 정보를 삭제하고 해당 제공자에게 연결 해제를 요청합니다. 탈퇴 처리 시 계정에 연결된 관심 장소, 후기와 후기 사진, 개인 알림 및 인증 정보를 서비스에서 삭제하거나 접근할 수 없게 처리하며 기존 로그인 세션을 무효화합니다.</p>
             </section>
             <section id="rights" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">05</span>이용자의 권리</h2>

@@ -20,6 +20,7 @@ import { ApiError } from '@/shared/lib/http/apiError';
 import { getListReturnUrl, scrollToPlaceNotice } from '@/domains/place/lib/placeNavigation';
 import PlaceReviews from '@/domains/review/components/PlaceReviews/PlaceReviews';
 import PlaceReportForm, { ReportSectionProvider } from '../PlaceReportForm';
+import { CompareButton } from '@/domains/place/comparison/CompareSelection';
 import FavoritePlaceButton from '../FavoritePlaceButton';
 import { placeFactsClassName } from '../OperatingInfoPanel/OperatingInfoPanel';
 import FisheryProtectionPanel from '../FisheryProtectionPanel/FisheryProtectionPanel';
@@ -86,7 +87,7 @@ export default function PlaceDetail({ staticId, indexedPlaceIds = [] }: { static
 
                 <div className="mt-2 flex flex-wrap gap-1">{place.activities.map(activity => <span key={activity.placeActivityId} className="rounded-md bg-[#f3f2ff] px-2.5 py-1.5 text-[12px] text-[#6156cc]">{activity.activityTypeName}</span>)}</div>
                 <div className="mt-3 flex flex-wrap items-start gap-2">
-                  <FavoritePlaceButton placeId={place.id} />
+                  <CompareButton id={place.id} name={place.name} activities={place.activities.map(a=>a.activityTypeName)}/><FavoritePlaceButton placeId={place.id} />
                   <CopyPlaceLinkButton label="장소 링크 복사" path={staticId || indexedPlaceIds.includes(place.id) ? `/places/p/${place.id}/` : `/places/detail/?id=${place.id}`} />
                 </div>
               </div>

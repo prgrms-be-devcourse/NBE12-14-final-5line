@@ -33,6 +33,11 @@ public class AuthRequestBudget {
         consume(keys.key(action + "-member", email.strip().toLowerCase(Locale.ROOT)), base * 4);
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public void admitByAddress(String action, String address) {
+        consume(keys.key(action + "-ip", address), base * 20);
+    }
+
     private void consume(String key, int limit) {
         jdbc.update("""
                 INSERT INTO auth_request_window(bucket_key,request_count,expires_at)

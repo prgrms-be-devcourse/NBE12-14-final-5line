@@ -3,6 +3,7 @@ import PhotoFooterLinks from '../PhotoFooterLinks';
 import KakaoDirectionsButton from './KakaoDirectionsButton';
 
 import Link from 'next/link';
+import { CompareButton } from '@/domains/place/comparison/CompareSelection';
 import FavoritePlaceButton from '../../places/detail/_components/FavoritePlaceButton';
 import { Compass, Footprints, Umbrella, Waves, Flag, Mountain, Snowflake } from 'lucide-react';
 import PlaceCardSkeleton from './PlaceCardSkeleton';
@@ -226,7 +227,7 @@ export default function PlaceExplorer() {
     <div data-view={viewMode} className={`outpick-explorer bg-white text-[#16243b] lg:flex lg:min-h-0 lg:flex-col
         [&_:is(a,button,input,select):focus-visible]:outline-3 [&_:is(a,button,input,select):focus-visible]:outline-offset-4
         [&_:is(a,button,input,select):focus-visible]:outline-[#5147ff]`}>
-      {searchParams.has('withdrawn') && <p className="mx-9 mb-4 rounded-xl bg-[#e8f7ef] px-4 py-3 text-[14px] font-bold text-[#176547] lg:shrink-0" role="status">회원 탈퇴가 완료되었습니다.</p>}
+      {searchParams.has('withdrawn') && <p className="mx-9 mb-4 rounded-xl bg-[#e8f7ef] px-4 py-3 text-[14px] font-bold text-[#176547] lg:shrink-0" role="status">회원 탈퇴가 완료되었습니다.{searchParams.get('socialUnlink') === 'pending' && ' 소셜 서비스의 연결 해제는 해당 서비스 계정 설정에서 확인해 주세요.'}</p>}
 
       <div className="border-b border-[#e9edf3] px-5 lg:shrink-0 lg:px-6 min-[68.8125rem]:px-9">
         <nav aria-label="활동 카테고리" className="flex w-full gap-6 overflow-x-auto lg:gap-7">
@@ -296,7 +297,7 @@ export default function PlaceExplorer() {
               {places.slice(0, visibleCount).map(place => (
                 <li key={place.id} className="min-w-0">
                   <article data-place-id={place.id} onMouseEnter={() => setHoveredId(place.id)} onMouseLeave={() => setHoveredId(null)} onFocus={() => setHoveredId(place.id)} onBlur={() => setHoveredId(null)} className={`outpick-placeCard group relative h-full ${selectedPlace?.id === place.id ? 'outpick-placeCardSelected' : ''}`}>
-                    <div className="absolute top-3 right-3 z-10 flex items-center gap-2"><KakaoDirectionsButton place={place}/><FavoritePlaceButton placeId={place.id} placeName={place.name} iconOnly /></div>
+                    <div className="absolute top-3 right-3 z-10 flex items-center gap-2"><CompareButton id={place.id} name={place.name} activities={place.activityTypes??[]}/><KakaoDirectionsButton place={place}/><FavoritePlaceButton placeId={place.id} placeName={place.name} iconOnly /></div>
                     <Link className="block h-full text-inherit no-underline" aria-label={`${place.name} 상세 보기`} href={getPlaceDetailUrl(place.id, listUrl)} onClick={event => openPlaceDetail(event, place.id)}>
                       <PlaceCardBody place={place} category={category}/>
                     </Link>

@@ -64,7 +64,8 @@ public class AdminPlaceService {
 
     public Map<String, Long> summary(long memberId) {
         requireAdmin(memberId);
-        return Map.of("pendingReports", reports.countByStatus("PENDING"),
+        return Map.of("failedSocialUnlinks", jdbc.queryForObject("SELECT COUNT(*) FROM social_unlink_job WHERE status='FAILED'", Long.class),
+                "pendingReports", reports.countByStatus("PENDING"),
                 "draftPlaces", places.countByPublishStatus(PlacePublishStatus.DRAFT),
                 "publishedPlaces", places.countByPublishStatus(PlacePublishStatus.PUBLISHED));
     }

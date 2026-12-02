@@ -19,12 +19,12 @@ class SharedPlaceMigrationTests {
         var flyway=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword())
                 .locations("classpath:db/migration","classpath:db/shared-data").load();
         flyway.migrate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("57");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("60");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         try(var connection=java.sql.DriverManager.getConnection(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword());
             var statement=connection.createStatement()) {
-            try(var rows=statement.executeQuery("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('member_interest','correction_request','refresh_token')")) {
-                rows.next();assertThat(rows.getInt(1)).isEqualTo(3);
+            try(var rows=statement.executeQuery("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('member_interest','correction_request','refresh_token','social_unlink_job')")) {
+                rows.next();assertThat(rows.getInt(1)).isEqualTo(4);
             }
             try(var rows=statement.executeQuery("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='place_error_report'")) {
                 rows.next();assertThat(rows.getInt(1)).isZero();
