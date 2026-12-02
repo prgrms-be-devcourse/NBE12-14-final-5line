@@ -98,7 +98,10 @@ public class AuthTokenService {
             if (previous.getRevokedAt() != null && now.isBefore(previous.getExpiresAt())) {
                 refreshTokens.revokeFamily(previous.getFamilyId(), now);
                 if (previous.getAuthVersion() == previous.getMember().getAuthVersion()) {
-                    previous.getMember().revokeLogins();
+                    var member = previous.getMember();
+                    var revoked = new MemberAuthenticationRevoked(member.getId(), member.getAuthVersion());
+                    member.revokeLogins();
+                    events.publishEvent(revoked);
                 }
             }
             return false;
