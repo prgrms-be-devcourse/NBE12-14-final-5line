@@ -1,9 +1,10 @@
 'use client';
+import PhotoFooterLinks from '../PhotoFooterLinks';
 import KakaoDirectionsButton from './KakaoDirectionsButton';
 
 import Link from 'next/link';
 import FavoritePlaceButton from '../../places/detail/_components/FavoritePlaceButton';
-import { Home, Bookmark, Map as MapIcon, List, Compass, Footprints, Umbrella, Waves, Flag, Mountain, Snowflake } from 'lucide-react';
+import { Compass, Footprints, Umbrella, Waves, Flag, Mountain, Snowflake } from 'lucide-react';
 import PlaceCardSkeleton from './PlaceCardSkeleton';
 import MobilePlaceFilters from './MobilePlaceFilters';
 import { useSearchParams } from 'next/navigation';
@@ -26,8 +27,8 @@ function CategoryIcon({ name }: { name: string }) {
   const Icon = name.includes('아이스') ? Footprints : name.includes('해수욕') ? Umbrella : name.includes('워터') ? Waves : /루지|레일|레이싱/.test(name) ? Flag : name.includes('스키') ? Mountain : name.includes('썰매') ? Snowflake : Compass;
   return <Icon size={23} strokeWidth={1.6} aria-hidden="true" />;
 }
-const filterLabelClassName = 'min-w-0 flex-1 md:flex-none';
-const filterSelectClassName = 'w-full cursor-pointer rounded-lg border border-[#e4e9f1] bg-white px-2 py-[9px] text-[11px] md:w-auto md:max-w-[120px] md:text-[12px]';
+const filterLabelClassName = 'min-w-0 flex-1 lg:flex-none';
+const filterSelectClassName = 'w-full cursor-pointer rounded-lg border border-[#e4e9f1] bg-white px-2 py-[9px] text-[11px] lg:w-auto lg:max-w-[120px] lg:text-[12px]';
 const noticeClassName = 'mt-2 mb-[22px] text-[11px]/[1.7] text-[#7f8b9c]';
 const emptyClassName = 'rounded-xl border border-dashed border-[#dfe4ed] px-3 py-[70px] text-center';
 const emptyHeadingClassName = 'mt-2.5 text-[17px] font-bold';
@@ -48,10 +49,26 @@ export default function PlaceExplorer() {
   const searchParams = useSearchParams();
   const { query: search, category, region: requestedRegion, season, environment, sort } = readPlaceSearchParams(searchParams);
   const [selection, setSelection] = useState<PlaceMapSelection | null>(null);
-  const [mobileMap, setMobileMap] = useState(false);
-  const [sheetSize, setSheetSize] = useState(0);
-  const sheetPointerY = useRef<number | null>(null);
-  const sheetDragged = useRef(false);
+  const [viewMode, setViewMode] = useState<'auto' | 'list' | 'map'>('auto');
+  const [wide, setWide] = useState(false);
+  const listScroll = useRef(0);
+  useEffect(() => {
+    const media = window.matchMedia?.('(min-width: 1024px)');
+    if (!media) return;
+    const update = () => setWide(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  function switchView(next: typeof viewMode) {
+    if (next === viewMode) return;
+    if (!wide && viewMode !== 'map') listScroll.current = window.scrollY;
+    setViewMode(next);
+    if (!wide && viewMode === 'map' && next !== 'map')
+      requestAnimationFrame(() => window.scrollTo({top: listScroll.current, behavior: 'instant'}));
+  }
+  const activeView = viewMode === 'auto' && !wide ? 'list' : viewMode;
+  const mobileMap = viewMode === 'map';
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [mapSearch, setMapSearch] = useState<MapSearch | null>(null);
   const resultsPane = useRef<HTMLElement>(null);
@@ -120,17 +137,11 @@ export default function PlaceExplorer() {
       if (index < 0) return;
       const count = countThroughCard(index);
       setListWindow(current => count > current.count ? { ...current, count } : current);
-      setMobileMap(false);
+
     }
 
     setSelection(nextSelection);
   }
-
-  useEffect(() => {
-    if (selection?.source !== 'map') return;
-    const card = placeList.current?.querySelector(`[data-place-id="${selection.id}"]`);
-    card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [selection]);
 
   function changeMapBounds(bounds: PlaceMapBounds, view: PlaceMapView) {
     const currentParams = new URLSearchParams(window.location.search);
@@ -212,18 +223,18 @@ export default function PlaceExplorer() {
   }
 
   return (
-    <div style={{'--sheet-height': ['110px', '46dvh', '72dvh'][sheetSize]} as React.CSSProperties} className={`outpick-explorer ${mobileMap ? 'outpick-mobileMapMode' : ''} bg-white text-[#16243b] md:flex md:min-h-0 md:flex-col
+    <div data-view={viewMode} className={`outpick-explorer bg-white text-[#16243b] lg:flex lg:min-h-0 lg:flex-col
         [&_:is(a,button,input,select):focus-visible]:outline-3 [&_:is(a,button,input,select):focus-visible]:outline-offset-4
         [&_:is(a,button,input,select):focus-visible]:outline-[#5147ff]`}>
-      {searchParams.has('withdrawn') && <p className="mx-9 mb-4 rounded-xl bg-[#e8f7ef] px-4 py-3 text-[14px] font-bold text-[#176547] md:shrink-0" role="status">회원 탈퇴가 완료되었습니다.</p>}
+      {searchParams.has('withdrawn') && <p className="mx-9 mb-4 rounded-xl bg-[#e8f7ef] px-4 py-3 text-[14px] font-bold text-[#176547] lg:shrink-0" role="status">회원 탈퇴가 완료되었습니다.</p>}
 
-      <div className="border-b border-[#e9edf3] px-5 md:shrink-0 md:px-6 min-[68.8125rem]:px-9">
-        <nav aria-label="활동 카테고리" className="flex w-full gap-6 overflow-x-auto md:gap-7">
+      <div className="border-b border-[#e9edf3] px-5 lg:shrink-0 lg:px-6 min-[68.8125rem]:px-9">
+        <nav aria-label="활동 카테고리" className="flex w-full gap-6 overflow-x-auto lg:gap-7">
           {categories.map(item => (
             <button
               key={item}
               type="button"
-              className="flex shrink-0 cursor-pointer flex-col items-center gap-2 border-b-2 border-transparent py-4 text-[12px] font-semibold text-[#617088]
+              className="flex shrink-0 cursor-pointer flex-col items-center gap-1 border-b-2 border-transparent py-2 text-[12px] font-semibold text-[#617088]
                 aria-pressed:border-[#5147ff] aria-pressed:text-[#5147ff]"
               aria-pressed={category === item}
               onClick={() => changePlaceSearchFilters({ category: item })}
@@ -232,7 +243,7 @@ export default function PlaceExplorer() {
             </button>
           ))}
         </nav>
-        <div role="group" aria-label="탐색 필터" className="hidden items-center gap-2 py-3 md:flex">
+        <div role="group" aria-label="탐색 필터" className="hidden items-center gap-2 py-3 lg:flex">
           <label className={filterLabelClassName}><span className="sr-only">지역</span><select className={filterSelectClassName} value={catalog.data?.regions.find(item => item.aliases?.includes(region))?.name ?? region} onChange={event => changePlaceSearchFilters({ region: event.target.value })}>
             <option value="">지역 전체</option>
             {region && !catalog.data?.regions.some(item => item.name === region || item.aliases?.includes(region)) && <option value={region}>{region} (미제공)</option>}
@@ -246,28 +257,40 @@ export default function PlaceExplorer() {
           </select></label>
           {hasFilters && <button type="reset" form={placeSearchFormId} className="ml-2 cursor-pointer text-xs font-semibold text-[#6156cc]" onClick={resetFilters}>필터 초기화</button>}
         </div>
+        {(region || season || environment) && <div className="flex flex-wrap gap-2 pb-2" aria-label="적용한 필터">
+          {Object.entries({region, season, environment}).filter(([,value]) => value).map(([key,value]) =>
+            <button key={key} type="button" aria-label={`${value} 조건 해제`} className="min-h-9 rounded-full bg-violet-50 px-3 text-xs text-violet-800" onClick={() => changePlaceSearchFilters({[key]: ''})}>{value} ×</button>)}
+        </div>}
         <MobilePlaceFilters filters={{region: catalog.data?.regions.find(item => item.aliases?.includes(region))?.name ?? region,season,environment}} regions={catalog.data?.regions ?? []} seasons={seasons} onApply={changePlaceSearchFilters}/>
       </div>
 
-      <main className="relative md:grid md:min-h-0 md:flex-1 md:grid-cols-[55fr_45fr] md:grid-rows-[minmax(0,1fr)]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs lg:px-6">
+        <div className="flex min-w-0 items-baseline gap-2"><h1 id="results-title" className="text-base font-bold tracking-tight text-[#17172B]">{search ? `‘${search}’ 검색 결과` : category === '전체' ? '장소 탐색' : category}</h1>
+
+          <p role="status">{loading ? '장소를 불러오고 있어요' : failed ? '조회 실패' : <>검색 결과 <strong className="text-[#5147ff]">{placeQuery.data?.totalElements ?? 0}곳</strong></>}</p>
+          {!loading && !failed && locatedPlaces.length !== placeQuery.data?.totalElements && <span className="text-slate-600">지도 표시 {locatedPlaces.length}곳</span>}
+          <span className="sr-only" aria-live="polite">{selectedPlace && `${selectedPlace.name} 선택됨`}</span>
+        </div>
+        <div className="ml-auto flex items-center gap-2"><label><span className="sr-only">정렬</span><select className="max-w-[115px] cursor-pointer bg-white p-2" value={sort} onChange={event => changeSort(event.target.value)}>
+          <option value="name">이름순</option><option value="distance">내 위치에서 가까운 순</option><option value="name-desc">이름 역순</option>
+        </select></label>
+        <CopyPlaceLinkButton label="공유하기" />
+        </div>
+        {locationMessage && <p role="status" className="mt-2 text-xs text-slate-600">{locationMessage}</p>}
+        <div role="group" aria-label="탐색 보기 방식" className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          {([['list','목록 보기'],['map','지도 보기'],['auto','함께 보기']] as const).map(([mode,label])=><button type="button" key={mode} aria-pressed={activeView===mode} onClick={()=>switchView(mode)} className={`min-h-9 rounded-md px-2 font-semibold aria-pressed:bg-white aria-pressed:text-indigo-700 ${mode==='auto'?'max-lg:hidden':''}`}>{label}</button>)}
+        </div>
+      </div>
+
+      <main className="relative lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[55fr_45fr] lg:grid-rows-[minmax(0,1fr)]">
         <section
           ref={resultsPane}
           aria-labelledby="results-title"
-          className={`min-w-0 px-5 pt-[27px] pb-[85px] md:overflow-y-auto md:overscroll-y-contain md:px-6 md:py-7
-            min-[68.8125rem]:p-9 min-[100rem]:px-14 min-[100rem]:py-11 ${mobileMap ? 'outpick-mobileSheet' : ''}`}
+          className={`min-w-0 px-4 pt-3 pb-10 lg:overflow-y-auto lg:overscroll-y-contain lg:px-6 lg:py-4
+            min-[68.8125rem]:px-7`}
         >
-          {mobileMap && <button type="button" aria-label="장소 목록 시트 높이 조절" aria-expanded={sheetSize > 0} onPointerDown={event => { sheetPointerY.current=event.clientY; sheetDragged.current=false; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={event => { const delta=(sheetPointerY.current ?? event.clientY)-event.clientY; sheetDragged.current=Math.abs(delta)>25; if(sheetDragged.current)setSheetSize(current=>Math.max(0,Math.min(2,current+(delta>0?1:-1)))); sheetPointerY.current=null; }} onClick={() => { if(!sheetDragged.current)setSheetSize(current=>(current+1)%3); }} onKeyDown={event => { if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();setSheetSize(current=>Math.max(0,Math.min(2,current+(event.key==='ArrowUp'?1:-1))));} }} className="mx-auto mb-3 flex h-7 w-full touch-none flex-col items-center justify-center md:hidden"><span className="h-1 w-10 rounded-full bg-slate-300"/><span className="sr-only">접기·절반·전체 높이로 전환</span></button>}
-          <div><h1 id="results-title" className="text-[22px] font-bold tracking-tight text-[#17172B]">{category === '전체' ? '새로운 즐거움을 발견하세요' : category}</h1></div>
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs md:gap-3">
-            <p role="status">{loading ? '장소를 불러오고 있어요' : failed ? '조회 실패' : <>검색 결과 <strong className="text-[#5147ff]">{placeQuery.data?.totalElements ?? 0}곳</strong></>}</p>
-            <label className="ml-auto"><span className="sr-only">정렬</span><select className="max-w-[115px] cursor-pointer bg-white p-2" value={sort} onChange={event => changeSort(event.target.value)}>
-              <option value="name">이름순</option><option value="distance">내 위치에서 가까운 순</option><option value="name-desc">이름 역순</option>
-            </select></label>
-            <CopyPlaceLinkButton label="공유하기" />
-          </div>
-          {locationMessage && <p role="status" className="mt-2 text-xs text-slate-600">{locationMessage}</p>}
           {places.some(place => place.name?.startsWith('[데모]')) && <p className={noticeClassName}>[데모] 표시는 가상 장소이며 실제 시설 정보가 아닙니다.</p>}
-          <p className={noticeClassName} role="status">{searchingArea ? '이 영역의 장소를 찾는 중' : ''}</p>
+          {searchingArea && <p className={noticeClassName} role="status">이 영역의 장소를 찾는 중</p>}
           {failed ? <div className={emptyClassName} role="alert"><h2 className={emptyHeadingClassName}>장소를 불러오지 못했어요</h2><p className={emptyTextClassName}>서버 연결을 확인하고 다시 시도해 주세요.</p><button className={emptyButtonClassName} type="button" onClick={retrySearch}>다시 시도</button></div> : loading ? <PlaceCardSkeleton /> : places.length > 0 ? (
             <ul ref={placeList} className="outpick-placeGrid grid list-none gap-x-5 gap-y-7 p-0" aria-label="장소 목록">
               {places.slice(0, visibleCount).map(place => (
@@ -290,10 +313,10 @@ export default function PlaceExplorer() {
             </div>
           )}
           {!loading && !failed && hasMore && <div ref={listEnd} aria-hidden="true" className="h-px" />}
-          <footer className="mt-[38px] text-[10px] text-[#8995a6]">OUTPICK · 이번 주말, 밖에서 뭐 하지?</footer>
+          <footer className="mt-[38px] text-[10px] text-[#8995a6]"><PhotoFooterLinks/></footer>
         </section>
 
-        <aside aria-label="장소 지도" className={`relative max-md:h-[75dvh] max-md:min-h-[560px] md:border-l md:border-l-[#e5e9ef] ${!mobileMap ? 'max-md:hidden' : ''}`}>
+        <aside aria-label="장소 지도" className={'relative max-lg:h-[75dvh] max-lg:min-h-[560px] lg:border-l lg:border-l-[#e5e9ef]'}>
           <KakaoPlaceMap places={locatedPlaces} hoveredId={hoveredId} totalPlaces={placeQuery.data?.totalElements} searchingArea={searchingArea} selection={selectedPlace ? selection : null} onSelect={togglePlaceSelection} onBoundsChange={changeMapBounds} fitKey={JSON.stringify([category,region,search,season,environment])} view={mapView} hasSearchBounds={mapBounds !== null} />
           {failed && mobileMap && (
             <div className={mapMessageClassName} role="alert">
@@ -302,19 +325,15 @@ export default function PlaceExplorer() {
             </div>
           )}
           {selectedPlace && (
-            <div className="absolute inset-x-4 bottom-24 z-[2] rounded-xl border border-[#e7eae7] bg-[#fffffff5] px-5 py-[18px] shadow-[0_5px_20px_#34553a15] md:bottom-10" aria-live="polite">
-              <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-slate-200 md:hidden"/><span className="text-[10px] text-[#6156ff]">선택한 장소</span><h3 className="mt-[3px] text-[16px] font-bold">{selectedPlace.name}</h3>
+            <div className="absolute inset-x-4 bottom-4 z-[2] rounded-xl border border-[#e7eae7] bg-[#fffffff5] px-5 py-[18px] shadow-[0_5px_20px_#34553a15] lg:bottom-10" aria-live="polite">
+              <button type="button" onClick={()=>setSelection(null)} className="float-right min-h-10 px-2 text-xs" aria-label="장소 선택 해제">닫기</button><span className="text-[10px] text-[#6156ff]">선택한 장소</span><h3 className="mt-[3px] text-[16px] font-bold">{selectedPlace.name}</h3>
               <p className="mt-[5px] text-[11px]/[1.7] text-[#7d899a]">{selectedPlace.address ?? '주소 미확인'}</p>
               <Link className="mt-3 block border-t border-[#edf0f4] pt-2.5 text-[11px] text-[#5147ff] no-underline" href={getPlaceDetailUrl(selectedPlace.id, listUrl)} onClick={event => openPlaceDetail(event, selectedPlace.id)}>장소 상세 보기 →</Link>
             </div>
           )}
         </aside>
       </main>
-      <nav aria-label="모바일 탐색 메뉴" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-[#ececf2] bg-white/95 px-4 pb-[env(safe-area-inset-bottom)] text-[11px] backdrop-blur md:hidden [&>a]:flex [&>a]:min-h-16 [&>a]:flex-col [&>a]:items-center [&>a]:justify-center [&>a]:gap-1">
-        <Link href="/" className="text-[#717586]"><Home size={20} aria-hidden="true"/>홈</Link>
-        <button type="button" aria-pressed={mobileMap} onClick={() => setMobileMap(!mobileMap)} className="flex min-h-16 flex-col items-center justify-center gap-1 font-semibold text-[#5942FF]">{mobileMap ? <List size={20} aria-hidden="true"/> : <MapIcon size={20} aria-hidden="true"/>}{mobileMap ? '목록 보기' : '지도 보기'}</button>
-        <Link href="/mypage/favorites/" className="text-[#717586]"><Bookmark size={20} aria-hidden="true"/>관심 장소</Link>
-      </nav>
+
     </div>
   );
 }

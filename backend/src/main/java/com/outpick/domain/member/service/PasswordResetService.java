@@ -78,7 +78,10 @@ public class PasswordResetService {
         if (!hasValidFormat(request.token())) {
             throw invalidLink();
         }
-        var token = tokens.findByTokenHash(hash(request.token()))
+        String digest = hash(request.token());
+        long memberId = tokens.ownerOf(digest).orElseThrow(this::invalidLink);
+        var member = members.lockById(memberId).orElseThrow(this::invalidLink);
+        var token = tokens.findByTokenHash(digest)
                 .orElseThrow(this::invalidLink);
         LocalDateTime now = LocalDateTime.now(clock);
         if (!token.isUsableAt(now) || !"ACTIVE".equals(token.getMember().getStatus())) {
@@ -87,10 +90,9 @@ public class PasswordResetService {
         if (!request.newPassword().equals(request.newPasswordConfirmation())) {
             throw new BusinessException(MemberErrorCode.PASSWORD_CONFIRMATION_MISMATCH.getErrorCode());
         }
-        var member = token.getMember();
         var revoked = new MemberAuthenticationRevoked(member.getId(), member.getAuthVersion());
         member.changePassword(passwordEncoder.encode(request.newPassword()));
-        token.markUsed(now);
+        tokens.invalidateOutstanding(memberId, now);
         events.publishEvent(revoked);
     }
 

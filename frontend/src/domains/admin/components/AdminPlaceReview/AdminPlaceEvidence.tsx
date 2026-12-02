@@ -37,13 +37,13 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
       checkedAt: text(data, 'checkedAt'), validFrom: optional(data, 'validFrom'), validUntil: optional(data, 'validUntil') },
     { onSuccess: () => form.reset() });
   };
-  const review = useMutation({ mutationFn: ({ kind, id, status }: { kind: 'prices' | 'facts'; id: number; status: ReviewStatus }) =>
-    reviewAdminEvidence(placeId, kind, id, status),
+  const review = useMutation({ mutationFn: ({ kind, id, status, revision }: { kind: 'prices' | 'facts'; id: number; revision: string; status: ReviewStatus }) =>
+    reviewAdminEvidence(placeId, kind, id, status, revision),
   onSuccess: async () => { await client.invalidateQueries({ queryKey: key }); } });
-  const controls = (kind: 'prices' | 'facts', id: number, status: ReviewStatus) => <div className="mt-2 flex flex-wrap gap-2">
+  const controls = (kind: 'prices' | 'facts', id: number, status: ReviewStatus, revision: string) => <div className="mt-2 flex flex-wrap gap-2">
     {(['VERIFIED', 'NEEDS_REVIEW', 'REJECTED'] as const).filter(next => next !== status).map(next =>
       <button key={next} type="button" className={placeSecondaryButton} disabled={review.isPending}
-        onClick={() => review.mutate({ kind, id, status: next })}>{labels[next]}</button>)}
+        onClick={() => review.mutate({ kind, id, status: next, revision })}>{labels[next]}</button>)}
   </div>;
   return <section aria-labelledby="admin-evidence-heading" className="space-y-3">
     <h4 id="admin-evidence-heading" className="text-sm font-bold">가격·상세정보 검수</h4>
@@ -89,7 +89,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
     </details>
     {evidence.isPending && <p className="text-sm">정보를 불러오는 중…</p>}
     {evidence.isError && <p className="text-sm text-red-700">검수 정보를 불러오지 못했어요.</p>}
-    {review.isError && <p role="alert" className="text-sm text-red-700">검수 상태를 저장하지 못했어요. 출처·확인일·적용 기간을 확인해 주세요.</p>}
+    {review.isError && <p role="alert" className="text-sm text-red-700">검수 상태를 저장하지 못했어요. 최신 내용을 다시 조회한 뒤 출처와 적용 기간을 확인해 주세요.</p>}
     {evidence.data && <>
       <h5 className="text-sm font-semibold">가격 {evidence.data.prices.length}건</h5>
       {evidence.data.prices.length === 0 && <p className="text-sm text-slate-600">등록된 가격이 없어요.</p>}
@@ -98,7 +98,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
         <p>{price.priceBasis} · {labels[price.status]} · 적용 {price.validFrom ?? '시작 미확인'} ~ {price.validUntil ?? '종료 미확인'}</p>
         <p>출처 {price.sourceUrl ?? '미등록'} · 확인일 {price.checkedAt?.slice(0, 10) ?? '미확인'}</p>
         {price.priceBasis==='NORMAL'&&<AdminEvidenceEditor key={`price-${price.id}`} placeId={placeId} price={price}/>}
-        {controls('prices', price.id, price.status)}
+        {controls('prices', price.id, price.status, price.revision)}
       </li>)}</ul>
       <h5 className="text-sm font-semibold">상세·안전정보 {evidence.data.facts.length}건</h5>
       {evidence.data.facts.length === 0 && <p className="text-sm text-slate-600">등록된 상세정보가 없어요.</p>}
@@ -108,7 +108,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
         <p>적용 {fact.validFrom ?? '시작 미확인'} ~ {fact.validUntil ?? '종료 미확인'}</p>
         <details><summary>원본 값 보기</summary><pre className="mt-2 whitespace-pre-wrap">{fact.valueJson}</pre></details>
         <AdminEvidenceEditor key={`fact-${fact.id}`} placeId={placeId} fact={fact}/>
-        {controls('facts', fact.id, fact.status)}
+        {controls('facts', fact.id, fact.status, fact.revision)}
       </li>)}</ul>
     </>}
   </section>;

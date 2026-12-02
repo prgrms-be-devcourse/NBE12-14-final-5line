@@ -8,7 +8,7 @@ export default function PlaceMedia({ place }: { place: PlaceDetailData }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [failedUrl, setFailedUrl] = useState<string>();
   const photo = getPlacePhoto(place);
-  return <div className="relative overflow-hidden rounded-2xl">
+  return <div className="visit-media relative overflow-hidden rounded-xl">
     <PlacePhoto place={place} onPhotoError={() => setFailedUrl(photo?.url)}/>
     {photo && photo.url !== failedUrl && <><button type="button" aria-label="장소 사진 확대" onClick={() => dialog.current?.showModal()} className="absolute right-3 bottom-3 flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-xs font-semibold text-[#17172B]"><Expand size={16} aria-hidden="true"/>사진 보기</button>
       <dialog ref={dialog} aria-label="장소 사진 확대" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }} className="fixed m-auto w-[min(1100px,95vw)] max-w-none rounded-2xl border-0 bg-white p-3 backdrop:bg-[#17172B]/75">

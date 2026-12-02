@@ -37,7 +37,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/password-reset/validate").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf", "/api/v1/auth/session").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/places", "/api/v1/places/filters", "/api/v1/places/recommendations", "/api/v1/places/{placeId}").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/places/{placeId}/research-details", "/api/v1/places/{placeId}/verified-details", "/api/v1/places/{placeId}/snorkeling-safety", "/api/v1/places/{placeId}/fishery-protection").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/places/{placeId}/publication", "/api/v1/places/{placeId}/research-details", "/api/v1/places/{placeId}/verified-details", "/api/v1/places/{placeId}/snorkeling-safety", "/api/v1/places/{placeId}/fishery-protection").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/places/{placeId}/reviews").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/places/{placeId}/reports").hasRole("USER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/members/me/place-reports",

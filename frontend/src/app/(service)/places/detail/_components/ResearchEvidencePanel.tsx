@@ -40,9 +40,9 @@ export default function ResearchEvidencePanel({placeId,operatingInfo,activities=
       ? officialSkiPrices['alpensia.com'] : homepage)
     : homepage;
   const hasReferencePrice = hasResearchPrice(items, ski);
-  const showPriceGuide = hasAdmission && !verifiedPriceAvailable && !hasReferencePrice && !evidence.isPending;
+  const showPriceGuide = Boolean(priceGuide) && !activities.includes('아이스스케이팅') && hasAdmission && !verifiedPriceAvailable && !hasReferencePrice && !evidence.isPending;
   if (evidence.isSuccess && items.length === 0 && !showPriceGuide && !admissionPanel && waterparkFacilities.length === 0) return null;
-  return <section id="research-evidence" className="my-7 space-y-3" aria-labelledby="research-heading"><h2 id="research-heading" className="text-lg font-bold">방문 정보</h2><p className="mt-2 text-xs leading-6 text-slate-500">{activities.includes('해수욕장') ? '방문 전 개장 일정과 현장 통제를 확인해 주세요.' : '공개 조사 자료를 바탕으로 정리했어요. 현재 적용되는 요금과 운영 일정은 원문 안내를 확인해 주세요.'}</p>
+  return <section id="research-evidence" className="my-3 space-y-3" aria-labelledby="research-heading"><h2 id="research-heading" className="text-lg font-bold">방문 정보</h2>
     {evidence.isPending&&<div role="status" aria-label="조사 자료 로딩 중" className="mt-4 space-y-3"><div className="h-4 w-2/3 rounded bg-slate-100"/><div className="h-4 w-1/2 rounded bg-slate-100"/><span className="sr-only">자료를 불러오고 있어요.</span></div>}
     {evidence.isError&&<p role="alert" className="mt-4 text-sm">조사 자료를 불러오지 못했어요. <button className="underline" onClick={()=>void evidence.refetch()}>다시 시도</button></p>}
     <div className="mt-5"><CategoryPlaceDetails activities={activities} items={items} admissionPanel={admissionPanel}/></div>
@@ -52,9 +52,10 @@ export default function ResearchEvidencePanel({placeId,operatingInfo,activities=
         <li key={`${item.environment}:${item.name}`} className="rounded-full bg-[#F3F0FF] px-3 py-1 text-xs text-indigo-700">{item.name}</li>)}</ul>
       <Link href={`/places/attractions/?id=${placeId}`} className="mt-4 inline-block text-sm font-semibold text-indigo-700">시설별 이용 조건 보기 →</Link>
     </section>}
+    {activities.includes('워터파크') && !evidence.isPending && !waterparkFacilities.length && homepage && <a href={homepage} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-indigo-700 underline">공식 시설 안내 ↗</a>}
     {showPriceGuide && <section className="rounded-2xl border border-[#e9edf3] p-5" aria-labelledby="place-price-guide">
       <h3 id="place-price-guide" className="text-base font-semibold">이용 요금</h3>
-      <p className="mt-2 text-sm text-slate-600">현재 적용되는 금액을 확인하지 못했어요.</p>
+
       {priceGuide && <a className="mt-3 inline-block text-sm font-semibold text-[#5942FF] underline"
         href={priceGuide} target="_blank" rel="noopener noreferrer">공식 안내에서 요금 보기 ↗</a>}
     </section>}

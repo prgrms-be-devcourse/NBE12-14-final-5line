@@ -34,6 +34,29 @@ public class PlaceSearchRepository {
     private final Clock placeClock;
     private final PlaceFilterService filters;
 
+    // Static exports must match the exact published ID. Detail API aliases remain available separately.
+    private static final String INDEXABLE_IDS = """
+            SELECT p.place_id FROM place p
+            WHERE p.publish_status = 1 AND TRIM(p.name) <> '' AND TRIM(p.name) NOT LIKE '[데모]%'
+              AND NOT EXISTS (SELECT 1 FROM place_duplicate_alias a WHERE a.duplicate_place_id = p.place_id)
+              AND EXISTS (SELECT 1 FROM place_activity pa
+                  JOIN activity_type t ON t.activity_type_id = pa.activity_type_id
+                  JOIN activity_category c ON c.activity_category_id = t.activity_category_id
+                  WHERE pa.place_id = p.place_id AND t.name IN (:types) AND c.name IN (:categories))
+            """;
+
+    public List<Long> indexablePlaceIds() {
+        return jdbc.queryForList(INDEXABLE_IDS + " ORDER BY p.place_id", Map.of(
+                "types", PlaceFilterService.PUBLIC_ACTIVITY_TYPES,
+                "categories", PlaceFilterService.PUBLIC_CATEGORIES), Long.class);
+    }
+
+    public boolean isIndexable(long id) {
+        return !jdbc.queryForList(INDEXABLE_IDS + " AND p.place_id = :id", Map.of(
+                "id", id, "types", PlaceFilterService.PUBLIC_ACTIVITY_TYPES,
+                "categories", PlaceFilterService.PUBLIC_CATEGORIES), Long.class).isEmpty();
+    }
+
     public PlacePageResponse search(PlaceSearchRequest request) {
         var regionIds = filters.equivalentRegionIds(request.regionId());
         var cb = entityManager.getCriteriaBuilder();

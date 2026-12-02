@@ -177,7 +177,8 @@ describe('DB 장소 목록 화면', () => {
     expect(screen.getByRole('button', { name: '지도 보기' })).toBeTruthy();
     expect(list.getAllByRole('listitem')).toHaveLength(40);
     expect(list.getByRole('link', { name: '검증 장소 35 상세 보기' }).closest('article')?.className).toContain('outpick-placeCardSelected');
-    expect(scrollToCard).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    expect(screen.getByRole('button', { name: '지도 보기' }).getAttribute('aria-pressed')).toBe('true');
+    expect(scrollToCard).not.toHaveBeenCalled();
 
     act(() => reachListEnd());
     expect(list.getAllByRole('listitem')).toHaveLength(50);
@@ -410,7 +411,7 @@ describe('DB 장소 목록 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '테스트 마커 1' }));
     if (scrollArea === '목록') {
-      const pane = screen.getByRole('region', { name: '새로운 즐거움을 발견하세요' });
+      const pane = screen.getByRole('region', { name: '장소 탐색' });
       pane.style.overflowY = 'auto';
       pane.scrollTop = 920;
     }
@@ -422,7 +423,7 @@ describe('DB 장소 목록 화면', () => {
 
     const returned = mount(client);
     if (scrollArea === '목록') {
-      const pane = screen.getByRole('region', { name: '새로운 즐거움을 발견하세요' });
+      const pane = screen.getByRole('region', { name: '장소 탐색' });
       pane.style.overflowY = 'auto';
       pane.scrollTo = paneScrollTo;
     }

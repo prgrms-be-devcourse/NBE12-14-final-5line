@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=validate", "app.auth.cookie-secure=true"})
 @AutoConfigureMockMvc
 @Testcontainers
 @org.springframework.test.context.event.RecordApplicationEvents
@@ -43,6 +43,10 @@ class JwtAuthFlowTests {
         client.login("jwt@example.com", "password123");
         assertThat(client.accessCookie().isHttpOnly()).isTrue();
         assertThat(client.refreshCookie().isHttpOnly()).isTrue();
+        for (var cookie : java.util.List.of(client.accessCookie(), client.refreshCookie())) {
+            assertThat(cookie.getSecure()).isTrue();
+            assertThat(cookie.getAttribute("SameSite")).isEqualTo("Lax");
+        }
         assertThat(refreshTokens.findAll()).isNotEmpty()
                 .allSatisfy(token -> assertThat(token.getTokenHash()).isNotEqualTo(client.refreshCookie().getValue()));
         mvc.perform(client.auth(get("/api/v1/members/me"))).andExpect(status().isOk());

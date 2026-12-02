@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useState } from 'react';
 import { Bookmark } from 'lucide-react';
 import {
   changeFavoriteNotification,
@@ -40,9 +41,12 @@ function FavoritePlacesList({ memberId }: { memberId: number }) {
       {favorites.isError && <p className="mb-3 text-sm text-red-700" role="alert">
         관심 목록을 새로 불러오지 못했어요. <button className={linkClassName} type="button" onClick={() => void favorites.refetch()}>다시 시도</button>
       </p>}
-      <ul className="grid gap-4">
-        {favorites.data.map(place => <FavoritePlaceItem key={place.id} memberId={memberId} place={place} />)}
-      </ul>
+      {(['PUBLISHED', 'HIDDEN'] as const).map(status => {
+        const items = favorites.data.filter(place => place.publishStatus === status);
+        if (!items.length) return null;
+        return <section key={status} className="mb-6"><h2 className="mb-3 text-sm font-semibold text-slate-600">{status === 'PUBLISHED' ? '저장한 장소' : '공개가 종료된 장소'} · {items.length}</h2>
+          <ul className="grid gap-4">{items.map(place => <FavoritePlaceItem key={place.id} memberId={memberId} place={place} />)}</ul></section>;
+      })}
     </>
   );
 }
@@ -50,6 +54,7 @@ function FavoritePlacesList({ memberId }: { memberId: number }) {
 type FavoriteChange = { type: 'remove' } | { type: 'notification'; isNotified: boolean };
 
 function FavoritePlaceItem({ memberId, place }: { memberId: number; place: FavoritePlace }) {
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const queryClient = useQueryClient();
   const queryKey = favoritePlacesQuery(memberId).queryKey;
   const name = place.name ?? (place.publishStatus === 'HIDDEN' ? '비공개된 장소' : '이름 미확인');
@@ -111,12 +116,13 @@ function FavoritePlaceItem({ memberId, place }: { memberId: number; place: Favor
           <button
             type="button"
             className={buttonClassName}
-            aria-label={`${name} 관심 해제`}
+            aria-label={confirmRemove ? `${name} 해제 확인` : `${name} 관심 해제`}
             disabled={mutation.isPending}
-            onClick={() => mutation.mutate({ type: 'remove' })}
+            onClick={() => confirmRemove ? mutation.mutate({ type: 'remove' }) : setConfirmRemove(true)}
           >
-            관심 해제
+            {confirmRemove ? '해제 확인' : '관심 해제'}
           </button>
+          {confirmRemove && <button type="button" className={buttonClassName} disabled={mutation.isPending} onClick={() => setConfirmRemove(false)}>취소</button>}
 
         </div>
         {mutation.isError && <p className="mt-2 text-sm text-red-700" role="alert">

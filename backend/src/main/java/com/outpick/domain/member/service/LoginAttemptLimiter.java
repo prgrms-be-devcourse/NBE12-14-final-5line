@@ -35,6 +35,21 @@ public class LoginAttemptLimiter {
                 .expireAfterWrite(window.multipliedBy(2)).build();
     }
 
+    public void requireRequestBudget(String email, String ip) {
+        // Admit and count atomically before password hashing, including concurrent requests.
+        consume(key("ip", ip), maxFailures * 20);
+        consume(key("account", email.strip().toLowerCase(Locale.ROOT)), maxFailures * 4);
+    }
+
+    private void consume(String key, int limit) {
+        Instant now = clock.instant();
+        attempts.asMap().compute(key, (ignored, current) -> {
+            if (current == null || !now.isBefore(current.expiresAt())) return new Attempt(1, now.plus(window));
+            if (current.failures() >= limit) throw new BusinessException(MemberErrorCode.LOGIN_RATE_LIMITED.getErrorCode());
+            return new Attempt(current.failures() + 1, current.expiresAt());
+        });
+    }
+
     public String key(String email, String remoteAddress) {
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         String input = normalized + "\n" + remoteAddress;

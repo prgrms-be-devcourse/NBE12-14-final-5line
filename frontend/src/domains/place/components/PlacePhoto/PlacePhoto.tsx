@@ -1,5 +1,7 @@
 'use client';
 
+import PlaceArtwork from '../PlaceArtwork/PlaceArtwork';
+import type { SamplePlace } from '../../types/samplePlace.type';
 import { useState } from 'react';
 import type { PlaceSummary } from '../../types/placeApi.type';
 import { getLicensedFacilityPhoto } from '../../lib/placeIllustration';
@@ -22,40 +24,34 @@ export function getPlacePhoto(place: PlaceSummary) {
   } catch { return licensedPhoto; }
 }
 
-const artworkByActivity = new Map([
-  ['아이스스케이팅', 'ice'],
-  ['해수욕장', 'beach'],
-  ['워터파크', 'waterpark'],
-  ['루지', 'luge'],
-  ['레일바이크', 'railbike'],
-  ['중력레이싱', 'gravity'],
-  ['중력 레이싱', 'gravity'],
-  ['스키', 'ski'],
-  ['눈썰매', 'sled'],
-]);
+function sampleArtwork(category: string): SamplePlace['artwork'] {
+  if (/해수욕|스노클|워터/.test(category)) return 'water';
+  if (/스키|썰매/.test(category)) return 'snow';
+  if (/아이스/.test(category)) return 'indoor';
+  return 'forest';
+}
 
 function PlaceImage({ url, name, artwork, onPhotoError }: {
   url?: string;
   name: string;
-  artwork: string;
+  artwork: SamplePlace['artwork'];
   onPhotoError?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
-  const showingPhoto = Boolean(url) && !failed;
+  if (!url || failed) return <PlaceArtwork artwork={artwork} />;
 
   return <div className="relative aspect-[1.65] w-full overflow-hidden bg-[#f1f3f6]">
     {/* Preserve the original framing of licensed facility photos. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img
-      className={`block size-full ${showingPhoto ? 'object-contain' : 'object-cover'}`}
-      src={showingPhoto ? url : `/place-artwork/${artwork}.jpg`}
-      alt={showingPhoto ? `${name} 시설 사진` : ''}
+      className="block size-full object-contain"
+      src={url}
+      alt={`${name} 시설 사진`}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={showingPhoto ? () => { setFailed(true); onPhotoError?.(); } : undefined}
+      onError={() => { setFailed(true); onPhotoError?.(); }}
     />
-    {!showingPhoto && <span className="absolute bottom-2 right-2 rounded-md bg-slate-950/80 px-2 py-1 text-[11px] font-medium text-white">AI 예시 이미지</span>}
   </div>;
 }
 
@@ -66,8 +62,7 @@ export default function PlacePhoto({ place, category, onPhotoError }: {
 }) {
   const photo = getPlacePhoto(place);
   const activityNames = place.activityTypes ?? place.activities?.map(activity => activity.activityTypeName) ?? [];
-  const activity = [category, ...activityNames].find(name => name && artworkByActivity.has(name));
-  const artwork = (activity && artworkByActivity.get(activity)) || 'general';
+  const artwork = sampleArtwork(category && category !== '전체' ? category : activityNames.join(' '));
   return <PlaceImage key={photo?.url ?? 'artwork'} url={photo?.url} name={place.name ?? '장소'} artwork={artwork} onPhotoError={onPhotoError}/>;
 }
 

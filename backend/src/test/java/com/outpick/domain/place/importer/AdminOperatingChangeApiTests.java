@@ -197,9 +197,10 @@ class AdminOperatingChangeApiTests {
                 VALUES (?,'ADMISSION','NORMAL',65000,'OFFICIAL_WEBSITE','https://example.com/official',?,?,?)
                 """, placeId, now, now.toLocalDate(), visitDate.plusDays(1));
         long priceId = jdbc.queryForObject("SELECT MAX(price_id) FROM place_price WHERE place_id=?", Long.class, placeId);
+        String priceIdRevision = jdbc.queryForObject("SELECT review_revision FROM place_price_review_state WHERE price_id=?",String.class,priceId);
         mvc.perform(patch("/api/v1/admin/places/{id}/prices/{priceId}/review", placeId, priceId)
                 .cookie(session.cookies()).header(session.header(), session.token()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"VERIFIED\"}")).andExpect(status().isNoContent());
+                .content("{\"status\":\"VERIFIED\",\"revision\":\"" + priceIdRevision + "\"}")).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/places").param("query", "테스트 시설"))
                 .andExpect(jsonPath("$.items[0].pricePreview").value("기본 입장료 65,000원"));
         mvc.perform(get("/api/v1/places/{id}/verified-details", placeId).param("visitDate", visitDate.toString()))

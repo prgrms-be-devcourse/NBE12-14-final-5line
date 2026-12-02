@@ -1,5 +1,6 @@
 package com.outpick.domain.member.config;
 
+import com.outpick.domain.member.entity.MemberRole;
 import com.outpick.domain.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationRunner;
@@ -18,7 +19,7 @@ public class ProductionAdminGuard implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        members.findByEmail("admin@example.com").ifPresent(member -> {
+        members.findByEmail("admin@example.com").filter(member -> member.getRole() == MemberRole.ADMIN).ifPresent(member -> {
             if (passwords.matches("12341234", member.getPasswordHash())) {
                 throw new IllegalStateException("개발용 기본 계정의 비밀번호를 변경한 뒤 운영 프로필을 실행해 주세요.");
             }

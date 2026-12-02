@@ -61,12 +61,13 @@ systemctl is-active docker
 | `.env.example` | `.env.example` | 서버 환경변수 작성 양식 |
 | `nginx/default.conf`, `nginx/https.conf` | `nginx/` | HTTP·HTTPS 요청 처리 |
 | `scripts/renew-certificates.sh`, `scripts/certificate-storage.sh`, `scripts/init-places.sh` | `scripts/` | 인증서 갱신·보관·초기 장소 준비 |
+| `infra/scripts/backup-db.sh` | `infra/scripts/` | DB 전용 백업 생성 및 만료 처리 |
 | `infra/systemd/outpick-certbot-renew.service`, `infra/systemd/outpick-certbot-renew.timer` | `infra/systemd/` | 인증서 자동 갱신 작업·예약 |
 | `backend/scripts/review-initial-tour-places.sql` | `backend/scripts/` | 초기 검수 장소와 지도 검증용 장소 공개 |
 
 ```bash
 ssh -i "$SSH_KEY" "ubuntu@$EC2_IP" \
-  'mkdir -p ~/outpick/nginx ~/outpick/scripts ~/outpick/infra/systemd ~/outpick/backend/scripts'
+  'mkdir -p ~/outpick/nginx ~/outpick/scripts ~/outpick/infra/scripts ~/outpick/infra/systemd ~/outpick/backend/scripts'
 
 scp -i "$SSH_KEY" compose.deploy.yaml compose.https.yaml compose.places.yaml .env.example \
   "ubuntu@$EC2_IP:~/outpick/"
@@ -74,6 +75,7 @@ scp -i "$SSH_KEY" nginx/default.conf nginx/https.conf \
   "ubuntu@$EC2_IP:~/outpick/nginx/"
 scp -i "$SSH_KEY" scripts/renew-certificates.sh scripts/certificate-storage.sh scripts/init-places.sh \
   "ubuntu@$EC2_IP:~/outpick/scripts/"
+scp -i "$SSH_KEY" infra/scripts/backup-db.sh "ubuntu@$EC2_IP:~/outpick/infra/scripts/"
 scp -i "$SSH_KEY" infra/systemd/outpick-certbot-renew.service infra/systemd/outpick-certbot-renew.timer \
   "ubuntu@$EC2_IP:~/outpick/infra/systemd/"
 scp -i "$SSH_KEY" backend/scripts/review-initial-tour-places.sql \
@@ -105,6 +107,8 @@ nano .env
 
 - `MYSQL_DATABASE`, `MYSQL_USER`: 앱에서 사용할 DB와 사용자 이름
 - `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`: 서버용 비밀번호. 서로 다른 값을 사용합니다.
+- `AUTH_JWT_SECRET_BASE64`는 운영 전용 서명 키를 지정합니다.
+- 계정 복구용 `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `PASSWORD_RESET_FROM`을 설정합니다. `MAIL_PORT` 기본값은 587이며 발신 서버는 인증된 STARTTLS를 지원해야 합니다.
 - `TOUR_API_KEY`: TourAPI 일반 인증키(Decoding). 8번 장소 수집에 사용합니다.
 
 키나 비밀번호를 명령 인자·문서·Git에 넣지 않습니다. Compose가 `.env`를 읽으므로 `source .env`나 `export`는 필요하지 않습니다. Frontend 카카오 JavaScript 키는 이미지 빌드 시 넣는 값이며 이 서버 `.env`에서 설정하지 않습니다.
@@ -127,7 +131,7 @@ curl --fail -i -w '\n' http://localhost:18080/actuator/health
 
 앱 준비 전 요청이 실패하면 `docker compose -f compose.deploy.yaml logs --tail 100 backend`로 시작 로그와 오류를 확인하고 다시 요청합니다.
 
-**로컬 브라우저**에서 `http://outpick.chocobe.shop`을 명시해 HTTP 접속을 확인합니다. DNS 확인이 필요하면 로컬에서 `dig +short outpick.chocobe.shop A`로 EIP와 비교합니다. 인증서가 없으므로 이 단계에서는 HTTPS 구성을 실행하지 않습니다.
+`curl -I http://outpick.chocobe.shop/`에서 308과 HTTPS Location을 확인합니다. 인증서 설치 전에는 리디렉션 목적지에서 앱을 열 수 없습니다. DNS 확인이 필요하면 로컬에서 `dig +short outpick.chocobe.shop A`로 EIP와 비교합니다. 인증서가 없으므로 이 단계에서는 HTTPS 구성을 실행하지 않습니다.
 
 ## 5. 인증서 준비
 
@@ -276,3 +280,11 @@ Frontend 이미지는 서비스 이름 `nginx`로 실행됩니다. Backend의 `U
 설정·스크립트·SQL이 변경됐다면 2번의 목록에서 변경한 파일도 업로드합니다. `.env` 변경은 기존 서버 파일을 편집합니다. Nginx 설정만 바뀐 경우 두 파일을 지정한 Compose의 `exec -T nginx nginx -t`로 검사한 뒤 `exec -T nginx nginx -s reload`로 반영합니다.
 
 오류는 같은 두 Compose 파일을 지정한 `logs --tail 100 backend nginx`로 확인합니다. 재배포를 위해 `down`할 필요는 없습니다. `down --volumes`는 DB와 인증서 볼륨을 삭제하므로 이 배포 절차에서 사용하지 않습니다.
+
+## 운영 보안 설정
+
+배포 전 SMTP 호스트, 포트, 계정, 비밀번호 및 인증된 발신 주소를 설정한다. 587번 STARTTLS와 인증서 호스트 이름 검증을 사용한다. 발송 실패 지표는 `outpick.reset.mail`의 `outcome=failed`, 큐 포화는 `outcome=busy`로 집계한다. 알림 수신처를 연결하고 합성 계정에서 받은 편지함까지 확인한다.
+
+HTTP 단독 구성은 인증서 발급과 HTTPS 이동만 제공한다. 서비스 트래픽은 TLS 오버레이를 적용한 후 받는다. 프록시 및 CDN에서 장소 HTML과 Next 데이터 파일의 캐시를 우회하고, 공개 철회 시 이전 공유 카드 캐시를 만료시킨다.
+
+DB 백업은 배포 디렉터리에서 `OUTPICK_BACKUP_DIR=/전용/암호화볼륨/outpick bash infra/scripts/backup-db.sh`로 생성한다. 담당자 전용 디렉터리(0700), 덤프(0600), 생성 후 30일 보관 정책을 사용한다. 압축은 암호화를 제공하지 않는다. 서버 타이머, 별도 암호화 복사본, 복구 담당자 및 정기 격리 복구 훈련은 운영자가 설정한다. 레거시 수동 SQL 파일과 클라우드 사본은 별도로 만료시킨다.

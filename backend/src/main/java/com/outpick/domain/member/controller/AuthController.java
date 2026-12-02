@@ -12,6 +12,7 @@ import com.outpick.global.error.BusinessException;
 import com.outpick.domain.member.security.AuthTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.outpick.domain.member.service.AuthRequestBudget;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -30,9 +31,11 @@ public class AuthController {
     private final MemberService memberService;
     private final AuthTokenService authTokens;
     private final LoginAttemptLimiter loginAttemptLimiter;
+    private final AuthRequestBudget budget;
 
     public AuthController(MemberService memberService, AuthTokenService authTokens,
-                          LoginAttemptLimiter loginAttemptLimiter) {
+                          LoginAttemptLimiter loginAttemptLimiter, AuthRequestBudget budget) {
+        this.budget = budget;
         this.memberService = memberService;
         this.authTokens = authTokens;
         this.loginAttemptLimiter = loginAttemptLimiter;
@@ -63,6 +66,8 @@ public class AuthController {
     public MemberResponse login(@Valid @RequestBody LoginRequest login,
                                 HttpServletRequest request, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
+        loginAttemptLimiter.requireRequestBudget(login.email(), request.getRemoteAddr());
+        budget.admit("login", login.email(), request.getRemoteAddr());
         String attemptKey = loginAttemptLimiter.key(login.email(), request.getRemoteAddr());
         loginAttemptLimiter.requireAllowed(attemptKey);
         var member = authenticate(login, attemptKey);

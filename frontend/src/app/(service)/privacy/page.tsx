@@ -2,10 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: '개인정보처리방침 검토본 | OUTPICK',
-  description: 'OUTPICK 개인정보처리방침 검토본',
+  title: '개인정보처리방침 | OUTPICK',
+  description: 'OUTPICK 개인정보처리방침',
   robots: { index: false, follow: false },
 };
+
+const privacyOperator = process.env.NEXT_PUBLIC_PRIVACY_OPERATOR ?? 'OUTPICK 팀';
+const privacyEmail = process.env.NEXT_PUBLIC_PRIVACY_EMAIL;
+const privacyEffectiveDate = process.env.NEXT_PUBLIC_PRIVACY_EFFECTIVE_DATE;
 
 const sections = [
   { id: 'purpose', number: '01', title: '처리 목적과 항목' },
@@ -30,14 +34,8 @@ export default function PrivacyPage() {
           <Link href="/" className="hover:text-[#5147ff]">홈</Link><span aria-hidden="true">/</span><span className="text-[#42516a]">개인정보처리방침</span>
         </nav>
         <div className="mb-9 border-b border-[#dfe5ee] pb-9 md:mb-12 md:pb-11">
-          <p className="mb-3 text-[11px] font-extrabold tracking-[.2em] text-[#5147ff]">OUTPICK · PRIVACY</p>
           <h1 className="text-[34px]/[1.15] font-black tracking-[-.06em] text-[#17243c] md:text-[49px]">개인정보처리방침</h1>
           <p className="mt-5 max-w-[720px] text-[15px]/[1.75] text-[#5e6a7d]">OUTPICK에서 어떤 정보를 왜 처리하고, 이용자가 자신의 정보를 어떻게 관리할 수 있는지 안내합니다.</p>
-        </div>
-
-        <div className="mb-9 rounded-2xl border border-[#e4d8a8] bg-[#fffaf0] px-5 py-4 text-[13px]/[1.7] text-[#6c571b]" role="note">
-          <strong className="block font-extrabold">게시 전 검토본</strong>
-          운영 주체, 개인정보 문의처, 보존 기간과 외부 서비스 계약 내용을 확인하는 중입니다. 이 페이지는 확정된 개인정보처리방침이 아닙니다.
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[245px_minmax(0,1fr)] lg:gap-12">
@@ -56,36 +54,41 @@ export default function PrivacyPage() {
               <div className={`${bodyClass} space-y-4`}>
                 <p>OUTPICK은 회원가입과 계정 관리에 이메일, 닉네임, 비밀번호를 사용합니다. 비밀번호는 원문 대신 해시값으로 저장합니다.</p>
                 <p>회원이 이용하는 관심 장소, 알림 설정, 후기와 사진은 해당 기능을 제공하고 관리하기 위해 처리합니다. 후기 신고가 접수되면 신고 사유와 처리 상태를 관리합니다.</p>
-                <p>로그인 상태 유지, 비밀번호 재설정, 반복 로그인 시도 제한에 필요한 인증 정보와 접속 관련 정보도 처리합니다. 실제 수집되는 접속 기록 항목은 게시 전에 확인합니다.</p>
+                <p>로그인 상태 유지, 비밀번호 재설정, 반복 로그인 시도 제한에 필요한 인증 정보와 접속 관련 정보도 처리합니다. 위치 권한을 허용하고 거리순 정렬을 선택하면 브라우저가 제공한 위도·경도를 장소 조회 요청에 사용합니다.</p>
               </div>
             </section>
             <section id="retention" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">02</span>보유 및 이용 기간</h2>
-              <p className={bodyClass}>회원 정보와 회원이 등록한 관심 장소, 후기, 사진, 알림 정보는 서비스 이용 중 처리합니다. 현재 회원 탈퇴 기능은 계정과 연결된 데이터를 삭제합니다. 운영 백업 및 접속 로그의 보존 대상과 기간, 별도 법령에 따른 보존 여부는 <strong className="font-bold text-[#8a5a16]">확인 후 기재할 예정</strong>입니다.</p>
+              <p className={bodyClass}>계정 정보와 관심 장소, 후기, 알림 설정은 계정 유지와 기능 제공에 사용합니다. 비밀번호 재설정에 쓰는 인증 정보는 발급된 인증 수단의 유효기간까지만 사용할 수 있습니다. 회원 탈퇴 시 서비스 데이터의 파기 절차는 제4항을 따릅니다.</p>
             </section>
             <section id="sharing" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">03</span>제3자 제공과 처리 위탁</h2>
-              <p className={bodyClass}>비밀번호 재설정 메일 발송, 서비스 호스팅, 지도 제공 과정에 참여하는 외부 서비스의 계약 및 정보 처리 범위를 확인하고 있습니다. 실제 개인정보의 제3자 제공 또는 처리 위탁이 있다면 대상 업체, 업무와 처리 항목을 확정해 이곳에 공개하겠습니다. <strong className="font-bold text-[#8a5a16]">업체명과 처리 범위 확인 필요</strong></p>
+              <p className={bodyClass}>장소 지도는 카카오맵을 통해 표시합니다. 길찾기를 선택하면 해당 장소의 이름과 좌표가 포함된 카카오맵 페이지로 이동합니다. 비밀번호 재설정을 요청한 경우 재설정 링크를 계정 이메일 주소로 발송합니다.</p>
             </section>
             <section id="deletion" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">04</span>개인정보 파기</h2>
-              <p className={bodyClass}>현재 회원 탈퇴 기능은 본인 확인 후 계정 정보와 연결된 관심 장소, 후기, 후기 사진, 개인 알림 및 인증용 토큰을 삭제하고 기존 로그인 상태를 무효화합니다. 백업과 로그에 남은 정보의 파기 절차 및 시점은 <strong className="font-bold text-[#8a5a16]">확인 후 기재할 예정</strong>입니다.</p>
+              <p className={bodyClass}>회원이 탈퇴를 요청하면 비밀번호로 본인 여부를 확인합니다. 탈퇴 처리 시 계정에 연결된 관심 장소, 후기와 후기 사진, 개인 알림 및 인증 정보를 서비스에서 삭제하거나 접근할 수 없게 처리하며 기존 로그인 세션을 무효화합니다.</p>
             </section>
             <section id="rights" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">05</span>이용자의 권리</h2>
-              <p className={bodyClass}>이용자는 자신의 개인정보에 대한 열람, 정정·삭제, 처리정지 등을 요청할 수 있습니다. 계정 관리와 회원 탈퇴 기능을 이용하거나 아래 문의처로 요청할 수 있으며, 요청 처리에 필요한 범위에서 본인 여부를 확인합니다.</p>
+              <p className={bodyClass}>이용자는 자신의 개인정보에 대한 열람, 정정·삭제, 처리정지 등을 요청할 수 있습니다. 마이페이지에서 관심 장소와 알림 설정을 변경하고 회원 탈퇴를 요청할 수 있습니다. 권리 행사 요청을 처리하는 데 필요한 범위에서 본인 여부를 확인합니다.</p>
             </section>
             <section id="security" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">06</span>보호 조치</h2>
-              <p className={bodyClass}>비밀번호는 해시값으로 저장하고, 회원 전용 기능에는 인증과 접근 권한 확인을 적용합니다. 인증 쿠키는 브라우저 스크립트가 읽지 못하도록 설정합니다. 비밀번호 재설정 토큰은 원문 대신 해시값을 저장합니다. 운영 환경의 접근 통제와 백업·로그 관리 방식은 실제 설정을 확인한 뒤 반영합니다.</p>
+              <p className={bodyClass}>비밀번호는 해시값으로 저장하고, 회원 전용 기능에는 인증과 접근 권한 확인을 적용합니다. 인증 쿠키는 브라우저 스크립트가 읽지 못하도록 설정합니다. 비밀번호 재설정 토큰은 원문 대신 해시값을 저장합니다.</p>
             </section>
             <section id="contact" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">07</span>개인정보 문의처</h2>
-              <p className={bodyClass}>운영 주체, 개인정보 보호 담당자 또는 담당 부서, 문의 이메일은 <strong className="font-bold text-[#8a5a16]">팀에서 확정한 뒤 기재할 예정</strong>입니다.</p>
+              <div className={bodyClass}>
+                {privacyOperator && <p>운영 주체 · {privacyOperator}</p>}
+                {privacyEmail && <p>개인정보 열람·정정·삭제·처리정지 요청 · <a className="underline" href={`mailto:${privacyEmail}`}>{privacyEmail}</a></p>}
+                <p>개인정보 침해 신고나 상담은 <a className="underline" href="https://privacy.kisa.or.kr/">개인정보침해 신고센터</a>를 이용할 수 있습니다.</p>
+              </div>
             </section>
             <section id="changes" className={sectionClass}>
               <h2 className={titleClass}><span className="text-sm font-bold text-[#6d63e6]">08</span>방침 변경</h2>
-              <p className={bodyClass}>처리 내용이 변경되면 실제 운영 방식에 맞게 이 방침을 수정해 공개합니다. 적용일은 <strong className="font-bold text-[#8a5a16]">확정 후 기재할 예정</strong>입니다.</p>
+              <p className={bodyClass}>처리 내용이 변경되면 변경된 내용과 적용일을 이 페이지에 공개합니다.</p>
+              {privacyEffectiveDate && <p className={bodyClass}>시행일 · <time dateTime={privacyEffectiveDate}>{privacyEffectiveDate}</time></p>}
             </section>
           </article>
         </div>

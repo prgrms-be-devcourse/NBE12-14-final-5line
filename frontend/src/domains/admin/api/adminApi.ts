@@ -34,11 +34,11 @@ export async function getSnorkelingCandidates(page: number, signal?: AbortSignal
 }
 
 export type AdminEvidence = {
-  prices: { id: number; ticketName: string | null; priceKind: string; priceBasis: string;
+  prices: { id: number; revision: string; ticketName: string | null; priceKind: string; priceBasis: string;
     amountKrw: number | null; freeOfCharge: boolean; sourceKind: string; sourceUrl: string | null;
     checkedAt: string | null; verifiedAt: string | null; validFrom: string | null;
     validUntil: string | null; status: 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED' }[];
-  facts: { id: number; fieldKey: string; valueJson: string; sourceKind: string;
+  facts: { id: number; revision: string; fieldKey: string; valueJson: string; sourceKind: string;
     sourceUrl: string | null; checkedAt: string | null; verifiedAt: string | null;
     validFrom: string | null; validUntil: string | null;
     status: 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED' }[];
@@ -47,8 +47,8 @@ export async function getAdminEvidence(placeId: number, signal?: AbortSignal): P
   return (await apiClient.get<AdminEvidence>(`/api/v1/admin/places/${placeId}/evidence`, { signal })).data;
 }
 export async function reviewAdminEvidence(placeId: number, kind: 'prices' | 'facts', id: number,
-  status: 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED'): Promise<void> {
-  await apiClient.patch(`/api/v1/admin/places/${placeId}/${kind}/${id}/review`, { status },
+  status: 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED', revision: string): Promise<void> {
+  await apiClient.patch(`/api/v1/admin/places/${placeId}/${kind}/${id}/review`, { status, revision },
     { headers: await csrfHeader() });
 }
 export async function updateAdminPlace(placeId: number, input: { name: string; address: string; description: string }): Promise<AdminPlace> {

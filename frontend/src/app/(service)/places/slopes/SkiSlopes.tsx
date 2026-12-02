@@ -13,6 +13,7 @@ import { skiFeeGuides } from './skiFeeGuides';
 
 function SlopeMap({ name, page, image, layers }: { name: string; page: string; image?: string; layers?: string[] }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const localMap = image?.startsWith('/ski-maps/');
   return <section aria-labelledby="slope-map-heading" className="space-y-3 rounded-2xl border border-slate-200 p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -22,10 +23,11 @@ function SlopeMap({ name, page, image, layers }: { name: string; page: string; i
       </a>
     </div>
     {image && !imageFailed && <>
-      <a href={layers ? page : image} target="_blank" rel="noopener noreferrer" className="relative block overflow-hidden rounded-xl bg-slate-50"
+      <a href={layers ? page : image} target="_blank" rel="noopener noreferrer" className="relative block min-h-28 overflow-hidden rounded-xl bg-slate-50"
         aria-label={`${name} ${layers ? '공식 슬로프 지도 열기' : '슬로프 지도 원본 크기로 열기'}`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 공식 사이트가 제공하는 원본 안내도이며 확대 링크를 유지한다. */}
-        <img src={image} alt={`${name} ${localMap ? '슬로프·리프트 참고 지도' : '공식 슬로프 및 리프트 위치 안내도'}`} onError={() => setImageFailed(true)}
+        {!loaded && <span role="status" className="absolute inset-0 grid place-items-center text-xs text-slate-600">안내도 불러오는 중…</span>}
+        <img onLoad={()=>setLoaded(true)} src={image} alt={`${name} ${localMap ? '슬로프·리프트 참고 지도' : '공식 슬로프 및 리프트 위치 안내도'}`} onError={() => setImageFailed(true)}
           referrerPolicy="no-referrer" className="block h-auto w-full" />
         {layers?.map(layer => (
           /* eslint-disable-next-line @next/next/no-img-element -- 공식 지도와 같은 비율의 코스 레이어다. */
@@ -59,6 +61,7 @@ export default function SkiSlopes() {
   const place = detail.data;
   useEffect(() => {
     if (place && window.location.hash === '#ski-price-heading') {
+      document.querySelector('details[data-slope-prices]')?.setAttribute('open', '');
       document.getElementById('ski-price-heading')?.scrollIntoView();
     }
   }, [place]);
@@ -90,7 +93,8 @@ export default function SkiSlopes() {
     <header><p className="text-sm text-slate-600">슬로프 안내</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{place.name ?? '스키장'}</h1></header>
     <nav aria-label="슬로프 페이지 메뉴" className="flex flex-wrap gap-3 text-sm font-semibold text-indigo-700">
       {guide?.map && <a className="rounded-lg bg-indigo-50 px-3 py-2" href="#slope-map-heading">지도</a>}
-      <a className="rounded-lg bg-indigo-50 px-3 py-2" href="#ski-price-heading">리프트권·장비 대여</a>
+      <a className="rounded-lg bg-indigo-50 px-3 py-2" href="#slope-status">코스 현황</a>
+      <a className="rounded-lg bg-indigo-50 px-3 py-2" href="#ski-price-heading" onClick={() => document.querySelector('details[data-slope-prices]')?.setAttribute('open', '')}>리프트권·장비 대여</a>
     </nav>
     {guide?.map && <SlopeMap key={guide.map} name={place.name ?? '스키장'} page={guide.map} image={guide.mapImage} layers={guide.mapLayers}/>}
     <section aria-labelledby="slope-status" className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
@@ -122,8 +126,8 @@ export default function SkiSlopes() {
         </tr>)}</tbody>
       </table>
     </div> : <p className="rounded-xl bg-slate-50 p-4 text-sm">코스별 제원은 공식 리조트 안내에서 확인해 주세요.</p>}
-    <section aria-labelledby="ski-price-heading" className="space-y-3 rounded-2xl border border-slate-200 p-4 sm:p-5">
-      <h2 id="ski-price-heading" className="scroll-mt-28 text-[17px] font-semibold">리프트권 및 장비 대여</h2>
+    <details data-slope-prices aria-labelledby="ski-price-heading" className="space-y-3 rounded-2xl border border-slate-200 p-4 sm:p-5">
+      <summary id="ski-price-heading" className="scroll-mt-28 text-[17px] font-semibold">리프트권 및 장비 대여</summary>
       {openingOffer && today <= openingOffer.date && <div className="space-y-2 rounded-xl bg-indigo-50 p-3 text-sm">
         <h3 className="font-semibold">{openingOffer.date} 개장일 한정 특가</h3>
         <dl className="space-y-1">
@@ -139,7 +143,7 @@ export default function SkiSlopes() {
       {referenceFees && !referenceFees.tables && <SkiFeeTables guide={referenceFees} />}
       {!referenceFees && priceSource && <a href={priceSource} target="_blank" rel="noopener noreferrer"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 underline underline-offset-2">공식 요금·예매 안내 ↗</a>}
-    </section>
+    </details>
   </main>;
 }
 

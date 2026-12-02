@@ -82,6 +82,20 @@ class PlaceSearchApiTests {
     }
 
     @Test
+    void sitemapReflectsWithdrawalWithoutAnotherBuild() throws Exception {
+        String link = "/places/p/" + first.getId() + "/</loc>";
+        String publication = "/api/v1/places/" + first.getId() + "/publication";
+        mvc.perform(get(publication)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/places/sitemap.xml")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(link)));
+        em.find(Place.class, first.getId()).changePublishStatus(PlacePublishStatus.HIDDEN);
+        em.flush();
+        mvc.perform(get(publication)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/places/sitemap.xml")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(link))));
+    }
+
+    @Test
     void returnsOnlyPublishedPlacesWithoutAuthenticationOrDataWrapper() throws Exception {
         mvc.perform(get("/api/v1/places"))
                 .andExpect(status().isOk())

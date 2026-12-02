@@ -7,8 +7,8 @@ import type { VerifiedPlacePrice } from '@/domains/place/types/placeApi.type';
 import PlaceVerifiedPricePanel from './PlaceVerifiedPricePanel/PlaceVerifiedPricePanel';
 
 export default function VisitDatePrices({
-  placeId, initialDate = '', inline = false, emptyContent,
-}: { placeId: number; initialDate?: string; inline?: boolean; emptyContent?: ReactNode }) {
+  placeId, initialDate = '', inline = false, emptyContent, excludeRentals = false,
+}: { placeId: number; initialDate?: string; inline?: boolean; emptyContent?: ReactNode; excludeRentals?: boolean }) {
   const [visitDate, setVisitDate] = useState(initialDate);
   const { data, isFetching, isError } = useQuery({
     queryKey: ['place-verified-prices', placeId, visitDate],
@@ -17,7 +17,7 @@ export default function VisitDatePrices({
       `/api/v1/places/${placeId}/verified-details`, { params: { visitDate }, signal }
     )).data.prices,
   });
-  const prices = data?.filter(price => price.freeOfCharge || price.amountKrw !== null) ?? [];
+  const prices = data?.filter(price => (!excludeRentals || price.priceKind !== 'RENTAL') && (price.freeOfCharge || price.amountKrw !== null)) ?? [];
   const content = <>
     <label className="mt-4 flex flex-wrap items-center gap-3 text-sm">
       방문 예정일

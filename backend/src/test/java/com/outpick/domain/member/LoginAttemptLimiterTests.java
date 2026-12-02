@@ -41,6 +41,16 @@ class LoginAttemptLimiterTests {
         assertThatCode(() -> limiter.requireAllowed(second)).doesNotThrowAnyException();
     }
 
+    @Test
+    @DisplayName("계정과 접속 주소의 요청 한도를 각각 적용한다")
+    void separateAccountAndAddressBudgets() {
+        var limiter = new LoginAttemptLimiter(new AdjustableClock(), 1, 15);
+        for (int i = 0; i < 4; i++) limiter.requireRequestBudget("a@example.com", "address-" + i);
+        assertThatThrownBy(() -> limiter.requireRequestBudget("a@example.com", "another")).isInstanceOf(BusinessException.class);
+        for (int i = 0; i < 20; i++) limiter.requireRequestBudget("account-" + i, "shared");
+        assertThatThrownBy(() -> limiter.requireRequestBudget("new", "shared")).isInstanceOf(BusinessException.class);
+    }
+
     private static final class AdjustableClock extends Clock {
         private Instant now = Instant.parse("2026-01-01T00:00:00Z");
 

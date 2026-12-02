@@ -16,7 +16,7 @@ describe('카드 북마크',()=>{
     const save=vi.fn(()=>HttpResponse.json({}));
     server.use(http.get(`${api}/members/me`,()=>new HttpResponse(null,{status:401})),http.post(path,save));
     mount();const login=await screen.findByRole('link',{name:'시험 장소 로그인하고 관심 장소 저장'});
-    expect(login.getAttribute('href')).toMatch(/^\/login\/?$/);expect(login.textContent).toBe('');expect(save).not.toHaveBeenCalled();
+    expect(login.getAttribute('href')).toMatch(/^\/login\/?\?next=%2F/);expect(login.textContent).toBe('');expect(save).not.toHaveBeenCalled();
   });
   it('저장·해제 후 아이콘 상태와 완료 안내가 실제 목록에 맞게 바뀐다',async()=>{
     const user=userEvent.setup();let saved=false;

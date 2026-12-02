@@ -26,6 +26,12 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      AUTH_COOKIE_SECURE: "true"
+      MAIL_HOST: ${MAIL_HOST:?Set the production SMTP host}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Set SMTP credentials}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Set SMTP credentials}
+      PASSWORD_RESET_FROM: ${PASSWORD_RESET_FROM:?Set the verified sender address}
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}

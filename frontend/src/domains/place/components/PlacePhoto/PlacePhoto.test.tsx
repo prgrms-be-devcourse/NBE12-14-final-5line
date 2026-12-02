@@ -29,14 +29,14 @@ describe('장소 사진과 출처', () => {
     expect(getPlacePhoto({ ...facility, id: 999 })).toBeNull();
   });
 
-  it('시설 사진이 없거나 실패하면 종목별 AI 예시만 표시한다', () => {
+  it('시설 사진이 없거나 실패하면 종목별 기존 샘플을 표시한다', () => {
     const view = render(<PlacePhoto place={{ ...place, activityTypes: ['스키'] }} />);
     fireEvent.error(screen.getByRole('img'));
     expect(screen.queryByText('사진 없음')).toBeNull();
-    expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/place-artwork/ski.jpg');
-    expect(screen.getByText('AI 예시 이미지')).toBeTruthy();
+    expect(view.container.querySelector('.outpick-snow')).toBeTruthy();
+    expect(screen.getByText('종목 예시 이미지')).toBeTruthy();
     view.rerender(<PlacePhoto place={{ ...place, representativeImage: null, activities: [{ activityTypeName: '워터파크' }] }} />);
-    expect(view.container.querySelector('img')?.getAttribute('src')).toBe('/place-artwork/waterpark.jpg');
+    expect(view.container.querySelector('.outpick-water')).toBeTruthy();
   });
 
   it('공개 라이선스 사진은 확인한 장소와 주소가 일치할 때만 연결한다', () => {

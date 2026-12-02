@@ -7,7 +7,14 @@ import CategoryPlaceDetails, { type PlaceEvidence } from './CategoryPlaceDetails
 const evidence = (label:string,text:string):PlaceEvidence => ({label,text,sourceUrl:'https://example.com/rules',checkedAt:'',status:'NEEDS_REVIEW'});
 afterEach(cleanup);
 describe('종목별 방문 정보',()=>{
-  it.each([['스키','스키장 운영 안내'],['워터파크','워터파크 운영 안내'],['눈썰매','눈썰매장 운영 안내'],['아이스스케이팅','자유 스케이팅 및 정빙 시간'],['해수욕장','운영 정보']])('%s의 운영정보만 실제 값으로 표시한다',(name,title)=>{
+  it('기본 시간에 바로 붙은 토요일 야간 개장 시간을 구분한다', () => {
+    render(<CategoryPlaceDetails activities={['루지']} items={[evidence('운영시간', '09:00~18:00[토요일] 09:00~20:00 (야간개장) ※ 홈페이지 참고')]}/>);
+    const table = screen.getByRole('table', {name:'요일별 운영시간 및 출발 회차 비교'});
+    expect(within(table).getByRole('columnheader', {name:'토요일'})).toBeTruthy();
+    expect(within(table).getByRole('cell', {name:'09:00~20:00'})).toBeTruthy();
+    expect(screen.getByText(/야간개장.*홈페이지 참고/)).toBeTruthy();
+  });
+  it.each([['스키','스키장 운영 안내'],['워터파크','워터파크 운영 안내'],['눈썰매','눈썰매장 운영 안내'],['아이스스케이팅','빙상장 운영시간'],['해수욕장','운영 정보']])('%s의 운영정보만 실제 값으로 표시한다',(name,title)=>{
     render(<CategoryPlaceDetails activities={[name]} items={[evidence('운영시간','10:00~18:00')]}/>);
     expect(screen.getByRole('heading',{name:title})).toBeTruthy();
     expect(screen.queryByRole('heading',{name:'주차 및 편의시설'})).toBeNull();
@@ -47,12 +54,12 @@ describe('종목별 방문 정보',()=>{
     const items=[evidence('운영시간','상시 개방10:00~19:00 * 7~8월 해수욕장 개장 기간'),evidence('운영 시즌','2026-07-16 ~ 2026-08-17')];
     const view=render(<CategoryPlaceDetails activities={['해수욕장']} items={items}/>);
     expect(screen.getByRole('heading',{name:'운영 정보'})).toBeTruthy();
-    expect(screen.getByText('이용 시간')).toBeTruthy();
+    expect(screen.getByText('개장 기간 이용 시간')).toBeTruthy();
     expect(screen.getByText('개장 기간')).toBeTruthy();
     expect(screen.getByText('상시 개방')).toBeTruthy();
     expect(screen.getByText('10:00~19:00')).toBeTruthy();
     expect(screen.getByText('7~8월 해수욕장 개장 기간')).toBeTruthy();
-    expect(screen.getByText('2026년 7월 16일 ~ 8월 17일')).toBeTruthy();
+    expect(screen.getByText(/^2026년 7월 16일 ~ 8월 17일/)).toBeTruthy();
     view.rerender(<CategoryPlaceDetails activities={['스키']} items={items}/>);
     expect(screen.getByText('운영 시즌')).toBeTruthy();
   });
@@ -71,7 +78,7 @@ describe('종목별 방문 정보',()=>{
       ['해변 이용 시간', '09:00~19:30'],
     ]) {
       const row = screen.getByRole('rowheader', { name: label }).closest('tr')!;
-      expect(within(row).getByText(value)).toBeTruthy();
+      expect(within(row).getByText(text => text === value || text === value + ' (지난 시즌)')).toBeTruthy();
     }
     expect(screen.getByText('개장 기간 기준')).toBeTruthy();
     expect(screen.queryByText('연중무휴')).toBeNull();

@@ -11,7 +11,7 @@ const labels: Record<string, string> = {
   booking: '예약 조건', restriction: '이용 제한', feeInfo: '공식 이용요금 안내',
 };
 const keys: Record<string, string[]> = {
-  아이스스케이팅: ['freeSkatingHours', 'resurfacingTimes', 'skateRental'],
+  아이스스케이팅: ['freeSkatingHours', 'resurfacingTimes'],
   해수욕장: ['openingDate', 'closingDate', 'swimmingHours', 'amenities', 'safetyInfo'],
   스노클링: ['siteType', 'experiencePrograms', 'coastalTerrain', 'depthRange', 'underwaterVisibility', 'entryExit'],
   워터파크: ['ticketTypes', 'indoorFacilities', 'outdoorFacilities', 'operatingSeason', 'usageRestrictions'],
@@ -33,7 +33,7 @@ export default function PlaceActivityDetailsPanel({ activities, facts, operating
   const visible = [...new Set(activities)].map(name => ({ name, fields: (keys[name] ?? [])
     .filter(key => Object.hasOwn(facts, key) || Object.hasOwn(operating, key)) }))
     .filter(item => item.fields.length > 0);
-  const confirmedConditions = ['booking', 'restriction', 'feeInfo'].filter(key => Object.hasOwn(operating, key));
+  const confirmedConditions = ['booking', 'restriction', 'feeInfo'].filter(key => (key !== 'feeInfo' || !activities.includes('해수욕장')) && Object.hasOwn(operating, key));
   if (visible.length === 0 && confirmedConditions.length === 0) return null;
   return <section aria-labelledby="activity-details-heading" className="border-t border-[#e9edf3] py-7">
     <h2 id="activity-details-heading" className="mb-3 text-[18px] font-bold">종목별 확인 정보</h2>

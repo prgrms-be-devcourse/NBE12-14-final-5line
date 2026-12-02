@@ -94,6 +94,7 @@ class NotificationStreamApiTests {
     @MockitoBean RefreshTokenRepository refreshTokens;
     @MockitoBean MemberService memberService;
     @MockitoBean LoginAttemptLimiter loginAttemptLimiter;
+    @MockitoBean com.outpick.domain.member.service.AuthRequestBudget authRequestBudget;
     @MockitoBean NotificationInboxService inbox;
     @MockitoBean NotificationStore store;
 

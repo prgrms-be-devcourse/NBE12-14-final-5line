@@ -15,8 +15,8 @@ export type PlaceReportPage = { items: PlaceReport[]; page: number; size: number
 
 const reportsUrl = '/api/v1/members/me/place-reports';
 
-export async function submitPlaceReport(placeId: number, reason: string) {
-  return (await apiClient.post<PlaceReport>(`/api/v1/places/${placeId}/reports`, { reason },
+export async function submitPlaceReport(placeId: number, reason: string, requestId?: string) {
+  return (await apiClient.post<PlaceReport>(`/api/v1/places/${placeId}/reports`, { reason, requestId },
     { headers: await csrfHeader() })).data;
 }
 

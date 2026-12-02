@@ -1,3 +1,4 @@
+import { ReportFieldLink } from './PlaceReportForm';
 import type { PlaceEvidence } from './CategoryPlaceDetails';
 
 const weekday = '(?:월|화|수|목|금|토|일)(?:요일)?';
@@ -7,6 +8,11 @@ const time = '\\d{1,2}:\\d{2}';
 export function readOperatingSchedule(text: string) {
   text=text.replace(/\[(평일|주말|실내(?:시설| 운영)?|실외(?:시설| 운영)?)\]\s*-?\s*/g,'$1 ');
   if(/야간 운영시/.test(text)&&/^\s*-?\s*\d/.test(text)) text=text.replace(/^\s*-?\s*/, '일반 운영 ').replace(/-?\s*야간 운영시/g,'야간 운영 시 ');
+  // Some facility schedules put an exception immediately after the default range.
+  text = text.replace(
+    /^(\d{1,2}:\d{2}\s*[~〜–-]\s*\d{1,2}:\d{2})\s*\[((?:월|화|수|목|금|토|일)요일)\]\s*(?=\d{1,2}:)/,
+    '일반 운영 $1 $2 '
+  );
   const scheduleDay = day.replace(/\)$/, `|${weekdayRange})`);
   const columns = [...text.matchAll(new RegExp(`${scheduleDay}\\s*[:：]?\\s*(${time}\\s*[~〜–-]\\s*${time})`, 'g'))].map(match => ({
     label: match[1].replace(/\s*및\s*|\s*[·ㆍ/]\s*/g, '·'), hours: match[2], departures: [] as string[],
@@ -36,7 +42,7 @@ export default function OperatingScheduleTable({ items }: { items: PlaceEvidence
   const rest = items.find(item => item.label === '휴무일')?.text;
   const maxDepartures = Math.max(...schedule.columns.map(column => column.departures.length));
   return <section className="rounded-2xl border border-[#E5E8EF] bg-white p-4 sm:p-5" aria-labelledby="operating-schedule-heading">
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 id="operating-schedule-heading" className="text-lg font-semibold text-[#182238]">이용시간표</h3>{rest && <span className="rounded-lg bg-[#F3F0FF] px-3 py-1.5 text-xs font-semibold text-[#5942FF]">{rest === '연중무휴' ? rest : `휴무 · ${rest}`}</span>}</div>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 id="operating-schedule-heading" className="text-lg font-semibold text-[#182238]">이용시간표</h3><ReportFieldLink field="운영시간"/>{rest && <span className="rounded-lg bg-[#F3F0FF] px-3 py-1.5 text-xs font-semibold text-[#5942FF]">{rest === '연중무휴' ? rest : `휴무 · ${rest}`}</span>}</div>
     <div className="overflow-x-auto"><table className="w-full min-w-[250px] table-fixed border-collapse text-center text-sm leading-6">
       <caption className="sr-only">요일별 운영시간 및 출발 회차 비교</caption>
       <thead><tr className="bg-[#F5F6F8] text-[#637188]"><th scope="col" className="w-[27%] min-w-16 whitespace-nowrap rounded-l-lg px-2 py-3 text-left font-semibold">구분</th>{schedule.columns.map((column,index)=><th key={column.label} scope="col" className={`px-2 py-3 font-semibold ${index===schedule.columns.length-1?'rounded-r-lg':''}`}>{column.label}</th>)}</tr></thead>

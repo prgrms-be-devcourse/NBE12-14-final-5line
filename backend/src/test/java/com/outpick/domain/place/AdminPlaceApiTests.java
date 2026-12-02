@@ -59,7 +59,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+// This suite signs in the same synthetic administrator for each case with a fixed clock.
+@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=validate", "app.login-limit.max-failures=100"})
 @AutoConfigureMockMvc
 @Import(AdminPlaceApiTests.TestTime.class)
 @Testcontainers
@@ -170,19 +171,24 @@ class AdminPlaceApiTests {
                 VALUES (?,'ADMISSION','NORMAL',12000,'TOUR_API','NEEDS_REVIEW')
                 """,place.getId());
         long priceId=jdbc.queryForObject("SELECT MAX(price_id) FROM place_price WHERE place_id=?",Long.class,place.getId());
+        String priceIdRevision = jdbc.queryForObject("SELECT review_revision FROM place_price_review_state WHERE price_id=?",String.class,priceId);
         var admin=login("admin@example.com","12341234");
         mvc.perform(get("/api/v1/admin/places/{id}/evidence",place.getId()).cookie(admin.cookies()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.prices[0].status").value("NEEDS_REVIEW"));
         mvc.perform(patch("/api/v1/admin/places/{id}/prices/{priceId}/review",place.getId(),priceId)
                 .cookie(admin.cookies()).header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"VERIFIED\"}"))
+                .content("{\"status\":\"VERIFIED\",\"revision\":\"" + priceIdRevision + "\"}"))
                 .andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("SELECT verification_status FROM place_price WHERE price_id=?",String.class,priceId))
                 .isEqualTo("NEEDS_REVIEW");
         jdbc.update("UPDATE place_price SET source_url='https://example.com/price',checked_at='2026-11-24 09:00:00' WHERE price_id=?",priceId);
         mvc.perform(patch("/api/v1/admin/places/{id}/prices/{priceId}/review",place.getId(),priceId)
                 .cookie(admin.cookies()).header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"VERIFIED\"}"))
+                .content("{\"status\":\"VERIFIED\",\"revision\":\"" + priceIdRevision + "\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(patch("/api/v1/admin/places/{id}/prices/{priceId}/review",place.getId(),priceId)
+                .cookie(admin.cookies()).header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"VERIFIED\",\"revision\":\"" + jdbc.queryForObject("SELECT review_revision FROM place_price_review_state WHERE price_id=?",String.class,priceId) + "\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/admin/places/{id}/evidence",place.getId()).cookie(admin.cookies()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.prices[0].status").value("VERIFIED"));
@@ -199,10 +205,11 @@ class AdminPlaceApiTests {
                         'https://example.com/safety','2026-11-24 09:00:00')
                 """,place.getId());
         long factId=jdbc.queryForObject("SELECT MAX(fact_id) FROM place_detail_fact WHERE place_id=?",Long.class,place.getId());
+        String factIdRevision = jdbc.queryForObject("SELECT review_revision FROM place_fact_review_state WHERE fact_id=?",String.class,factId);
         var admin=login("admin@example.com","12341234");
         mvc.perform(patch("/api/v1/admin/places/{id}/facts/{factId}/review",place.getId(),factId)
                 .cookie(admin.cookies()).header(admin.header(),admin.token()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"VERIFIED\"}"))
+                .content("{\"status\":\"VERIFIED\",\"revision\":\"" + factIdRevision + "\"}"))
                 .andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("SELECT verification_status FROM place_detail_fact WHERE fact_id=?",String.class,factId))
                 .isEqualTo("NEEDS_REVIEW");

@@ -37,6 +37,17 @@ public class ReviewPhotoService {
         }
         try {
             byte[] bytes = file.getBytes();
+            var clean = sanitize(bytes);
+            return photos.save(reviewId, memberId, clean.contentType(), clean.width(), clean.height(), clean.bytes());
+        } catch (IOException exception) {
+            throw invalidPhoto();
+        }
+    }
+
+    private record CleanPhoto(String contentType, int width, int height, byte[] bytes) {}
+
+    private CleanPhoto sanitize(byte[] bytes) {
+        try {
             if (bytes.length == 0 || bytes.length > MAX_BYTES) throw invalidPhoto();
             try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
                 if (input == null) throw invalidPhoto();
@@ -44,7 +55,7 @@ public class ReviewPhotoService {
                 if (!readers.hasNext()) throw invalidPhoto();
                 var reader = readers.next();
                 try {
-                    reader.setInput(input);
+                    reader.setInput(input, true, true);
                     String format = reader.getFormatName();
                     String contentType = switch (format.toLowerCase(java.util.Locale.ROOT)) {
                         case "jpeg", "jpg" -> "image/jpeg";
@@ -55,8 +66,11 @@ public class ReviewPhotoService {
                     int height = reader.getHeight(0);
                     if (width < 1 || height < 1 || width > 6000 || height > 6000
                             || (long) width * height > 36_000_000) throw invalidPhoto();
-                    reader.read(0);
-                    return photos.save(reviewId, memberId, contentType, width, height, bytes);
+                    var pixels = PhotoOrientation.raster(reader.read(0), PhotoOrientation.read(bytes, contentType.equals("image/png")));
+                    var clean = new java.io.ByteArrayOutputStream();
+                    if (!ImageIO.write(pixels, contentType.equals("image/png") ? "png" : "jpeg", clean)
+                            || clean.size() > MAX_BYTES) throw invalidPhoto();
+                    return new CleanPhoto(contentType, pixels.getWidth(), pixels.getHeight(), clean.toByteArray());
                 } finally {
                     reader.dispose();
                 }
@@ -67,7 +81,10 @@ public class ReviewPhotoService {
     }
 
     public ReviewPhotoStore.PhotoBytes publicPhoto(long assetId) {
-        return photos.publicPhoto(assetId);
+        var stored = photos.publicPhoto(assetId);
+        if (stored.sanitized()) return stored;
+        var clean = sanitize(stored.bytes());
+        return new ReviewPhotoStore.PhotoBytes(clean.contentType(), clean.bytes(), true);
     }
 
     @Transactional
