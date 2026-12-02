@@ -21,3 +21,13 @@
 .outpick-auth header a:last-child { color:var(--ux-ink-2); }
 @media (prefers-color-scheme:dark) { .outpick-auth { color-scheme:dark; --ux-page:#07080d; --ux-surface:#13141c; --ux-surface-2:#1a1b25; --ux-surface-3:#252632; --ux-ink:#f4f0e8; --ux-ink-2:#bab7c5; --ux-ink-3:#aaa5b7; --ux-line-2:#ffffff2b; --ux-accent:#b7a4ff; --ux-accent-soft:#b7a4ff26; --ux-mint:#187a60; --ux-danger:#ff7d8c; } .outpick-auth .account-button { color:#17172B; } }
 @media(prefers-reduced-motion:reduce) { .outpick-auth *, .outpick-auth *::before, .outpick-auth *::after { animation:none!important; transition:none!important; } }
+
+/* Reserve separate label/value lines, overriding the legacy filled-field padding reset. */
+.outpick-auth .u025-f .u025-in,
+.outpick-auth .u025-f.is-up .u025-in { padding:23px 48px 7px 15px; line-height:20px; }
+.outpick-auth .u025-f .u025-lab { top:16px; margin:0; font-size:14px; line-height:20px; transform:none; transition:top .15s ease,font-size .15s ease,color .15s ease; }
+.outpick-auth .u025-f.is-up .u025-lab,
+.outpick-auth .u025-f .u025-in:not(:placeholder-shown) ~ .u025-lab,
+.outpick-auth .u025-f .u025-in:autofill ~ .u025-lab,
+.outpick-auth .u025-f .u025-in:-webkit-autofill ~ .u025-lab { top:6px; font-size:11px; line-height:14px; transform:none; color:var(--ux-ink-2); }
+@media(prefers-reduced-motion:reduce) { .outpick-auth .u025-f .u025-lab { transition:none; } }

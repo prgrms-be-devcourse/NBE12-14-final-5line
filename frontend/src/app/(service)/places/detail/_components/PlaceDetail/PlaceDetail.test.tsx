@@ -99,3 +99,13 @@ describe('DB 장소 상세 화면',()=>{
     expect(screen.queryByRole('heading', { name: '확인된 정상 이용요금' })).toBeNull();
   });
 });
+
+
+it('팀원 제보 폼과 상세 탭을 함께 렌더링해도 중복 React 키가 발생하지 않는다',async()=>{
+  const errors=vi.spyOn(console,'error').mockImplementation(()=>{});
+  try {
+    mount();
+    expect(await screen.findByRole('heading',{name:'DB 장소'})).toBeTruthy();
+    expect(errors.mock.calls.some(args=>args.some(value=>String(value).includes('same key')))).toBe(false);
+  } finally { errors.mockRestore(); }
+});

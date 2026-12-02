@@ -29,7 +29,7 @@ describe('공통 사이드바', () => {
     render(<QueryClientProvider client={client}><AccountSidebar member={member} /></QueryClientProvider>);
 
     const menu = within(screen.getByRole('navigation', { name: '공통 메뉴' }));
-    expect(menu.getAllByRole('link').map(link => link.textContent)).toEqual(['마이페이지', '내 제보 상태', '관심 장소', '알림함']);
+    expect(menu.getAllByRole('link').map(link => link.textContent)).toEqual(['마이페이지', '관심 종목', '내 제보 상태', '관심 장소', '알림함']);
     expect(menu.getByRole('link', { name: '관심 장소', current: 'page' })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: '관리자 메뉴' })).toBeNull();
   });

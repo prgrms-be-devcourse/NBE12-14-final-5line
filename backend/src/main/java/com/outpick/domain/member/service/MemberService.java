@@ -92,6 +92,7 @@ public class MemberService {
         passwordResetTokenRepository.deleteAllByMemberId(id);
         refreshTokenRepository.deleteAllByMemberId(id);
         favoriteRepository.deleteAllByMemberId(id);
+        memberRepository.anonymizePlaceReports(id);
         memberRepository.delete(member);
         events.publishEvent(new MemberAuthenticationRevoked(id, member.getAuthVersion()));
     }

@@ -51,6 +51,20 @@ public class AdminPlaceController {
     private final AdminPlaceService service;
     private final AdminEvidenceService evidence;
 
+    @PatchMapping("/places/{placeId}/prices/{priceId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updatePrice(@PathVariable @Positive long placeId,@PathVariable @Positive long priceId,
+            @Valid @RequestBody com.outpick.domain.place.dto.AdminPriceUpdateRequest request,Authentication authentication) {
+        evidence.updatePrice(memberId(authentication),placeId,priceId,request);
+    }
+
+    @PatchMapping("/places/{placeId}/facts/{factId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateFact(@PathVariable @Positive long placeId,@PathVariable @Positive long factId,
+            @Valid @RequestBody AdminFactDraftRequest request,Authentication authentication) {
+        evidence.updateFact(memberId(authentication),placeId,factId,request);
+    }
+
     @GetMapping("/dashboard")
     public Map<String, Long> dashboard(Authentication authentication) {
         return service.summary(memberId(authentication));

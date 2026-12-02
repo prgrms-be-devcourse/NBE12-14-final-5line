@@ -90,6 +90,13 @@ public class ReviewService {
                 .stream().map(ReviewReportResponse::from).toList();
     }
 
+    public List<ReviewReportResponse> reports(long adminId,String status) {
+        requireAdmin(adminId);
+        if(!java.util.Set.of("PENDING","APPROVED","REJECTED").contains(status))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST);
+        return reports.findByStatusOrderByCreatedAtAscIdAsc(status).stream().map(ReviewReportResponse::from).toList();
+    }
+
     @Transactional
     public void hide(long reviewId, long adminId) {
         var admin = requireAdmin(adminId);

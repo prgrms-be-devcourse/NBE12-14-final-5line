@@ -17,10 +17,10 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class PlaceFilterService {
     public static final java.util.Set<String> PUBLIC_CATEGORIES = java.util.Set.of(
-            "아이스스케이팅", "해수욕장", "스노클링", "워터파크",
+            "아이스스케이팅", "해수욕장", "워터파크",
             "루지·레일바이크·중력 레이싱", "스키", "눈썰매");
     public static final java.util.Set<String> PUBLIC_ACTIVITY_TYPES = java.util.Set.of(
-            "아이스스케이팅", "해수욕장", "스노클링", "워터파크",
+            "아이스스케이팅", "해수욕장", "워터파크",
             "루지", "레일바이크", "중력 레이싱", "스키", "눈썰매");
     private final EntityManager em;
 
@@ -55,7 +55,7 @@ public class PlaceFilterService {
                 JOIN activity_type t ON t.activity_category_id=c.activity_category_id
                 JOIN place_activity pa ON pa.activity_type_id=t.activity_type_id
                 JOIN place p ON p.place_id=pa.place_id
-                WHERE p.publish_status=1 AND t.name IN ('아이스스케이팅','해수욕장','스노클링','워터파크','루지','레일바이크','중력 레이싱','스키','눈썰매')
+                WHERE p.publish_status=1 AND t.name IN ('아이스스케이팅','해수욕장','워터파크','루지','레일바이크','중력 레이싱','스키','눈썰매')
                 GROUP BY c.activity_category_id
                 """).getResultList();
         for (Object[] row : countRows) counts.put(((Number)row[0]).longValue(), ((Number)row[1]).longValue());

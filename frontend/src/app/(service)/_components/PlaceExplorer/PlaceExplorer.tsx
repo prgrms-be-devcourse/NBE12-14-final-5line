@@ -1,16 +1,16 @@
 'use client';
+import KakaoDirectionsButton from './KakaoDirectionsButton';
 
 import Link from 'next/link';
 import FavoritePlaceButton from '../../places/detail/_components/FavoritePlaceButton';
-import { Home, Bookmark, Map as MapIcon, List, Compass, Footprints, Umbrella, Fish, Waves, Flag, Mountain, Snowflake } from 'lucide-react';
+import { Home, Bookmark, Map as MapIcon, List, Compass, Footprints, Umbrella, Waves, Flag, Mountain, Snowflake } from 'lucide-react';
 import PlaceCardSkeleton from './PlaceCardSkeleton';
 import MobilePlaceFilters from './MobilePlaceFilters';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { changePlaceSearchFilters, defaultFilters, placeSearchFormId, readPlaceSearchParams, seasons } from './placeSearchParams';
-import PlacePhoto from '@/domains/place/components/PlacePhoto/PlacePhoto';
-import { compactPlaceAddress, visibleCardPrice } from '@/domains/place/lib/placeCardDisplay';
+import PlaceCardBody from '@/domains/place/components/PlaceCardBody';
 import CopyPlaceLinkButton from '@/domains/place/components/CopyPlaceLinkButton/CopyPlaceLinkButton';
 import KakaoPlaceMap, { mapMessageClassName, mapRetryButtonClassName } from '@/domains/place/components/KakaoPlaceMap/KakaoPlaceMap';
 import type { PlaceMapBounds, PlaceMapSelection, PlaceMapView } from '@/domains/place/types/kakaoMap.type';
@@ -23,7 +23,7 @@ type MapSearch = { from: string; to: string };
 type ListWindow = { key: string; count: number; restore?: NonNullable<ReturnType<typeof takePlaceListPosition>> };
 const cardBatchSize = 10;
 function CategoryIcon({ name }: { name: string }) {
-  const Icon = name.includes('아이스') ? Footprints : name.includes('해수욕') ? Umbrella : name.includes('스노클') ? Fish : name.includes('워터') ? Waves : /루지|레일|레이싱/.test(name) ? Flag : name.includes('스키') ? Mountain : name.includes('썰매') ? Snowflake : Compass;
+  const Icon = name.includes('아이스') ? Footprints : name.includes('해수욕') ? Umbrella : name.includes('워터') ? Waves : /루지|레일|레이싱/.test(name) ? Flag : name.includes('스키') ? Mountain : name.includes('썰매') ? Snowflake : Compass;
   return <Icon size={23} strokeWidth={1.6} aria-hidden="true" />;
 }
 const filterLabelClassName = 'min-w-0 flex-1 md:flex-none';
@@ -64,7 +64,7 @@ export default function PlaceExplorer() {
   const areaKey = mapSearchKey(searchParams);
   const activeMapSearch = mapSearch?.to === areaKey;
   const filters = { query: search, category, region, season, environment };
-  const { catalog, places: placeQuery } = usePlaces(filters, category === '스노클링' ? null : mapBounds, activeMapSearch);
+  const { catalog, places: placeQuery } = usePlaces(filters, mapBounds, activeMapSearch);
   const searchingArea = activeMapSearch && placeQuery.fetchStatus !== 'idle';
   const listIsPrevious = placeQuery.isPlaceholderData;
   const loading = catalog.isPending || placeQuery.isPending;
@@ -263,15 +263,9 @@ export default function PlaceExplorer() {
               {places.slice(0, visibleCount).map(place => (
                 <li key={place.id} className="min-w-0">
                   <article data-place-id={place.id} onMouseEnter={() => setHoveredId(place.id)} onMouseLeave={() => setHoveredId(null)} onFocus={() => setHoveredId(place.id)} onBlur={() => setHoveredId(null)} className={`outpick-placeCard group relative h-full ${selectedPlace?.id === place.id ? 'outpick-placeCardSelected' : ''}`}>
-                    <div className="absolute top-3 right-3 z-10"><FavoritePlaceButton placeId={place.id} placeName={place.name} iconOnly /></div>
+                    <div className="absolute top-3 right-3 z-10 flex items-center gap-2"><KakaoDirectionsButton place={place}/><FavoritePlaceButton placeId={place.id} placeName={place.name} iconOnly /></div>
                     <Link className="block h-full text-inherit no-underline" aria-label={`${place.name} 상세 보기`} href={getPlaceDetailUrl(place.id, listUrl)} onClick={event => openPlaceDetail(event, place.id)}>
-                      <div className="outpick-cardPhoto aspect-[4/3] overflow-hidden rounded-[14px] bg-[#F5F6F8] [&>div]:h-full [&>div]:aspect-auto"><PlacePhoto place={place} category={category} /></div>
-                      <div className="pt-3">
-                        <p className="truncate text-[13px] text-[#717586]">{compactPlaceAddress(place.address)}</p>
-                        <h2 className="mt-1 line-clamp-2 break-words text-[17px]/6 font-semibold tracking-[-.4px] text-[#17172B]">{place.name}</h2>
-                        {category !== '전체' && <p className="mt-1 text-xs text-[#717586]">{category}</p>}
-                        {visibleCardPrice(place.pricePreview, category) && <p className="mt-2 text-[13px] font-medium text-[#17172B]">{visibleCardPrice(place.pricePreview, category)}</p>}
-                      </div>
+                      <PlaceCardBody place={place} category={category}/>
                     </Link>
                   </article>
                 </li>

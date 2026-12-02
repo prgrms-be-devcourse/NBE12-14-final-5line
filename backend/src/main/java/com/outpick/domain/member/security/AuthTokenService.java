@@ -97,6 +97,9 @@ public class AuthTokenService {
         if (!previous.usableAt(now)) {
             if (previous.getRevokedAt() != null && now.isBefore(previous.getExpiresAt())) {
                 refreshTokens.revokeFamily(previous.getFamilyId(), now);
+                if (previous.getAuthVersion() == previous.getMember().getAuthVersion()) {
+                    previous.getMember().revokeLogins();
+                }
             }
             return false;
         }

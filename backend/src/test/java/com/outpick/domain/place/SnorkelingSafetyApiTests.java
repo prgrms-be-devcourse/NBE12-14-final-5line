@@ -33,7 +33,7 @@ class SnorkelingSafetyApiTests {
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
 
-    @Test @DisplayName("입수 미확인·허용·금지 상태에 따라 공개 검색과 안전정보를 구분한다")
+    @Test @DisplayName("제외된 스노클링은 검색과 추천에서 숨기고 기존 해변 안전정보는 보존한다")
     void preventsUnverifiedAndProhibitedSnorkelingRecommendations() throws Exception {
         Region region=Region.builder().name("해안 지역").build();em.persist(region);
         Place place=Place.builder().region(region).name("검수 해변")
@@ -52,9 +52,9 @@ class SnorkelingSafetyApiTests {
                 .andExpect(jsonPath("$.recommendable").value(false))
                 .andExpect(jsonPath("$.verifiedSafetyDetails").doesNotExist());
         mvc.perform(get("/api/v1/places").param("activityTypeIds",snorkelType.getId().toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
         mvc.perform(get("/api/v1/places/{id}",place.getId()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.activities",hasSize(2)));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.activities",hasSize(1)));
 
         LocalDate today=LocalDate.now();LocalDateTime now=LocalDateTime.now();
         jdbc.update("""
@@ -69,11 +69,11 @@ class SnorkelingSafetyApiTests {
               'OFFICIAL_WEBSITE',?, ?,?,'VERIFIED',?,?)
             """,place.getId(),"https://example.com/entry",now,now,today.minusDays(1),today.plusDays(1));
         mvc.perform(get("/api/v1/places").param("activityTypeIds",snorkelType.getId().toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
         mvc.perform(get("/api/v1/places/{id}/snorkeling-safety",place.getId()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.siteType").value("BREAKWATER"))
                 .andExpect(jsonPath("$.entryStatus").value("ALLOWED"))
-                .andExpect(jsonPath("$.recommendable").value(true))
+                .andExpect(jsonPath("$.recommendable").value(false))
                 .andExpect(jsonPath("$.verifiedSafetyDetails.lifeguardStatus").value("UNKNOWN"))
                 .andExpect(jsonPath("$.commonPrecautions",hasSize(10)));
         jdbc.update("""
@@ -83,7 +83,7 @@ class SnorkelingSafetyApiTests {
               'OFFICIAL_PUBLIC_DATA',?, ?,?,'VERIFIED')
             """,place.getId(),"https://example.com/prohibition",now,now);
         mvc.perform(get("/api/v1/places").param("activityTypeIds",snorkelType.getId().toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
         mvc.perform(get("/api/v1/places/{id}/snorkeling-safety",place.getId()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.entryStatus").value("PROHIBITED"))
                 .andExpect(jsonPath("$.recommendable").value(false));

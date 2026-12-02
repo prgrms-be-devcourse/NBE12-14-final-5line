@@ -70,7 +70,8 @@ public class SnorkelingSafetyService {
                 JOIN activity_category ac ON ac.activity_category_id=at.activity_category_id
                 WHERE pa.place_id=? AND ac.name='스노클링'
                 """,Long.class,id);
-        boolean recommendable=eligible!=null&&eligible>0&&snorkelingActivity!=null&&snorkelingActivity>0;
+        boolean recommendable=PlaceFilterService.PUBLIC_ACTIVITY_TYPES.contains("스노클링")
+                &&eligible!=null&&eligible>0&&snorkelingActivity!=null&&snorkelingActivity>0;
         return new SnorkelingSafetyResponse(id,siteType,entryStatus,recommendable,
                 selected==null?null:selected.value(),common,confirmed,selected==null?null:selected.source(),
                 selected==null?null:selected.checked(),selected==null?null:selected.verified());

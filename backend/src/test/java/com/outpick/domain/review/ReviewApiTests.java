@@ -114,6 +114,10 @@ class ReviewApiTests {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"장소와 무관한 내용\"}")))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING")).andReturn();
         int reportId = JsonPath.read(report.getResponse().getContentAsString(), "$.id");
+        mvc.perform(get("/api/v1/admin/review-reports").param("status","INVALID").cookie(admin.cookies()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/admin/review-reports").param("status","REJECTED").cookie(reporter.cookies()))
+                .andExpect(status().isForbidden());
         mvc.perform(reporter.withCsrf(post("/api/v1/reviews/{id}/reports", reviewId)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"중복 신고\"}")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REPORT_ALREADY_EXISTS"));
@@ -128,6 +132,8 @@ class ReviewApiTests {
         mvc.perform(get("/api/v1/places/{placeId}/reviews", placeId))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
 
+        mvc.perform(get("/api/v1/admin/review-reports").param("status","REJECTED").cookie(admin.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(reportId));
         var second = login("second-reporter@example.com");
         mvc.perform(second.withCsrf(post("/api/v1/reviews/{id}/reports", reviewId)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"다시 검토 요청\"}")))

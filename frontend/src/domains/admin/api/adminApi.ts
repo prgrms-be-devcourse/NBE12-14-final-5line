@@ -88,3 +88,10 @@ export async function deletePlaceVerificationSource(placeId: number, sourceId: n
   return (await apiClient.delete<AdminPlaceDetail>(`/api/v1/admin/places/${placeId}/sources/${sourceId}`,
     { headers: await csrfHeader() })).data;
 }
+
+export async function updateAdminFact(placeId:number,factId:number,input:Record<string,unknown>):Promise<void> {
+  await apiClient.patch(`/api/v1/admin/places/${placeId}/facts/${factId}`,input,{headers:await csrfHeader()});
+}
+export async function updateAdminPrice(placeId:number,priceId:number,input:Record<string,unknown>):Promise<void> {
+  await apiClient.patch(`/api/v1/admin/places/${placeId}/prices/${priceId}`,input,{headers:await csrfHeader()});
+}
