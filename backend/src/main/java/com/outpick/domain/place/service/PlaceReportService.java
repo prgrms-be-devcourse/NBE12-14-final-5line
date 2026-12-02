@@ -3,6 +3,7 @@ package com.outpick.domain.place.service;
 import com.outpick.domain.member.entity.MemberRole;
 import com.outpick.domain.member.service.MemberService;
 import com.outpick.domain.notification.repository.AdminNotificationStore;
+import com.outpick.domain.notification.service.AdminWorkChanged;
 import com.outpick.domain.place.dto.PlaceReportResolutionRequest;
 import com.outpick.domain.place.dto.PlaceReportResponse;
 import com.outpick.domain.place.entity.PlacePublishStatus;
@@ -13,6 +14,7 @@ import com.outpick.domain.place.repository.PlaceRepository;
 import com.outpick.global.error.BusinessException;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,7 @@ public class PlaceReportService {
     private final PlaceRepository places;
     private final PlaceReportRepository reports;
     private final AdminNotificationStore notifications;
+    private final ApplicationEventPublisher events;
 
     /** 장소 공개 상태를 확인하고 제보와 관리자 알림 이벤트를 함께 저장합니다. */
     @Transactional
@@ -80,6 +83,7 @@ public class PlaceReportService {
                     description == null ? place.getIntroduce() : description.isEmpty() ? null : description,
                     changes.address() == null ? place.getAddress() : changes.address());
         }
+        events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.PLACE_REPORT));
         return PlaceReportResponse.from(report);
     }
 

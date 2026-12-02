@@ -10,11 +10,17 @@ import com.outpick.domain.member.security.AuthTokenService;
 import com.outpick.domain.member.security.MemberAuthenticationRevoked;
 import com.outpick.domain.member.service.LoginAttemptLimiter;
 import com.outpick.domain.member.service.MemberService;
+import com.outpick.domain.notification.controller.AdminNotificationController;
 import com.outpick.domain.notification.controller.NotificationController;
+import com.outpick.domain.notification.repository.AdminNotificationStore;
+import com.outpick.domain.notification.repository.AdminNotificationStore.Recipient;
 import com.outpick.domain.notification.repository.NotificationStore;
 import com.outpick.domain.notification.repository.NotificationStore.NotificationRecipient;
+import com.outpick.domain.notification.service.AdminNotificationInboxService;
+import com.outpick.domain.notification.service.AdminWorkChanged;
 import com.outpick.domain.notification.service.NotificationInboxService;
 import com.outpick.domain.notification.service.NotificationStreamDispatch;
+import com.outpick.domain.notification.service.NotificationStreamDispatch.AdminNotificationsSaved;
 import com.outpick.domain.notification.service.NotificationStreamDispatch.NotificationsSaved;
 import com.outpick.domain.notification.service.NotificationStreamService;
 import com.outpick.global.config.SecurityConfig;
@@ -75,12 +81,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = {NotificationController.class, AuthController.class},
+@WebMvcTest(controllers = {NotificationController.class, AdminNotificationController.class, AuthController.class},
         properties = "app.auth.jwt-secret=" + NotificationStreamApiTests.TEST_JWT_SECRET)
 @Import({WebConfig.class, SecurityConfig.class, NotificationStreamService.class, NotificationStreamDispatch.class,
         AuthTokenService.class, NotificationStreamApiTests.MvcSecurity.class})
 class NotificationStreamApiTests {
     private static final String STREAM = "/api/v1/members/me/notifications/stream";
+
+    private static final String ADMIN_STREAM = "/api/v1/admin/notifications/stream";
 
     static final String TEST_JWT_SECRET = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
     private static final NimbusJwtEncoder JWT_ENCODER =
@@ -96,6 +104,8 @@ class NotificationStreamApiTests {
     @MockitoBean LoginAttemptLimiter loginAttemptLimiter;
     @MockitoBean NotificationInboxService inbox;
     @MockitoBean NotificationStore store;
+    @MockitoBean AdminNotificationInboxService adminInbox;
+    @MockitoBean AdminNotificationStore adminStore;
 
     @TestConfiguration(proxyBeanMethods = false)
     @EnableWebSecurity
@@ -376,6 +386,71 @@ class NotificationStreamApiTests {
         }
     }
 
+    @Test
+    @DisplayName("관리자 스트림은 관리자로 제한하고 관리자 알림 ID만 복구한다")
+    void opensAndReplaysOnlyForAdmins() throws Exception {
+        mvc.perform(get(ADMIN_STREAM)).andExpect(status().isUnauthorized());
+        mvc.perform(get(ADMIN_STREAM).cookie(accessCookie(member(42), Instant.now().plusSeconds(60))))
+                .andExpect(status().isForbidden());
+
+        var access = accessCookie(admin(43), Instant.now().plusSeconds(60));
+        when(adminStore.findLatestNotificationId(43)).thenReturn(72L);
+        when(adminStore.findNotificationIdsAfter(eq(43L), eq(70L), anyInt())).thenReturn(List.of(72L));
+
+        var initial = open(ADMIN_STREAM, access, null, null);
+        assertThat(initial.getResponse().getContentAsString()).contains("event:ready\nid:72\n");
+        assertThat(streams.hasAdminConnection(43)).isTrue();
+        assertThat(streams.hasAdminConnection(42)).isFalse();
+
+        var resumed = open(ADMIN_STREAM, access, "70", null);
+        await().atMost(Duration.ofSeconds(2)).untilAsserted(() ->
+                assertThat(resumed.getResponse().getContentAsString()).containsSubsequence(
+                        "event:notification-replay\nid:72\ndata:{\"notificationIds\":[\"72\"]}\n", "event:ready\nid:72\n"));
+        verify(store, never()).findLatestNotificationId(43);
+
+        new TransactionTemplate(new TestTransactionManager()).executeWithoutResult(status ->
+                events.publishEvent(new MemberAuthenticationRevoked(43, 0)));
+        assertThat(initial.getAsyncResult(2000)).isNull();
+        assertThat(resumed.getAsyncResult(2000)).isNull();
+        assertThat(streams.hasAdminConnection(43)).isFalse();
+    }
+
+    @Test
+    @DisplayName("커밋된 알림은 수신 관리자에게, 업무 변경은 접속 관리자 모두에게 ID 없이 보낸다")
+    void sendsCommittedAdminEventsToTheRightStreams() throws Exception {
+        var first = open(ADMIN_STREAM, accessCookie(admin(42), Instant.now().plusSeconds(60)), null, null);
+        var second = open(ADMIN_STREAM, accessCookie(admin(43), Instant.now().plusSeconds(60)), null, null);
+        var memberStream = open(accessCookie(member(44), Instant.now().plusSeconds(60)));
+        when(adminStore.findRecipientsForEvent(101)).thenReturn(List.of(new Recipient(42, 15)));
+        var transactions = new TransactionTemplate(new TestTransactionManager());
+        transactions.executeWithoutResult(status -> {
+            events.publishEvent(new AdminNotificationsSaved(100));
+            events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.PLACE_REPORT));
+            status.setRollbackOnly();
+        });
+        transactions.executeWithoutResult(status -> {
+            events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.OPERATING_REVIEW));
+            events.publishEvent(new AdminNotificationsSaved(101));
+            events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.PLACE_REPORT));
+            verify(adminStore, never()).findRecipientsForEvent(101);
+        });
+
+        var review = "event:work-changed\ndata:{\"type\":\"OPERATING_REVIEW\"}\n";
+        var report = "event:work-changed\ndata:{\"type\":\"PLACE_REPORT\"}\n";
+        await().atMost(Duration.ofSeconds(2)).untilAsserted(() -> {
+            assertThat(first.getResponse().getContentAsString()).containsSubsequence(
+                    review, "event:notification\nid:15\n", report);
+            assertThat(second.getResponse().getContentAsString()).containsSubsequence(review, report)
+                    .doesNotContain("event:notification\n");
+        });
+        for (var tab : List.of(first, second)) {
+            assertThat(tab.getResponse().getContentAsString()).containsOnlyOnce(report);
+        }
+        assertThat(memberStream.getResponse().getContentAsString())
+                .doesNotContain("event:work-changed", "event:notification\n");
+        verify(adminStore, never()).findRecipientsForEvent(100);
+    }
+
     private void commitNotifications(long eventId) {
         new TransactionTemplate(new TestTransactionManager())
                 .executeWithoutResult(status -> events.publishEvent(new NotificationsSaved(eventId)));
@@ -397,7 +472,11 @@ class NotificationStreamApiTests {
     }
 
     private MvcResult open(Cookie access, String cursor, String afterId) throws Exception {
-        var requestBuilder = get(STREAM).cookie(access).accept(MediaType.TEXT_EVENT_STREAM);
+        return open(STREAM, access, cursor, afterId);
+    }
+
+    private MvcResult open(String path, Cookie access, String cursor, String afterId) throws Exception {
+        var requestBuilder = get(path).cookie(access).accept(MediaType.TEXT_EVENT_STREAM);
         if (cursor != null) {
             requestBuilder.header("Last-Event-ID", cursor);
         }
@@ -416,6 +495,14 @@ class NotificationStreamApiTests {
 
     private Member member(long memberId) {
         var member = new Member("member" + memberId + "@example.com", "회원", "password-hash");
+        return registerMember(memberId, member);
+    }
+
+    private Member admin(long memberId) {
+        return registerMember(memberId, Member.createAdmin("admin" + memberId + "@example.com", "관리자", "password-hash"));
+    }
+
+    private Member registerMember(long memberId, Member member) {
         ReflectionTestUtils.setField(member, "id", memberId);
         when(members.findById(memberId)).thenReturn(Optional.of(member));
         when(members.existsByIdAndAuthVersionAndStatus(eq(memberId), anyLong(), eq("ACTIVE")))

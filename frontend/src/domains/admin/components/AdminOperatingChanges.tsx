@@ -8,8 +8,8 @@ import type { OperatingChange, OperatingChangeResolution } from '../api/adminOpe
 import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
 import { placeQueryKeys } from '@/domains/place/queries/placeQueryKeys';
 import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
+import { adminOperatingChangesKey } from '../queries/adminOperatingChangeQueries';
 
-const listKey = ['admin', 'operating-changes'] as const;
 const fieldLabels: Record<string, string> = {
   operatingHours: '이용시간',
   restDays: '휴무일',
@@ -24,7 +24,7 @@ export default function AdminOperatingChanges({ placeId }: { placeId?: number })
   const [message, setMessage] = useState('');
   const queryClient = useQueryClient();
   const target = useQuery({
-    queryKey: [...listKey, 'place', placeId],
+    queryKey: [...adminOperatingChangesKey, 'place', placeId],
     queryFn: ({ signal }) => getOperatingChanges(0, signal, placeId),
     enabled: placeId !== undefined,
     refetchOnMount: 'always',
@@ -32,7 +32,7 @@ export default function AdminOperatingChanges({ placeId }: { placeId?: number })
   const targetUnavailable = placeId !== undefined && target.data?.totalElements === 0;
   const showTarget = placeId !== undefined && !targetUnavailable;
   const list = useQuery({
-    queryKey: [...listKey, page], queryFn: ({ signal }) => getOperatingChanges(page, signal), enabled: !showTarget,
+    queryKey: [...adminOperatingChangesKey, page], queryFn: ({ signal }) => getOperatingChanges(page, signal), enabled: !showTarget,
   });
   const query = showTarget ? target : list;
   const mutation = useMutation({
@@ -47,7 +47,7 @@ export default function AdminOperatingChanges({ placeId }: { placeId?: number })
         setPage(page - 1);
       }
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: listKey }),
+        queryClient.invalidateQueries({ queryKey: adminOperatingChangesKey }),
         queryClient.invalidateQueries({ queryKey: adminWorkCountsKey }),
         decision === 'APPROVED'
           ? queryClient.invalidateQueries({ queryKey: placeQueryKeys.detail(placeId), exact: true })

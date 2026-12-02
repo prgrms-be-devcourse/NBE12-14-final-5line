@@ -5,9 +5,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { adminOperatingChangesKey } from '@/domains/admin/queries/adminOperatingChangeQueries';
+import { adminPlaceReportDetailQuery, adminPlaceReportListKey } from '@/domains/admin/queries/adminPlaceReportQueries';
 import { currentMemberQuery, setCurrentMember } from '@/domains/member/queries/currentMemberQuery';
 import { createQueryClient } from '@/shared/lib/query/queryClient';
 import { server } from '../../../../../tests/mocks/server';
+import { adminNotificationKey, adminWorkCountsKey } from '../../queries/adminNotificationQueries';
 import { notificationUnreadStatusQuery } from '../../queries/notificationQueries';
 import NotificationStream from './NotificationStream';
 
@@ -54,9 +57,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mountStream() {
+function mountStream(account = member) {
   const client = createQueryClient();
-  client.setQueryData(currentMemberQuery.queryKey, member);
+  client.setQueryData(currentMemberQuery.queryKey, account);
   render(<QueryClientProvider client={client}><NotificationStream /></QueryClientProvider>);
   return client;
 }
@@ -177,4 +180,37 @@ it('회원이 바뀌면 이전 연결을 닫고 다른 회원의 커서와 숨�
   act(() => newStream.emit('ready', '20'));
   changeVisibility('visible');
   expect(screen.queryByRole('status')).toBeNull();
+});
+
+it('관리자 연결 하나에서 알림과 업무 갱신을 받고 재연결 시 모두 다시 조회한다', async () => {
+  const admin = { ...member, role: 'ADMIN' };
+  server.use(http.get(`${api}/members/me`, () => HttpResponse.json(admin)));
+  const client = mountStream(admin);
+  const inbox = [...adminNotificationKey(admin.id), 'unread-status'];
+  const reportDetail = adminPlaceReportDetailQuery(7).queryKey;
+  const workKeys = [adminWorkCountsKey, adminOperatingChangesKey, adminPlaceReportListKey, reportDetail];
+  const [stream] = TestEventSource.instances;
+  expect(TestEventSource.instances).toHaveLength(1);
+  expect(stream.url).toBe(`${api}/admin/notifications/stream`);
+
+  const invalidateState = (key: readonly unknown[]) => client.getQueryState(key)?.isInvalidated;
+  for (const key of [inbox, ...workKeys]) client.setQueryData(key, false);
+  act(() => stream.emit('ready', '10'));
+  expect([inbox, ...workKeys].every(invalidateState)).toBe(true);
+  expect(screen.queryByRole('status')).toBeNull();
+
+  for (const key of [inbox, ...workKeys]) client.setQueryData(key, false);
+  act(() => stream.emit('work-changed', '99', { type: 'PLACE_REPORT' }));
+  expect([adminWorkCountsKey, adminPlaceReportListKey, reportDetail].every(invalidateState)).toBe(true);
+  expect(invalidateState(adminOperatingChangesKey)).toBe(false);
+  expect(invalidateState(inbox)).toBe(false);
+  expect(screen.queryByRole('status')).toBeNull();
+
+  act(() => stream.emit('notification', '11'));
+  expect(invalidateState(inbox)).toBe(true);
+  expect(screen.getByRole('status').textContent).toBe('새 알림 1개가 있어요');
+  act(() => stream.fail(TestEventSource.CLOSED));
+  await waitFor(() => expect(TestEventSource.instances).toHaveLength(2));
+  const [, resumed] = TestEventSource.instances;
+  expect(new URL(resumed.url).searchParams.get('afterId')).toBe('11');
 });

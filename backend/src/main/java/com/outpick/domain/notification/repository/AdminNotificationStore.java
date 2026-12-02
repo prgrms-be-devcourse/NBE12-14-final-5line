@@ -61,6 +61,29 @@ public class AdminNotificationStore {
                 """, eventId);
     }
 
+    public long findLatestNotificationId(long adminId) {
+        return jdbc.queryForObject("""
+                SELECT COALESCE(MAX(notification_id), 0) FROM admin_notification WHERE recipient_user_id = ?
+                """, Long.class, adminId);
+    }
+
+    public List<Long> findNotificationIdsAfter(long adminId, long afterId, int limit) {
+        return jdbc.queryForList("""
+                SELECT notification_id FROM admin_notification
+                WHERE recipient_user_id = ? AND notification_id > ?
+                ORDER BY notification_id LIMIT ?
+                """, Long.class, adminId, afterId, limit);
+    }
+
+    public List<Recipient> findRecipientsForEvent(long eventId) {
+        return jdbc.query("""
+                SELECT recipient_user_id, notification_id FROM admin_notification WHERE event_id = ?
+                """, (row, index) -> new Recipient(row.getLong("recipient_user_id"), row.getLong("notification_id")), eventId);
+    }
+
+    public record Recipient(long adminId, long notificationId) {
+    }
+
     public List<Item> findInbox(long adminId, boolean unreadOnly, Long beforeId, int limit) {
         return jdbc.query("""
                 SELECT n.notification_id, e.event_type, e.target_id, p.name, n.created_at, n.read_at

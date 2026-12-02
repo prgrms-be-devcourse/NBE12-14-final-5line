@@ -2,6 +2,7 @@ package com.outpick.domain.place.service;
 
 import com.outpick.domain.member.entity.MemberRole;
 import com.outpick.domain.member.service.MemberService;
+import com.outpick.domain.notification.service.AdminWorkChanged;
 import com.outpick.domain.place.dto.AdminOperatingChangePageResponse;
 import com.outpick.domain.place.dto.AdminOperatingChangeResolutionRequest;
 import com.outpick.domain.place.dto.AdminOperatingChangeResolutionRequest.Decision;
@@ -9,6 +10,7 @@ import com.outpick.domain.place.entity.PlacePublishStatus;
 import com.outpick.domain.place.repository.PlaceDetailRepository;
 import com.outpick.global.error.BusinessException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,7 @@ public class AdminOperatingChangeService {
     private final Clock placeClock;
     private final PlaceDetailRepository placeDetails;
     private final PlaceCanonicalResolver canonicalResolver;
+    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public AdminOperatingChangePageResponse pending(long memberId, int page, int size, Long placeId) {
@@ -122,6 +125,7 @@ public class AdminOperatingChangeService {
                 SET decision = ?, resolved_at = ?, resolved_by = ?, resolution_reason = ?
                 WHERE candidate_id = ?
                 """, request.decision().name(), LocalDateTime.now(placeClock), memberId, reason, candidateId);
+        events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.OPERATING_REVIEW));
     }
 
     private void applyChange(Target target, Candidate candidate) {
