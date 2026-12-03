@@ -157,9 +157,11 @@ class ReviewApiTests {
                 .andExpect(status().isCreated()).andReturn();
         int reviewId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
         byte[] png = pngBytes();
+        byte[] tagged = java.util.Arrays.copyOf(png, png.length + 12);
+        System.arraycopy("private-note".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, tagged, png.length, 12);
 
         mvc.perform(other.withCsrf(multipart("/api/v1/reviews/{id}/photos", reviewId)
-                .file(new MockMultipartFile("file", "visit.png", "image/png", png))))
+                .file(new MockMultipartFile("file", "visit.png", "image/png", tagged))))
                 .andExpect(status().isForbidden());
         mvc.perform(author.withCsrf(multipart("/api/v1/reviews/{id}/photos", reviewId)
                 .file(new MockMultipartFile("file", "fake.png", "image/png", "not an image".getBytes()))))
@@ -168,12 +170,12 @@ class ReviewApiTests {
         long firstAsset = -1;
         for (int index = 0; index < 3; index++) {
             var response = mvc.perform(author.withCsrf(multipart("/api/v1/reviews/{id}/photos", reviewId)
-                    .file(new MockMultipartFile("file", "visit.png", "image/png", png))))
+                    .file(new MockMultipartFile("file", "visit.png", "image/png", tagged))))
                     .andExpect(status().isCreated()).andExpect(jsonPath("$.width").value(2)).andReturn();
             if (index == 0) firstAsset = ((Number) JsonPath.read(response.getResponse().getContentAsString(), "$.id")).longValue();
         }
         mvc.perform(author.withCsrf(multipart("/api/v1/reviews/{id}/photos", reviewId)
-                .file(new MockMultipartFile("file", "visit.png", "image/png", png))))
+                .file(new MockMultipartFile("file", "visit.png", "image/png", tagged))))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PHOTO_LIMIT"));
         mvc.perform(get("/api/v1/places/{placeId}/reviews", placeId))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].photos.length()").value(3));

@@ -51,7 +51,7 @@ describe('관심 장소 관리', () => {
     renderFavorites();
 
     const login = await screen.findByRole('link', { name: '로그인하고 관심 장소 저장' });
-    expect(login.getAttribute('href')).toMatch(/^\/login\/?$/);
+    expect(login.getAttribute('href')).toMatch(/^\/login\/?\?next=%2F/);
     expect(list).not.toHaveBeenCalled();
   });
 
@@ -107,6 +107,7 @@ describe('관심 장소 관리', () => {
     expect(settings).toEqual([true, false]);
 
     await user.click(screen.getByRole('button', { name: '등산 공원 관심 해제' }));
+    await user.click(screen.getByRole('button', { name: '등산 공원 해제 확인' }));
     expect(await screen.findByRole('button', { name: '관심 장소 저장' })).toBeTruthy();
     expect(screen.getByText(/저장한 관심 장소가 없어요/)).toBeTruthy();
   });

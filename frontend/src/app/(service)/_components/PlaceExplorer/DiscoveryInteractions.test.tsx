@@ -31,8 +31,8 @@ describe('탐색 편의 기능',()=>{
     const user=userEvent.setup();const apply=mountFilters();await user.click(screen.getByRole('button',{name:'필터'}));
     const panel=within(screen.getByRole('dialog'));
     await user.selectOptions(panel.getByRole('combobox',{name:'지역'}),'강원');
-    await user.selectOptions(panel.getByRole('combobox',{name:'시즌'}),'겨울');
-    await user.selectOptions(panel.getByRole('combobox',{name:'실내외'}),'실외');
+    await user.selectOptions(panel.getByRole('combobox',{name:'계절'}),'겨울');
+    await user.selectOptions(panel.getByRole('combobox',{name:'장소 유형'}),'실외');
     await user.click(panel.getByRole('button',{name:'필터 적용'}));
     expect(apply).toHaveBeenCalledExactlyOnceWith({region:'강원',season:'겨울',environment:'실외'});
     expect(screen.queryByRole('dialog')).toBeNull();

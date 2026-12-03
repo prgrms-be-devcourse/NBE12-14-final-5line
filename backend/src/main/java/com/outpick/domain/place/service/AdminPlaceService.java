@@ -14,7 +14,7 @@ import com.outpick.domain.place.dto.AdminPlaceNoticeResponse;
 import com.outpick.domain.place.dto.AdminPlacePageResponse;
 import com.outpick.domain.place.dto.AdminPlaceRequest;
 import com.outpick.domain.place.dto.AdminPlaceResponse;
-import com.outpick.domain.place.dto.AdminPlaceUpdateRequest;
+import com.outpick.domain.place.dto.PlaceSourceResponse;
 import com.outpick.domain.place.entity.Place;
 import com.outpick.domain.place.entity.PlaceChangeEvent;
 import com.outpick.domain.place.entity.PlaceNotice;
@@ -64,7 +64,8 @@ public class AdminPlaceService {
 
     public Map<String, Long> summary(long memberId) {
         requireAdmin(memberId);
-        return Map.of("pendingReports", reports.countByStatus("PENDING"),
+        return Map.of("failedSocialUnlinks", jdbc.queryForObject("SELECT COUNT(*) FROM social_unlink_job WHERE status='FAILED'", Long.class),
+                "pendingReports", reports.countByStatus("PENDING"),
                 "draftPlaces", places.countByPublishStatus(PlacePublishStatus.DRAFT),
                 "publishedPlaces", places.countByPublishStatus(PlacePublishStatus.PUBLISHED));
     }
@@ -140,13 +141,27 @@ public class AdminPlaceService {
         var place = lockPlace(placeId);
         if (status == PlacePublishStatus.PUBLISHED) {
             boolean hasVerifiedSource = details.findSources(placeId).stream()
-                    .anyMatch(source -> source.verifiedAt() != null);
+                    .anyMatch(this::confirmsBasicPlaceInformation);
             boolean hasPublicActivity = !details.findActivityResponses(placeId).isEmpty();
             if (!hasVerifiedSource || !hasPublicActivity) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "검증된 출처와 공개 종목이 있어야 장소를 공개할 수 있습니다.");
         }
         place.changePublishStatus(status);
         return AdminPlaceResponse.from(place);
+    }
+
+    private boolean confirmsBasicPlaceInformation(PlaceSourceResponse source) {
+        if (!"OFFICIAL".equals(source.type()) || source.verifiedAt() == null
+                || source.verifiedAt().isAfter(LocalDateTime.now(placeClock))
+                || source.verifiedFields() == null || source.url() == null) return false;
+        try {
+            var uri = java.net.URI.create(source.url());
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null
+                    && java.util.Arrays.stream(source.verifiedFields().split(","))
+                    .anyMatch(java.util.Set.of("name", "address", "coordinates")::contains);
+        } catch (IllegalArgumentException invalidUrl) {
+            return false;
+        }
     }
 
     /**

@@ -26,19 +26,51 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional(readOnly = true)
 public class PlaceReportService {
     private final MemberService members;
+    private final com.outpick.domain.member.repository.MemberRepository memberRows;
     private final PlaceRepository places;
     private final PlaceReportRepository reports;
     private final AdminNotificationStore notifications;
     private final ApplicationEventPublisher events;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** 장소 공개 상태를 확인하고 제보와 관리자 알림 이벤트를 함께 저장합니다. */
     @Transactional
-    public PlaceReportResponse create(long memberId, long placeId, String reason) {
+    public PlaceReportResponse create(long memberId, long placeId, String reason, java.util.UUID requestId) {
+        memberRows.lockById(memberId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        String normalized = reason.strip();
+        String key = requestId == null ? null : requestId.toString();
+        if (key != null) {
+            var previous = reports.findByReceipt(memberId, key);
+            if (previous.isPresent()) {
+                var report = previous.get();
+                if (report.getPlace().getId() != placeId || !report.getReason().equals(normalized)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT);
+                }
+                return PlaceReportResponse.from(report);
+            }
+        }
         var place = places.findLockedById(placeId)
                 .filter(candidate -> candidate.getPublishStatus() == PlacePublishStatus.PUBLISHED)
                 .orElseThrow(() -> new BusinessException(PlaceErrorCode.PLACE_NOT_FOUND.getErrorCode()));
-        var report = reports.save(new PlaceReport(place, memberId, reason, LocalDateTime.now()));
-        notifications.recordPlaceReport(report.getId());
+        var report = reports.findFirstByPlaceIdAndRequesterIdAndStatusAndReasonOrderByIdDesc(
+                placeId, memberId, PlaceReport.Status.PENDING, normalized)
+                .orElseGet(() -> {
+                    var now = LocalDateTime.now();
+                    if (reports.countByRequesterIdAndCreatedAtAfter(memberId, now.minusHours(1)) >= 20) {
+                        throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+                    }
+                    var saved = reports.save(new PlaceReport(place, memberId, normalized, now));
+                    notifications.recordPlaceReport(saved.getId());
+                    return saved;
+                });
+        if (key != null) {
+            var now = LocalDateTime.now();
+            var count = jdbc.queryForObject("SELECT COUNT(*) FROM place_report_receipt WHERE requester_id=? AND created_at>?",
+                    Integer.class, memberId, now.minusHours(1));
+            if (count >= 20) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+            jdbc.update("INSERT INTO place_report_receipt (requester_id,request_key,correction_request_id,created_at) VALUES (?,?,?,?)",
+                    memberId, key, report.getId(), now);
+        }
         return PlaceReportResponse.from(report);
     }
 

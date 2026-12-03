@@ -60,7 +60,7 @@ public class ReviewPhotoStore {
                         "created_at", LocalDateTime.now())).longValue();
         jdbc.update("INSERT INTO review_image (media_asset_id, width, height, content_type) VALUES (?, ?, ?, ?)",
                 assetId, width, height, contentType);
-        jdbc.update("INSERT INTO review_image_data (media_asset_id, image_bytes) VALUES (?, ?)", assetId, bytes);
+        jdbc.update("INSERT INTO review_image_data (media_asset_id, image_bytes, sanitized) VALUES (?, ?, TRUE)", assetId, bytes);
         jdbc.update("INSERT INTO review_media (media_asset_id, review_id, sort_order) VALUES (?, ?, ?)",
                 assetId, reviewId, sortOrder);
         return ReviewPhotoResponse.of(assetId, width, height);
@@ -68,7 +68,7 @@ public class ReviewPhotoStore {
 
     public PhotoBytes publicPhoto(long assetId) {
         return jdbc.query("""
-                SELECT ri.content_type, rid.image_bytes
+                SELECT ri.content_type, rid.image_bytes, rid.sanitized
                 FROM review_image ri
                 JOIN review_image_data rid ON rid.media_asset_id = ri.media_asset_id
                 JOIN review_media rm ON rm.media_asset_id = ri.media_asset_id
@@ -77,7 +77,7 @@ public class ReviewPhotoStore {
                 WHERE ri.media_asset_id = ? AND r.publish_status = 1 AND p.publish_status = 1
                 """, rs -> {
                     if (!rs.next()) throw new BusinessException(ReviewErrorCode.PHOTO_NOT_FOUND.getErrorCode());
-                    return new PhotoBytes(rs.getString(1), rs.getBytes(2));
+                    return new PhotoBytes(rs.getString(1), rs.getBytes(2), rs.getBoolean(3));
                 }, assetId);
     }
 
@@ -95,5 +95,5 @@ public class ReviewPhotoStore {
         ids.forEach(this::deleteAsset);
     }
 
-    public record PhotoBytes(String contentType, byte[] bytes) {}
+    public record PhotoBytes(String contentType, byte[] bytes, boolean sanitized) {}
 }

@@ -33,9 +33,12 @@ public class TourApiOperatingClient {
             String phone = text(item, "infocenterleports", 100);
             String openingPeriod = text(item, "openperiod", 10000);
             String feeInfo = text(item, "usefeeleports", 10000);
-            if (hours == null && rest == null && phone == null && openingPeriod == null && feeInfo == null)
+            String booking = text(item, "reservation", 10000);
+            String restriction = text(item, "expagerange", 10000);
+            if (hours == null && rest == null && phone == null && openingPeriod == null && feeInfo == null
+                    && booking == null && restriction == null)
                 throw new TourApiException(TourApiException.Reason.NO_DATA);
-            return new TourOperatingSnapshot(contentId, hours, rest, phone, openingPeriod, feeInfo);
+            return new TourOperatingSnapshot(contentId, hours, rest, phone, openingPeriod, feeInfo, booking, restriction);
         } catch (TourApiException exception) { throw exception; }
         catch (RuntimeException exception) { throw invalid(); }
     }

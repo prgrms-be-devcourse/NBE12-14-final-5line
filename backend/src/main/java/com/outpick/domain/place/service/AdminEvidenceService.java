@@ -26,6 +26,7 @@ public class AdminEvidenceService {
     private final PlaceRepository places;
     private final JdbcTemplate jdbc;
     private final Clock placeClock;
+    private final VerificationReviewPolicy verification;
     private static final Set<String> SOURCES=Set.of("OFFICIAL_WEBSITE","OFFICIAL_PUBLIC_DATA","OFFICIAL_TOURISM_ARTICLE","TOUR_API");
     private static final Set<String> PRICE_UNITS=Set.of("PERSON","VEHICLE","EQUIPMENT","GROUP");
     private final JsonMapper json=JsonMapper.builder().build();
@@ -34,24 +35,24 @@ public class AdminEvidenceService {
         requirePlace(memberId, placeId);
         var prices = jdbc.query("""
                 SELECT price_id,ticket_name,price_kind,price_basis,amount_krw,free_of_charge,
-                       source_kind,source_url,checked_at,verified_at,valid_from,valid_until,verification_status
-                FROM place_price WHERE place_id=? ORDER BY price_id DESC
+                       source_kind,source_url,checked_at,verified_at,valid_from,valid_until,verification_status,review_revision
+                FROM place_price_review_state WHERE place_id=? ORDER BY price_id DESC
                 """, (rs,n)->new AdminEvidenceResponse.Price(rs.getLong(1),rs.getString(2),rs.getString(3),
                 rs.getString(4),(Integer)rs.getObject(5),rs.getBoolean(6),rs.getString(7),rs.getString(8),
                 rs.getTimestamp(9)==null?null:rs.getTimestamp(9).toLocalDateTime(),
                 rs.getTimestamp(10)==null?null:rs.getTimestamp(10).toLocalDateTime(),
                 rs.getDate(11)==null?null:rs.getDate(11).toLocalDate(),
-                rs.getDate(12)==null?null:rs.getDate(12).toLocalDate(),rs.getString(13)),placeId);
+                rs.getDate(12)==null?null:rs.getDate(12).toLocalDate(),rs.getString(13),rs.getString(14)),placeId);
         var facts = jdbc.query("""
                 SELECT fact_id,field_key,value_json,source_kind,source_url,checked_at,verified_at,
-                       valid_from,valid_until,verification_status
-                FROM place_detail_fact WHERE place_id=? ORDER BY fact_id DESC
+                       valid_from,valid_until,verification_status,review_revision
+                FROM place_fact_review_state WHERE place_id=? ORDER BY fact_id DESC
                 """, (rs,n)->new AdminEvidenceResponse.Fact(rs.getLong(1),rs.getString(2),rs.getString(3),
                 rs.getString(4),rs.getString(5),
                 rs.getTimestamp(6)==null?null:rs.getTimestamp(6).toLocalDateTime(),
                 rs.getTimestamp(7)==null?null:rs.getTimestamp(7).toLocalDateTime(),
                 rs.getDate(8)==null?null:rs.getDate(8).toLocalDate(),
-                rs.getDate(9)==null?null:rs.getDate(9).toLocalDate(),rs.getString(10)),placeId);
+                rs.getDate(9)==null?null:rs.getDate(9).toLocalDate(),rs.getString(10),rs.getString(11)),placeId);
         return new AdminEvidenceResponse(prices, facts);
     }
 
@@ -132,16 +133,19 @@ public class AdminEvidenceService {
     }
 
     @Transactional
-    public void reviewPrice(long memberId, long placeId, long priceId, String status) {
+    public void reviewPrice(long memberId, long placeId, long priceId, String status, String expectedRevision) {
         requirePlace(memberId, placeId);
         var rows = jdbc.query("""
                 SELECT price_basis,amount_krw,free_of_charge,source_url,checked_at,
-                       season_label,valid_from,valid_until
-                FROM place_price WHERE place_id=? AND price_id=? FOR UPDATE
+                       season_label,valid_from,valid_until,review_revision
+                FROM place_price_review_state WHERE place_id=? AND price_id=? FOR UPDATE
                 """,(rs,n)->new Object[]{rs.getString(1),rs.getObject(2),rs.getBoolean(3),rs.getString(4),
-                rs.getTimestamp(5),rs.getString(6),rs.getDate(7),rs.getDate(8)},placeId,priceId);
+                rs.getTimestamp(5),rs.getString(6),rs.getDate(7),rs.getDate(8),rs.getString(9)},placeId,priceId);
         if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         var row=rows.getFirst();
+        if (!expectedRevision.equals(row[row.length - 1])) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "검수 대상이 변경되었습니다. 다시 조회해 주세요.");
+        }
         if(status.equals("VERIFIED")) {
             if(!"NORMAL".equals(row[0]) || (row[1]==null && !Boolean.TRUE.equals(row[2])) ||
                     !validSource((String)row[3]) || row[4]==null ||
@@ -149,20 +153,24 @@ public class AdminEvidenceService {
                     (row[6]!=null && row[7]!=null && ((java.sql.Date)row[6]).after((java.sql.Date)row[7])))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"정상가·금액·출처·확인일·시즌 적용기간을 확인해 주세요.");
         }
+        if(status.equals("VERIFIED"))verification.approved(placeId,"PRICE",priceId,null,(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_price SET verification_status=?,verified_at=? WHERE place_id=? AND price_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,priceId);
     }
 
     @Transactional
-    public void reviewFact(long memberId, long placeId, long factId, String status) {
+    public void reviewFact(long memberId, long placeId, long factId, String status, String expectedRevision) {
         requirePlace(memberId, placeId);
         var rows=jdbc.query("""
-                SELECT field_key,JSON_UNQUOTE(JSON_EXTRACT(value_json,'$.entryStatus')),source_kind,source_url,checked_at,valid_from,valid_until
-                FROM place_detail_fact WHERE place_id=? AND fact_id=? FOR UPDATE
+                SELECT field_key,JSON_UNQUOTE(JSON_EXTRACT(value_json,'$.entryStatus')),source_kind,source_url,checked_at,valid_from,valid_until,review_revision
+                FROM place_fact_review_state WHERE place_id=? AND fact_id=? FOR UPDATE
                 """,(rs,n)->new Object[]{rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),
-                rs.getTimestamp(5),rs.getDate(6),rs.getDate(7)},placeId,factId);
+                rs.getTimestamp(5),rs.getDate(6),rs.getDate(7),rs.getString(8)},placeId,factId);
         if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         var row=rows.getFirst();
+        if (!expectedRevision.equals(row[row.length - 1])) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "검수 대상이 변경되었습니다. 다시 조회해 주세요.");
+        }
         if(status.equals("VERIFIED")) {
             if(!validSource((String)row[3]) || row[4]==null)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"출처 URL과 확인일이 필요합니다.");
@@ -171,6 +179,7 @@ public class AdminEvidenceService {
                     !("OFFICIAL_WEBSITE".equals(row[2]) || "OFFICIAL_PUBLIC_DATA".equals(row[2]))))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"입수 허용에는 공식 출처와 유효기간이 필요합니다.");
         }
+        if(status.equals("VERIFIED"))verification.approved(placeId,"FACT",factId,(String)row[0],(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_detail_fact SET verification_status=?,verified_at=? WHERE place_id=? AND fact_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,factId);
     }

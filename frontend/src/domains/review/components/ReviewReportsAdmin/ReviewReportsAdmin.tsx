@@ -37,7 +37,8 @@ export default function ReviewReportsAdmin() {
     try {
       if (action === 'hide') await hideReview(report.reviewId);
       else await dismissReviewReport(report.id);
-      setReports(await pendingReviewReports(status));
+      setReports(current => current.filter(row => action === 'hide' ? row.reviewId !== report.reviewId : row.id !== report.id));
+      setReload(value => value + 1);
       setFeedback(action==='hide'?'후기를 숨겼습니다. 해당 후기의 대기 신고도 처리했습니다.':'신고를 반려했습니다. 후기는 유지됩니다.');
       setConfirmation(null);
     } catch { setError('신고를 처리하지 못했어요. 다시 시도해 주세요.'); }
@@ -53,7 +54,7 @@ export default function ReviewReportsAdmin() {
     <ConfirmDialog open={confirmation!==null} busy={busyId!==null} onCancel={()=>setConfirmation(null)}
       onConfirm={()=>{if(confirmation)void processReport(confirmation.report,confirmation.action);}}
       title={confirmation?.action==='hide'?'이 후기를 숨길까요?':'이 신고를 반려할까요?'}
-      description={confirmation?.action==='hide'?'공개 후기 목록에서 제외됩니다.':'신고만 반려하며 후기 내용은 유지됩니다.'} confirmLabel="확인"/>
+      description={confirmation?.action==='hide'?'공개 후기 목록에서 제외됩니다.':'신고만 반려하며 후기 내용은 유지됩니다.'} confirmLabel={confirmation?.action === 'hide' ? '후기 숨김' : '신고 반려'}/>
 
     {loading && <p className={descriptionClassName} role="status">신고 내역을 불러오고 있어요.</p>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-[#fff0f1] p-3 leading-[1.7] text-[#ab303c]">{error} <button type="button" className="underline" onClick={()=>{setLoading(true);setError('');setReload(n=>n+1);}}>다시 시도</button></p>}

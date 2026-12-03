@@ -73,7 +73,8 @@ describe('DB 장소 상세 화면',()=>{
   it('미확인 정보를 꾸미지 않고 위험한 링크는 렌더링하지 않는다',async()=>{
     server.use(http.get(base+'/1',()=>HttpResponse.json({...body,address:null,latitude:null,longitude:null,homepage:'javascript:alert(1)',activities:[],notices:[],sources:[]})));
     mount(); await screen.findByRole('heading',{name:'DB 장소'});
-    expect(screen.getByText('등록된 활동 정보가 없습니다.')).toBeTruthy(); expect(screen.queryByRole('heading', {name:'정보 제공 및 사진 출처'})).toBeNull();
+    expect(screen.queryByRole('heading', { name: '즐길 수 있는 활동' })).toBeNull();
+    expect(screen.queryByRole('link', { name: '공지사항' })).toBeNull(); expect(screen.queryByRole('heading', {name:'정보 제공 및 사진 출처'})).toBeNull();
     expect(screen.queryByRole('link',{name:'공식 안내 열기 ↗'})).toBeNull(); expect(screen.queryByRole('link',{name:'카카오맵 길찾기 ↗'})).toBeNull();
   });
   it.each(['','?id=999oops','?id=0','?id=1&id=2'])('잘못된 ID는 요청 없이 안내한다: %s',query=>{

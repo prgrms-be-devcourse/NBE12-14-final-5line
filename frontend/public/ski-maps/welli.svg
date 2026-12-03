@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="485" viewBox="0 0 760 485" role="img" aria-labelledby="title">
+<title id="title">웰리힐리파크 슬로프와 리프트 참고 지도</title>
+<metadata>Data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright. Selected ways: 1036240365, 1036240367, 1036240368, 1036240369, 1036240371, 1036250232, 1036250234, 1036250235, 1036250236, 1036250237, 1036250238, 1036250242, 1036266350, 1036266351, 1036266352, 1036266353, 1036266354, 1036266358, 1036266360, 1036266361, 1036266362, 1036266363, 1036266364, 1036266365, 1036266366, 1037974232.</metadata>
+<rect width="760" height="485" fill="#f2f6f3"/>
+<pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#dce7df" stroke-width="1"/></pattern>
+ <rect x="17" y="17" width="726" height="451" rx="18" fill="url(#grid)" stroke="#d7e5dc"/>
+ <g fill="#334155" font-family="system-ui, sans-serif"><text x="47" y="47" font-size="14" text-anchor="middle">북</text><path d="M47 54 L41 69 L47 65 L53 69Z"/></g>
+<polygon points="442.9,116.2 422.0,171.0 432.0,174.8 437.9,159.1 442.8,146.2 449.1,127.7 451.8,119.6 442.9,116.2" fill="#8b4d1f" fill-opacity=".26" stroke="#8b4d1f" stroke-width="2.7" stroke-linejoin="round"/>
+<polyline points="431.6,67.0 417.4,85.9 402.6,105.6 388.7,124.2 354.3,170.0 339.5,189.7 328.6,204.2 301.9,239.9" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="445.9,93.8 433.4,127.8 430.1,136.6 425.8,148.4 420.7,162.3 411.7,186.5 403.3,209.4 392.3,239.1 387.6,252.1" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="474.4,136.2 467.2,197.1 464.6,219.7 456.1,291.6 450.0,343.2 446.4,373.5 445.0,384.9" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polygon points="411.9,72.5 403.4,81.8 400.1,90.7 397.7,94.4 387.6,105.7 387.2,106.0 380.4,112.3 374.4,119.8 373.7,136.1 377.2,146.4 379.6,156.6 380.2,168.8 381.0,182.2 380.7,189.1 376.8,197.2 376.0,199.0 369.3,209.4 376.6,227.3 380.2,236.1 381.8,241.3 378.4,248.5 386.7,257.5 400.3,221.4 397.9,220.4 396.9,214.6 395.9,204.6 397.1,195.3 399.5,180.7 402.9,159.8 400.9,149.7 400.9,134.7 407.9,121.5 424.0,106.4 428.6,101.7 431.9,93.4 436.6,88.3 411.9,72.5" fill="#526178" fill-opacity=".26" stroke="#526178" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="386.7,257.5 391.0,261.6 398.7,256.9 407.3,239.5 414.8,234.9 430.5,228.9 435.1,222.7 436.9,213.0 442.0,203.9 444.7,200.3 459.3,186.1 462.3,177.3 463.7,171.2 462.4,165.8 469.5,146.7 468.5,141.4 464.3,128.0 464.2,125.4 465.7,123.0 469.2,122.0 467.2,100.6 459.3,99.2 454.7,112.5 451.8,119.6 449.1,127.7 451.3,127.5 452.8,135.9 453.4,149.9 449.2,167.3 446.3,175.0 439.3,185.4 437.4,190.7 432.4,197.3 426.1,203.1 409.1,219.0 400.3,221.4 386.7,257.5" fill="#087b6c" fill-opacity=".26" stroke="#087b6c" stroke-width="2.7" stroke-linejoin="round"/>
+<polyline points="436.7,237.0 424.6,255.2 391.6,304.9 373.1,332.8 356.3,358.1 326.1,403.5 320.2,412.5" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="237.9,243.9 244.6,262.8 253.1,286.7 258.1,300.7 261.0,308.9 266.6,324.7 277.3,354.9 284.2,374.3 288.2,385.4 291.0,393.4 297.1,410.7" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="447.0,69.5 432.4,104.4 417.9,139.3 397.0,189.3 378.0,235.0 369.7,254.9 327.8,355.4 305.6,408.6" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="474.3,97.3 483.2,106.9 494.6,119.1 505.2,130.5 523.0,149.6 544.6,172.8 567.0,196.8" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="472.7,91.0 485.3,104.4 496.6,116.4 508.3,128.9 525.4,147.1 547.6,170.7 569.3,193.8" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polygon points="469.2,122.0 472.8,121.4 477.2,123.6 477.3,124.8 477.7,130.7 489.0,149.6 502.9,166.2 505.2,169.0 509.5,173.5 512.5,178.4 517.1,186.2 520.2,193.0 524.0,197.0 556.0,210.5 574.1,203.9 564.7,198.9 522.9,153.2 505.2,131.4 494.5,120.1 490.4,116.1 484.8,110.3 471.5,100.8 467.2,100.6 469.2,122.0" fill="#087b6c" fill-opacity=".26" stroke="#087b6c" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="237.4,241.9 234.1,235.5 224.6,247.2 212.4,261.4 206.1,268.4 200.4,280.9 194.9,289.9 193.2,306.6 191.1,311.3 192.1,317.6 202.1,322.0 203.4,324.3 202.4,326.1 195.8,327.2 190.3,327.2 186.7,329.8 185.9,334.9 186.6,342.7 190.8,348.2 193.5,354.5 194.9,360.6 199.5,365.5 204.7,368.7 210.0,369.8 215.9,370.8 222.0,375.2 226.8,380.2 230.9,388.5 233.7,395.2 234.8,401.8 233.0,408.3 228.7,412.0 223.3,413.8 217.8,415.1 215.7,416.7 216.1,418.8 218.7,422.2 223.1,422.3 239.5,418.7 259.4,411.9 261.9,411.6 261.2,412.7 258.1,414.3 255.1,416.4 252.0,418.1 248.5,420.4 245.7,421.6 242.4,422.9 240.0,424.5 239.3,426.4 239.3,427.8 240.9,429.3 243.1,430.4 245.2,430.5 254.8,428.5 264.6,427.6 272.3,426.2 278.3,419.4 281.6,416.8 282.0,412.2 280.7,405.1 278.2,398.9 280.8,401.4 282.6,403.7 284.6,406.7 286.4,410.8 287.2,413.6 287.5,416.7 287.0,419.3 285.2,422.8 283.6,425.2 281.4,427.4 278.3,430.0 277.3,431.2 277.1,433.3 278.1,435.1 280.1,436.4 282.6,437.0 294.9,429.2 301.7,422.5 298.2,417.4 294.1,423.6 287.6,429.1 282.1,431.5 286.4,427.7 291.2,422.5 289.8,417.7 288.8,411.6 286.6,403.8 279.4,395.2 274.9,392.2 272.9,394.1 275.9,411.0 275.3,416.6 273.9,418.4 271.3,420.6 268.3,421.6 264.9,421.4 258.1,421.6 255.1,422.7 249.8,425.4 247.4,425.4 251.9,423.0 255.7,420.8 259.3,420.0 264.0,420.0 266.8,417.8 266.3,416.0 266.9,414.1 266.9,410.6 265.3,407.3 263.5,405.0 255.6,409.6 247.0,412.0 239.7,416.2 228.0,418.0 223.6,418.3 222.9,417.7 223.3,417.0 235.6,412.8 239.4,407.5 242.2,407.1 244.1,403.5 242.0,401.1 241.0,396.5 237.3,391.1 236.1,386.3 231.8,379.2 226.5,371.3 219.8,367.8 204.6,363.5 198.9,355.8 197.1,344.0 200.5,334.1 204.7,331.6 213.0,324.4 211.4,321.1 205.1,317.0 200.3,308.0 199.3,300.7 201.1,294.4 205.4,281.8 210.4,274.9 219.2,269.7 230.7,263.6 234.2,251.5 237.7,247.7 237.4,241.9" fill="#285cb5" fill-opacity=".26" stroke="#285cb5" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="298.5,411.1 296.1,404.5 293.1,400.6 289.6,396.0 282.5,390.9 275.1,385.4 269.7,380.3 264.5,372.7 258.1,363.9 255.7,354.2 252.7,346.9 256.7,332.3 258.6,324.3 250.7,298.2 251.5,288.5 237.7,247.7 237.4,241.9 255.3,239.6 253.9,245.4 270.2,296.8 269.0,322.3 265.8,337.7 265.7,350.1 269.5,363.6 275.6,371.8 284.9,371.6 292.0,390.0 294.5,394.4 299.0,404.5 300.5,407.6 302.2,411.4 298.5,411.1" fill="#ae3e3d" fill-opacity=".26" stroke="#ae3e3d" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="230.7,263.6 219.2,269.7 235.4,308.2 238.3,322.2 252.7,346.9 256.7,332.3 254.7,332.8 250.6,329.4 247.8,322.7 232.4,273.2 230.7,263.6" fill="#63358a" fill-opacity=".26" stroke="#63358a" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="286.5,250.7 295.0,247.1 303.8,242.4 311.6,239.9 316.5,235.3 325.6,231.1 342.9,227.1 359.1,220.6 365.5,216.3 369.3,209.4 376.6,227.3 367.5,231.4 355.2,238.5 343.1,238.5 331.2,248.1 309.8,258.5 306.8,259.2 302.1,267.4 298.1,290.8 296.9,321.5 293.0,337.2 294.6,364.4 293.2,380.0 292.0,390.0 284.9,371.6 287.6,359.0 287.1,347.9 285.1,341.0 286.9,309.1 286.4,283.7 286.5,250.7" fill="#63358a" fill-opacity=".26" stroke="#63358a" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="301.6,241.7 303.8,242.4 295.0,247.1 286.5,250.7 275.1,248.1 265.0,238.8 255.3,239.6 237.4,241.9 234.1,235.5 243.1,224.5 257.1,210.5 276.6,191.2 288.6,187.0 295.9,183.5 309.7,173.3 361.4,130.6 373.3,120.7 374.4,119.8 373.7,136.1 365.3,138.9 355.8,149.5 342.2,162.0 334.5,168.1 320.3,182.3 307.8,190.2 294.6,196.6 280.7,208.3 273.5,213.4 270.9,215.2 267.0,220.2 269.5,226.4 277.5,233.1 285.7,235.8 301.6,241.7" fill="#087b6c" fill-opacity=".26" stroke="#087b6c" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="437.7,377.3 436.8,383.0 435.0,393.4 440.9,385.9 443.7,382.5 444.5,377.7 453.5,375.4 461.6,372.8 467.6,370.9 473.3,369.2 487.6,372.0 488.4,354.7 483.6,336.8 486.8,318.2 489.3,292.0 498.9,275.0 503.7,253.5 500.2,246.6 498.5,221.9 499.7,215.6 503.2,178.7 500.1,169.1 502.9,166.2 489.0,149.6 480.2,192.3 483.3,202.5 483.1,210.8 475.5,237.9 470.1,250.4 468.6,257.6 468.6,273.8 464.2,304.7 455.2,346.0 452.0,356.4 445.3,361.8 437.7,377.3" fill="#285cb5" fill-opacity=".26" stroke="#285cb5" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="503.2,178.7 499.7,215.6 512.9,210.5 533.4,221.9 556.0,210.5 524.0,197.0 520.7,201.7 516.5,198.1 503.2,178.7" fill="#087b6c" fill-opacity=".26" stroke="#087b6c" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="435.0,393.4 430.7,391.8 424.6,387.2 418.8,380.8 420.3,360.8 425.0,347.6 425.8,338.3 425.9,306.3 429.5,294.2 427.9,284.9 433.3,273.0 433.4,267.1 436.7,257.2 439.6,245.6 439.4,239.1 442.3,233.2 443.9,224.0 442.3,216.9 444.7,200.3 459.3,186.1 455.8,211.0 453.3,220.8 453.6,235.5 451.4,246.7 451.9,259.6 451.4,263.6 448.2,268.0 444.0,275.9 440.5,300.1 441.2,314.6 443.6,318.8 442.5,324.1 444.7,336.3 439.5,346.9 437.7,377.3 436.8,383.0 435.0,393.4" fill="#285cb5" fill-opacity=".26" stroke="#285cb5" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="327.2,405.2 336.0,387.1 347.4,387.7 358.0,386.5 364.3,382.6 371.7,374.8 385.9,363.8 390.6,360.7 397.0,353.6 401.5,346.3 412.9,336.4 422.4,318.4 425.9,306.3 425.8,338.3 394.8,375.2 380.3,386.6 370.0,394.3 363.1,400.5 352.2,406.0 327.2,405.2" fill="#ae3e3d" fill-opacity=".26" stroke="#ae3e3d" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="394.8,375.2 406.9,374.1 414.7,369.7 420.3,360.8 418.8,380.8 406.3,386.4 395.2,388.4 380.3,386.6 394.8,375.2" fill="#ae3e3d" fill-opacity=".26" stroke="#ae3e3d" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="331.2,248.1 323.3,262.1 324.7,274.0 321.4,283.5 323.6,314.9 326.6,333.1 329.1,371.3 332.9,371.8 318.5,396.6 321.3,385.9 319.5,368.8 315.9,341.0 316.9,335.7 314.0,322.1 313.7,305.9 310.5,293.1 311.4,260.3 309.8,258.5 331.2,248.1" fill="#ae3e3d" fill-opacity=".26" stroke="#ae3e3d" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="312.4,402.3 318.5,396.6 332.9,371.8 338.9,366.0 346.1,352.0 349.0,339.7 358.1,320.1 369.1,308.9 381.6,290.7 397.1,269.9 406.6,258.6 415.6,238.6 414.8,234.9 430.5,228.9 426.8,238.6 424.0,258.2 419.7,269.7 413.1,276.1 388.3,304.9 381.9,316.4 369.8,325.9 359.6,347.1 353.4,360.1 351.7,369.3 341.1,375.6 336.0,387.1 327.2,405.2 312.4,402.3" fill="#63358a" fill-opacity=".26" stroke="#63358a" stroke-width="2.7" stroke-linejoin="round"/>
+<polygon points="349.0,339.7 348.3,326.8 342.5,305.8 339.4,272.1 345.0,253.0 353.0,243.5 357.0,242.6 367.5,231.4 376.6,227.3 380.2,236.1 370.8,241.2 359.6,251.4 353.4,262.1 350.4,278.9 353.5,301.2 358.1,320.1 349.0,339.7" fill="#ae3e3d" fill-opacity=".26" stroke="#ae3e3d" stroke-width="2.7" stroke-linejoin="round"/>
+<polyline points="404.4,199.1 421.8,184.6 445.8,122.7 441.0,117.9 441.1,111.1" fill="none" stroke="#8b4d1f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M374.4 119.8 L449.4 102.8" stroke="#087b6c" stroke-opacity=".45" fill="none"/>
+<rect x="382.4" y="91.8" width="134" height="22" rx="6" fill="white" stroke="#087b6c" stroke-opacity=".32"/>
+<text x="449.4" y="106.8" fill="#087b6c" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">스타익스프레스 S2</text>
+<path d="M465.7 123.0 L510.7 140.0" stroke="#087b6c" stroke-opacity=".45" fill="none"/>
+<rect x="473.7" y="129.0" width="74" height="22" rx="6" fill="white" stroke="#087b6c" stroke-opacity=".32"/>
+<text x="510.7" y="144.0" fill="#087b6c" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">델타 D1</text>
+<path d="M442.8 146.2 L397.8 129.2" stroke="#8b4d1f" stroke-opacity=".45" fill="none"/>
+<rect x="360.8" y="118.2" width="74" height="22" rx="6" fill="white" stroke="#8b4d1f" stroke-opacity=".32"/>
+<text x="397.8" y="133.2" fill="#8b4d1f" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">하프파이프</text>
+<path d="M524.0 197.0 L569.0 180.0" stroke="#087b6c" stroke-opacity=".45" fill="none"/>
+<rect x="532.0" y="169.0" width="74" height="22" rx="6" fill="white" stroke="#087b6c" stroke-opacity=".32"/>
+<text x="569.0" y="184.0" fill="#087b6c" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">알파 A2</text>
+<path d="M444.7 200.3 L495.7 217.3" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="452.7" y="206.3" width="86" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="495.7" y="221.3" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">브라보 B2</text>
+<path d="M556.0 210.5 L601.0 227.5" stroke="#087b6c" stroke-opacity=".45" fill="none"/>
+<rect x="564.0" y="216.5" width="74" height="22" rx="6" fill="white" stroke="#087b6c" stroke-opacity=".32"/>
+<text x="601.0" y="231.5" fill="#087b6c" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">알파 A3</text>
+<path d="M498.5 221.9 L549.5 262.9" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="506.5" y="251.9" width="86" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="549.5" y="266.9" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">브라보 B1</text>
+<path d="M376.6 227.3 L427.6 244.3" stroke="#ae3e3d" stroke-opacity=".45" fill="none"/>
+<rect x="384.6" y="233.3" width="86" height="22" rx="6" fill="white" stroke="#ae3e3d" stroke-opacity=".32"/>
+<text x="427.6" y="248.3" fill="#ae3e3d" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">챌린지 C4</text>
+<path d="M380.2 236.1 L317.2 219.1" stroke="#526178" stroke-opacity=".45" fill="none"/>
+<rect x="262.2" y="208.1" width="110" height="22" rx="6" fill="white" stroke="#526178" stroke-opacity=".32"/>
+<text x="317.2" y="223.1" fill="#526178" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">델타플러스 D+</text>
+<path d="M426.8 238.6 L375.8 279.6" stroke="#63358a" stroke-opacity=".45" fill="none"/>
+<rect x="332.8" y="268.6" width="86" height="22" rx="6" fill="white" stroke="#63358a" stroke-opacity=".32"/>
+<text x="375.8" y="283.6" fill="#63358a" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">챌린지 C3</text>
+<path d="M237.4 241.9 L282.4 258.9" stroke="#ae3e3d" stroke-opacity=".45" fill="none"/>
+<rect x="245.4" y="247.9" width="74" height="22" rx="6" fill="white" stroke="#ae3e3d" stroke-opacity=".32"/>
+<text x="282.4" y="262.9" fill="#ae3e3d" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">에코 E2</text>
+<path d="M309.8 258.5 L264.8 299.5" stroke="#63358a" stroke-opacity=".45" fill="none"/>
+<rect x="227.8" y="288.5" width="74" height="22" rx="6" fill="white" stroke="#63358a" stroke-opacity=".32"/>
+<text x="264.8" y="303.5" fill="#63358a" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">에코 E1</text>
+<path d="M256.7 332.3 L301.7 349.3" stroke="#63358a" stroke-opacity=".45" fill="none"/>
+<rect x="264.7" y="338.3" width="74" height="22" rx="6" fill="white" stroke="#63358a" stroke-opacity=".32"/>
+<text x="301.7" y="353.3" fill="#63358a" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">에코 E3</text>
+<path d="M412.9 336.4 L463.9 319.4" stroke="#ae3e3d" stroke-opacity=".45" fill="none"/>
+<rect x="420.9" y="308.4" width="86" height="22" rx="6" fill="white" stroke="#ae3e3d" stroke-opacity=".32"/>
+<text x="463.9" y="323.4" fill="#ae3e3d" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">챌린지 C2</text>
+<path d="M418.8 380.8 L469.8 363.8" stroke="#ae3e3d" stroke-opacity=".45" fill="none"/>
+<rect x="426.8" y="352.8" width="86" height="22" rx="6" fill="white" stroke="#ae3e3d" stroke-opacity=".32"/>
+<text x="469.8" y="367.8" fill="#ae3e3d" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">챌린지 C1</text>
+<path d="M321.3 385.9 L372.3 402.9" stroke="#ae3e3d" stroke-opacity=".45" fill="none"/>
+<rect x="329.3" y="391.9" width="86" height="22" rx="6" fill="white" stroke="#ae3e3d" stroke-opacity=".32"/>
+<text x="372.3" y="406.9" fill="#ae3e3d" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">챌린지 C5</text>
+<path d="M277.1 433.3 L352.1 450.3" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="285.1" y="439.3" width="134" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="352.1" y="454.3" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">스타익스프레스 S1</text>
+<a href="https://www.openstreetmap.org/copyright"><text x="735" y="480" text-anchor="end" fill="#475569" font-size="10" font-family="system-ui, sans-serif">© OpenStreetMap contributors · ODbL</text></a>
+</svg>

@@ -152,14 +152,14 @@ public class AdminPlaceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reviewPrice(@PathVariable @Positive long placeId, @PathVariable @Positive long priceId,
             @Valid @RequestBody AdminEvidenceReviewRequest request, Authentication authentication) {
-        evidence.reviewPrice(memberId(authentication), placeId, priceId, request.status());
+        evidence.reviewPrice(memberId(authentication), placeId, priceId, request.status(), request.revision());
     }
 
     @PatchMapping("/places/{placeId}/facts/{factId}/review")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reviewFact(@PathVariable @Positive long placeId, @PathVariable @Positive long factId,
             @Valid @RequestBody AdminEvidenceReviewRequest request, Authentication authentication) {
-        evidence.reviewFact(memberId(authentication), placeId, factId, request.status());
+        evidence.reviewFact(memberId(authentication), placeId, factId, request.status(), request.revision());
     }
 
     @PatchMapping("/places/{placeId}/sources/{sourceId}")

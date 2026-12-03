@@ -13,6 +13,9 @@ import MemberProfileMenu from './MemberProfileMenu';
 const memberUrl = 'https://api.outpick.test/api/v1/members/me';
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search) }));
 
 function renderMenu(children?: React.ReactNode) {
   render(
@@ -29,7 +32,7 @@ describe('탐색 화면의 프로필 메뉴', () => {
     const user = userEvent.setup();
     renderMenu();
 
-    await user.click(screen.getByRole('button', { name: '프로필 메뉴' }));
+    await user.click(await screen.findByRole('button', { name: '프로필 메뉴' }));
 
     await screen.findByRole('link', { name: '마이페이지' });
     expect(screen.getAllByRole('link').map(link => [
@@ -57,7 +60,7 @@ describe('탐색 화면의 프로필 메뉴', () => {
     expect(favorite.getAttribute('href')).toMatch(/^\/mypage\/favorites\/?$/);
     expect(screen.getByRole('button', { name: '알림함' }).getAttribute('aria-haspopup')).toBe('dialog');
 
-    const button = screen.getByRole('button', { name: '프로필 메뉴' });
+    const button = await screen.findByRole('button', { name: '프로필 메뉴' });
     await user.click(button);
 
     const menu = document.getElementById(button.getAttribute('aria-controls') ?? '');
@@ -215,14 +218,22 @@ describe('탐색 화면의 프로필 메뉴', () => {
 
   it('비로그인 상태에서는 로그인과 회원가입 링크만 표시한다', async () => {
     server.use(http.get(memberUrl, () => new HttpResponse(null, { status: 401 })));
-    const user = userEvent.setup();
-    renderMenu();
-
-    await user.click(screen.getByRole('button', { name: '프로필 메뉴' }));
-
-    expect((await screen.findByRole('link', { name: '로그인' })).getAttribute('href')).toMatch(/^\/login\/?$/);
-    expect(screen.getByRole('link', { name: '회원가입' }).getAttribute('href')).toMatch(/^\/signup\/?$/);
-    expect(screen.getAllByRole('link')).toHaveLength(2);
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, '', '/places/detail/?id=195#reviews');
+      renderMenu();
+      const login = await screen.findByRole('link', { name: '로그인' });
+      const signup = screen.getByRole('link', { name: '회원가입' });
+      expect(screen.queryByRole('button', { name: '프로필 메뉴' })).toBeNull();
+      for (const [link, path] of [[login, '/login'], [signup, '/signup']] as const) {
+        const url = new URL(link.getAttribute('href')!, window.location.origin);
+        expect(url.pathname).toBe(path);
+        expect(url.searchParams.get('next')).toBe('/places/detail/?id=195#reviews');
+      }
+      expect(screen.getAllByRole('link')).toHaveLength(2);
+    } finally {
+      window.history.replaceState(null, '', original);
+    }
   });
 
   it('회원 조회가 실패하면 오류를 안내한다', async () => {
@@ -230,7 +241,7 @@ describe('탐색 화면의 프로필 메뉴', () => {
     const user = userEvent.setup();
     renderMenu();
 
-    await user.click(screen.getByRole('button', { name: '프로필 메뉴' }));
+    await user.click(await screen.findByRole('button', { name: '프로필 메뉴' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('계정 정보를 확인하지 못했어요.');
     expect(screen.queryByRole('link')).toBeNull();
@@ -240,7 +251,7 @@ describe('탐색 화면의 프로필 메뉴', () => {
     server.use(http.get(memberUrl, () => HttpResponse.json({ id: 1, role: 'ADMIN' })));
     const user = userEvent.setup();
     renderMenu();
-    const button = screen.getByRole('button', { name: '프로필 메뉴' });
+    const button = await screen.findByRole('button', { name: '프로필 메뉴' });
 
     await user.tab();
     expect(document.activeElement).toBe(button);
@@ -257,10 +268,10 @@ describe('탐색 화면의 프로필 메뉴', () => {
   });
 
   it('메뉴 바깥을 클릭하면 메뉴를 닫는다', async () => {
-    server.use(http.get(memberUrl, () => new HttpResponse(null, { status: 401 })));
+    server.use(http.get(memberUrl, () => HttpResponse.json({ id: 1, role: 'ADMIN' })));
     const user = userEvent.setup();
     renderMenu(<button type="button">메뉴 바깥</button>);
-    const button = screen.getByRole('button', { name: '프로필 메뉴' });
+    const button = await screen.findByRole('button', { name: '프로필 메뉴' });
 
     await user.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');

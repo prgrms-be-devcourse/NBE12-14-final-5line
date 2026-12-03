@@ -41,6 +41,7 @@ public class AdminOperatingChangeService {
     private final PlaceDetailRepository placeDetails;
     private final PlaceCanonicalResolver canonicalResolver;
     private final ApplicationEventPublisher events;
+    private final VerificationReviewPolicy verification;
 
     @Transactional(readOnly = true)
     public AdminOperatingChangePageResponse pending(long memberId, int page, int size, Long placeId) {
@@ -76,7 +77,15 @@ public class AdminOperatingChangeService {
                 .map(group -> new AdminOperatingChangePageResponse.Item(
                         group.getKey().id(), group.getKey().name(), group.getValue()))
                 .toList();
-        return new AdminOperatingChangePageResponse(items, page, size, total);
+        var dayStart = LocalDateTime.now(placeClock).toLocalDate().atStartOfDay();
+        var dailyReview = jdbc.queryForObject("""
+                SELECT COUNT(*) AS approved_fields, COUNT(DISTINCT place_id) AS reviewed_places
+                FROM place_operating_change_candidate
+                WHERE resolved_by = ? AND decision = 'APPROVED' AND resolved_at >= ? AND resolved_at < ?
+                """, (row, index) -> new AdminOperatingChangePageResponse.DailyReview(
+                row.getLong("approved_fields"), row.getLong("reviewed_places")),
+                memberId, dayStart, dayStart.plusDays(1));
+        return new AdminOperatingChangePageResponse(items, page, size, total, dailyReview);
     }
 
     public long countPendingPlaces() {
@@ -118,7 +127,7 @@ public class AdminOperatingChangeService {
         if (candidate.resolvedAt() != null) throw new BusinessException(OPERATING_CHANGE_ALREADY_RESOLVED.getErrorCode());
 
         if (request.decision() == Decision.APPROVED) {
-            applyChange(target, candidate);
+            applyChange(target, candidate,request,memberId);
         }
         jdbc.update("""
                 UPDATE place_operating_change_candidate
@@ -128,7 +137,11 @@ public class AdminOperatingChangeService {
         events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.OPERATING_REVIEW));
     }
 
-    private void applyChange(Target target, Candidate candidate) {
+    private void applyChange(Target target, Candidate candidate,AdminOperatingChangeResolutionRequest request,long memberId) {
+        verification.requireRecentCheck(request.checkedAt(),"OPERATING",candidate.field());
+        try { var uri=java.net.URI.create(request.officialSourceUrl());
+            if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null)throw new IllegalArgumentException();
+        } catch(RuntimeException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"공식 HTTPS 출처를 확인해 주세요.");}
         if (target.publishStatus() != PlacePublishStatus.PUBLISHED.getCode()
                 || canonicalResolver.resolve(target.placeId()) != target.placeId()
                 || placeDetails.findPublishedPlace(target.placeId()).isEmpty()) {
@@ -140,6 +153,8 @@ public class AdminOperatingChangeService {
             case "contactPhone" -> "contact_phone";
             case "openingPeriod" -> "opening_period";
             case "feeInfo" -> "fee_info";
+            case "booking" -> "booking_info";
+            case "restriction" -> "restriction_info";
             default -> throw new IllegalStateException("지원하지 않는 운영 정보 항목입니다.");
         };
         String current = jdbc.queryForObject("SELECT " + column + " FROM place_operating_info WHERE place_id = ? FOR UPDATE",
@@ -147,8 +162,19 @@ public class AdminOperatingChangeService {
         if (!Objects.equals(current, candidate.previousValue())) {
             throw new BusinessException(OPERATING_CHANGE_STALE.getErrorCode());
         }
-        jdbc.update("UPDATE place_operating_info SET " + column + " = ? WHERE place_id = ?",
-                candidate.newValue(), target.placeId());
+        var now=LocalDateTime.now(placeClock);
+        jdbc.update("UPDATE place_operating_info SET "+column+"=?,verification_status='NEEDS_REVIEW',verified_at=NULL,official_source_url=?,compared_at=?,review_due_at=?,review_note=? WHERE place_id=?",
+            candidate.newValue(),request.officialSourceUrl(),request.checkedAt(),request.checkedAt().plusDays(30),
+            "항목별 검수 완료: "+candidate.field()+". 다른 항목은 별도 검수가 필요합니다.",target.placeId());
+        verification.supersedeOperatingFacts(target.placeId(), candidate.field(), memberId);
+        String value=tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(candidate.newValue());
+        jdbc.update("""
+            INSERT INTO place_detail_fact(place_id,field_key,value_json,source_kind,source_url,checked_at,verified_at,verification_status,review_due_at)
+            VALUES (?,?,?,'OFFICIAL_WEBSITE',?,?,?,'VERIFIED',?)
+            """,target.placeId(),candidate.field(),value,request.officialSourceUrl(),request.checkedAt(),now,request.checkedAt().plusDays(30));
+        long fact=jdbc.queryForObject("SELECT LAST_INSERT_ID()",Long.class);
+        verification.approved(target.placeId(),"FACT",fact,candidate.field(),request.officialSourceUrl(),request.checkedAt(),memberId);
+        if ("feeInfo".equals(candidate.field())) verification.recheckPricesForChangedFee(target.placeId(), memberId);
     }
 
     private void requireAdmin(long memberId) {

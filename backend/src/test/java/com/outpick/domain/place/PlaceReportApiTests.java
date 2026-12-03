@@ -44,6 +44,30 @@ class PlaceReportApiTests {
         var region=regions.save(Region.builder().name("제보 테스트 지역").build());
         return places.saveAndFlush(Place.builder().region(region).name("제보 테스트 장소").publishStatus(PlacePublishStatus.PUBLISHED).build()).getId();
     }
+    @Test
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    @DisplayName("같은 제보를 동시에 재전송해도 한 번만 저장한다")
+    void simultaneousRetries() throws Exception {
+        long id = place();
+        var owner = member("retry-report@example.com");
+        String body = "{\"reason\":\"시간 변경\",\"requestId\":\"" + java.util.UUID.randomUUID() + "\"}";
+        var start = new java.util.concurrent.CyclicBarrier(2);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<Integer> send = () -> {
+                start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                return mvc.perform(owner.csrf(post("/api/v1/places/" + id + "/reports"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse().getStatus();
+            };
+            var first = pool.submit(send);
+            var second = pool.submit(send);
+            assertThat(first.get()).isEqualTo(201);
+            assertThat(second.get()).isEqualTo(201);
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM correction_request WHERE place_id=?",Integer.class,id)).isOne();
+        mvc.perform(owner.csrf(post("/api/v1/places/" + id + "/reports")).contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace("시간 변경", "다른 내용"))).andExpect(status().isConflict());
+    }
+
     @Test @DisplayName("팀원 제보 저장 구조에서도 탈퇴 회원의 제보를 익명화한다")
     void withdrawalAnonymizesCanonicalReports() throws Exception {
         long place=place();var owner=member("report-owner@example.com");

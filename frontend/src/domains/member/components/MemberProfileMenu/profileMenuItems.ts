@@ -1,6 +1,6 @@
 import { adminNavigationItems, commonNavigationItems, memberReportLink } from '../../navigation/accountNavigationItems';
 
-export type ProfileMenuAudience = 'guest' | 'account' | 'member' | 'admin';
+export type ProfileMenuAudience = 'account' | 'member' | 'admin';
 
 type ProfileMenuLink = {
   label: string;
@@ -8,10 +8,6 @@ type ProfileMenuLink = {
 };
 
 export const profileMenuItems: Record<ProfileMenuAudience, readonly ProfileMenuLink[]> = {
-  guest: [
-    { label: '로그인', href: '/login/' },
-    { label: '회원가입', href: '/signup/' },
-  ],
   account: commonNavigationItems,
   member: [...commonNavigationItems, memberReportLink],
   admin: [...commonNavigationItems, ...adminNavigationItems],

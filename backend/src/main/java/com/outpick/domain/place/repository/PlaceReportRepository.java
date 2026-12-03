@@ -10,6 +10,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
 public interface PlaceReportRepository extends JpaRepository<PlaceReport, Long> {
+    @org.springframework.data.jpa.repository.Query(value = """
+            SELECT r.* FROM correction_request r JOIN place_report_receipt k
+            ON r.correction_request_id = k.correction_request_id
+            WHERE k.requester_id = :memberId AND k.request_key = :requestId
+            """, nativeQuery = true)
+    Optional<PlaceReport> findByReceipt(long memberId, String requestId);
+    long countByRequesterIdAndCreatedAtAfter(long memberId, java.time.LocalDateTime cutoff);
+
+    Optional<PlaceReport> findFirstByPlaceIdAndRequesterIdAndStatusAndReasonOrderByIdDesc(
+            long placeId, long requesterId, PlaceReport.Status status, String reason);
+
     @EntityGraph(attributePaths = "place")
     Page<PlaceReport> findByRequesterIdOrderByIdDesc(long requesterId, Pageable pageable);
 

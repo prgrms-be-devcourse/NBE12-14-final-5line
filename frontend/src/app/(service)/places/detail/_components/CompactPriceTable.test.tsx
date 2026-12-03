@@ -27,3 +27,17 @@ it('오투 반일과 주간 요금을 대인 평일·주말로 나눈다',()=>{
     {group:'리프트 이용권 · 대인',unit:'반일',day:'평일',amount:55000},{group:'리프트 이용권 · 대인',unit:'반일',day:'주말',amount:65000},
     {group:'리프트 이용권 · 대인',unit:'주간',day:'평일',amount:72000},{group:'리프트 이용권 · 대인',unit:'주간',day:'주말',amount:82000}]);
 });
+
+it('모나용평 원문의 중복 요금을 성인·어린이 열로 한 번 표시한다', () => {
+  render(<CompactPriceTable items={[
+    item('리프트 요금 조사 자료', '성인 요금 자료: 99000 / 어린이 요금 자료: 89000 / 운영시간: 8 · 성인 요금 자료: 79000 / 어린이 요금 자료: 69000 / 운영시간: 4'),
+    item('리프트권', '26/27: 4시간 대인 79000 소인 69000; 6시간 89000/79000; 8시간 99000/89,000원'),
+  ]}/>);
+  const table = within(screen.getByRole('table'));
+  expect(table.getByRole('columnheader', { name: '성인' })).toBeTruthy();
+  expect(table.getByRole('columnheader', { name: '어린이' })).toBeTruthy();
+  const fourHour = within(table.getByRole('rowheader', { name: '4시간' }).closest('tr')!);
+  expect(fourHour.getAllByText('79,000원')).toHaveLength(1);
+  expect(fourHour.getByText('69,000원')).toBeTruthy();
+  expect(screen.getByText('26/27 시즌 참고 요금')).toBeTruthy();
+});
