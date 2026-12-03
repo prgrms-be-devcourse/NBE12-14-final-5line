@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import NotificationMenu from '@/domains/notification/components/NotificationMenu';
+import AdminNotificationMenu from '@/domains/notification/components/AdminNotificationMenu';
 import { useCurrentMember } from '../../hooks/useCurrentMember';
 import { memberShortcutItems } from '../../navigation/accountNavigationItems';
 import { returnPath } from '../authReturn';
@@ -65,6 +66,7 @@ export default function MemberProfileMenu() {
         </Link>
       ))}
       {memberStatus === 'member' && member && <NotificationMenu key={member.id} memberId={member.id} iconClassName={iconClassName} />}
+      {memberStatus === 'admin' && member && <AdminNotificationMenu key={member.id} adminId={member.id} iconClassName={iconClassName} />}
       <div
         className="relative"
         ref={menuRef}

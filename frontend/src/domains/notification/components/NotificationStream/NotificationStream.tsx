@@ -2,10 +2,13 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { adminOperatingChangesKey } from '@/domains/admin/queries/adminOperatingChangeQueries';
+import { adminPlaceReportsKey } from '@/domains/admin/queries/adminPlaceReportQueries';
 import { useCurrentMember } from '@/domains/member/hooks/useCurrentMember';
 import { currentMemberQuery } from '@/domains/member/queries/currentMemberQuery';
 import ActionToast from '@/shared/components/ActionToast';
 import { openNotificationStream } from '../../api/notificationApi';
+import { adminNotificationKey, adminWorkCountsKey } from '../../queries/adminNotificationQueries';
 import { notificationInboxKey } from '../../queries/notificationQueries';
 
 const TOAST_DURATION_MS = 5_000;
@@ -29,10 +32,11 @@ function readReplayIds(data: string): unknown[] {
 
 export default function NotificationStream() {
   const { data: member } = useCurrentMember();
-  return member?.role === 'USER' ? <MemberNotificationStream key={member.id} memberId={member.id} /> : null;
+  if (!member || (member.role !== 'USER' && member.role !== 'ADMIN')) return null;
+  return <AccountNotificationStream key={`${member.role}:${member.id}`} memberId={member.id} role={member.role} />;
 }
 
-function MemberNotificationStream({ memberId }: { memberId: number }) {
+function AccountNotificationStream({ memberId, role }: { memberId: number; role: 'USER' | 'ADMIN' }) {
   const queryClient = useQueryClient();
   const [toast, setToast] = useState<{ sequence: number; message: string } | null>(null);
 
@@ -54,7 +58,18 @@ function MemberNotificationStream({ memberId }: { memberId: number }) {
     }
 
     function refreshInbox() {
-      void queryClient.invalidateQueries({ queryKey: notificationInboxKey(memberId) });
+      const queryKey = role === 'ADMIN' ? adminNotificationKey(memberId) : notificationInboxKey(memberId);
+      void queryClient.invalidateQueries({ queryKey });
+    }
+
+    function refreshAdminWork(type?: 'OPERATING_REVIEW' | 'PLACE_REPORT') {
+      void queryClient.invalidateQueries({ queryKey: adminWorkCountsKey });
+      if (!type || type === 'OPERATING_REVIEW') {
+        void queryClient.invalidateQueries({ queryKey: adminOperatingChangesKey });
+      }
+      if (!type || type === 'PLACE_REPORT') {
+        void queryClient.invalidateQueries({ queryKey: adminPlaceReportsKey });
+      }
     }
 
     function showPending() {
@@ -71,7 +86,7 @@ function MemberNotificationStream({ memberId }: { memberId: number }) {
         const member = await queryClient.fetchQuery({ ...currentMemberQuery, staleTime: 0, retry: false });
         const cachedMember = queryClient.getQueryData(currentMemberQuery.queryKey);
         if (stream === closedStream && member?.id === memberId && cachedMember?.id === memberId
-          && cachedMember.role === 'USER') {
+          && cachedMember.role === role) {
           connect();
         }
       } catch {
@@ -80,7 +95,7 @@ function MemberNotificationStream({ memberId }: { memberId: number }) {
     }
 
     function connect() {
-      const connection = openNotificationStream(lastId);
+      const connection = openNotificationStream(lastId, role);
       stream = connection;
 
       connection.addEventListener('ready', event => {
@@ -89,6 +104,7 @@ function MemberNotificationStream({ memberId }: { memberId: number }) {
         ready = true;
         attemptedReplacement = false;
         refreshInbox();
+        if (role === 'ADMIN') refreshAdminWork();
         showPending();
       });
 
@@ -96,6 +112,7 @@ function MemberNotificationStream({ memberId }: { memberId: number }) {
         if (stream !== connection || !(event instanceof MessageEvent) || !advanceCursor(event.lastEventId)) return;
         pendingCount++;
         refreshInbox();
+        if (role === 'ADMIN') refreshAdminWork();
         showPending();
       });
 
@@ -106,6 +123,18 @@ function MemberNotificationStream({ memberId }: { memberId: number }) {
           if (advanceCursor(id)) pendingCount++;
         }
       });
+
+      if (role === 'ADMIN') {
+        connection.addEventListener('work-changed', event => {
+          if (stream !== connection || !(event instanceof MessageEvent)) return;
+          try {
+            const type = JSON.parse(event.data)?.type;
+            if (type === 'OPERATING_REVIEW' || type === 'PLACE_REPORT') refreshAdminWork(type);
+          } catch {
+            // 잘못된 업무 신호는 무시하고 다음 연결에서 최신 업무를 조회한다.
+          }
+        });
+      }
 
       connection.onerror = () => {
         if (stream !== connection) return;
@@ -122,7 +151,7 @@ function MemberNotificationStream({ memberId }: { memberId: number }) {
       connection?.close();
       document.removeEventListener('visibilitychange', showPending);
     };
-  }, [memberId, queryClient]);
+  }, [memberId, queryClient, role]);
 
   useEffect(() => {
     if (!toast) return;

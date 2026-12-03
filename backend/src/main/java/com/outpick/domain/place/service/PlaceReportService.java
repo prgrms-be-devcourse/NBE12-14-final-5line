@@ -2,6 +2,8 @@ package com.outpick.domain.place.service;
 
 import com.outpick.domain.member.entity.MemberRole;
 import com.outpick.domain.member.service.MemberService;
+import com.outpick.domain.notification.repository.AdminNotificationStore;
+import com.outpick.domain.notification.service.AdminWorkChanged;
 import com.outpick.domain.place.dto.PlaceReportResolutionRequest;
 import com.outpick.domain.place.dto.PlaceReportResponse;
 import com.outpick.domain.place.entity.PlacePublishStatus;
@@ -12,6 +14,7 @@ import com.outpick.domain.place.repository.PlaceRepository;
 import com.outpick.global.error.BusinessException;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,9 +29,11 @@ public class PlaceReportService {
     private final com.outpick.domain.member.repository.MemberRepository memberRows;
     private final PlaceRepository places;
     private final PlaceReportRepository reports;
+    private final AdminNotificationStore notifications;
+    private final ApplicationEventPublisher events;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
-    /** 공개 상태를 확인하고 제보만 저장합니다. 장소 공개 상태 변경과 같은 행 잠금을 사용합니다. */
+    /** 장소 공개 상태를 확인하고 제보와 관리자 알림 이벤트를 함께 저장합니다. */
     @Transactional
     public PlaceReportResponse create(long memberId, long placeId, String reason, java.util.UUID requestId) {
         memberRows.lockById(memberId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -54,7 +59,9 @@ public class PlaceReportService {
                     if (reports.countByRequesterIdAndCreatedAtAfter(memberId, now.minusHours(1)) >= 20) {
                         throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
                     }
-                    return reports.save(new PlaceReport(place, memberId, normalized, now));
+                    var saved = reports.save(new PlaceReport(place, memberId, normalized, now));
+                    notifications.recordPlaceReport(saved.getId());
+                    return saved;
                 });
         if (key != null) {
             var now = LocalDateTime.now();
@@ -108,6 +115,7 @@ public class PlaceReportService {
                     description == null ? place.getIntroduce() : description.isEmpty() ? null : description,
                     changes.address() == null ? place.getAddress() : changes.address());
         }
+        events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.PLACE_REPORT));
         return PlaceReportResponse.from(report);
     }
 

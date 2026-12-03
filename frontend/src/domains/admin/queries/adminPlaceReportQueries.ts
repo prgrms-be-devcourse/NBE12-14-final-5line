@@ -2,7 +2,8 @@ import { queryOptions } from '@tanstack/react-query';
 import type { PlaceReport } from '@/domains/place/api/placeReportApi';
 import { getAdminPlaceReport, getAdminPlaceReports } from '../api/adminPlaceReportApi';
 
-export const adminPlaceReportListKey = ['admin', 'place-reports', 'list'] as const;
+export const adminPlaceReportsKey = ['admin', 'place-reports'] as const;
+export const adminPlaceReportListKey = [...adminPlaceReportsKey, 'list'] as const;
 
 export function adminPlaceReportListQuery(page: number, status: PlaceReport['status'] | '') {
   return queryOptions({
@@ -13,7 +14,7 @@ export function adminPlaceReportListQuery(page: number, status: PlaceReport['sta
 
 export function adminPlaceReportDetailQuery(id: number) {
   return queryOptions({
-    queryKey: ['admin', 'place-reports', 'detail', id],
+    queryKey: [...adminPlaceReportsKey, 'detail', id],
     queryFn: ({ signal }) => getAdminPlaceReport(id, signal),
   });
 }

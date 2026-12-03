@@ -26,8 +26,8 @@ export type OperatingChangeResolution = {
 
 const path = '/api/v1/admin/place-operating-changes';
 
-export async function getOperatingChanges(page: number, signal: AbortSignal) {
-  const { data } = await apiClient.get<OperatingChangePage>(path, { params: { page, size: 20 }, signal });
+export async function getOperatingChanges(page: number, signal: AbortSignal, placeId?: number) {
+  const { data } = await apiClient.get<OperatingChangePage>(path, { params: { page, size: 20, placeId }, signal });
   return data;
 }
 

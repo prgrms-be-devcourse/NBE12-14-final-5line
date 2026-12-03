@@ -20,6 +20,13 @@ const member = { id: 9, role: 'USER' } as const;
 const api = 'https://api.outpick.test/api/v1';
 const inboxUrl = `${api}/members/me/notifications`;
 
+function renderAdminSidebar(operatingReviewPlaces = 0, placeReports = 0) {
+  server.use(http.get(`${api}/admin/notifications/work-counts`, () => HttpResponse.json({ operatingReviewPlaces, placeReports })));
+  render(<QueryClientProvider client={createQueryClient()}>
+    <AccountSidebar member={{ id: 1, role: 'ADMIN' }} />
+  </QueryClientProvider>);
+}
+
 describe('공통 사이드바', () => {
   it('일반 회원에게 공통 메뉴만 표시하고 현재 페이지를 강조한다', () => {
     vi.mocked(usePathname).mockReturnValue('/mypage/favorites');
@@ -80,7 +87,7 @@ describe('공통 사이드바', () => {
   ])('운영자에게 두 메뉴를 표시하고 %s에서 %s 항목만 강조한다', (pathname, label) => {
     vi.mocked(usePathname).mockReturnValue(pathname);
 
-    render(<AccountSidebar member={{ id: 1, role: 'ADMIN' }} />);
+    renderAdminSidebar();
 
     const menu = within(screen.getByRole('navigation', { name: '관리자 메뉴' }));
     const commonMenu = within(screen.getByRole('navigation', { name: '공통 메뉴' }));
@@ -94,8 +101,15 @@ describe('공통 사이드바', () => {
   it('장소 상세에서 장소 관리 메뉴를 강조한다', () => {
     vi.mocked(usePathname).mockReturnValue('/admin/places/detail/');
 
-    render(<AccountSidebar member={{ id: 1, role: 'ADMIN' }} />);
+    renderAdminSidebar();
 
     expect(screen.getByRole('link', { name: '장소 관리', current: 'location' })).toBeTruthy();
+  });
+
+  it('검수 장소 수와 미처리 제보 건수를 각각 표시한다', async () => {
+    vi.mocked(usePathname).mockReturnValue('/admin/place-reports/');
+    renderAdminSidebar(1, 2);
+    expect(await screen.findByRole('link', { name: /운영 정보 검수.*미처리\s+1곳/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /오류 제보.*미처리\s+2건/, current: 'page' })).toBeTruthy();
   });
 });

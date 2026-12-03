@@ -14,6 +14,7 @@ import type { PlaceReport, PlaceReportPage } from '@/domains/place/api/placeRepo
 import DataTable from '@/shared/components/DataTable';
 import StatusBadge, { type StatusBadgeTone } from '@/shared/components/StatusBadge';
 import { ApiError } from '@/shared/lib/http/apiError';
+import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
 
 const path = '/admin/place-reports/';
 const statuses = {
@@ -186,6 +187,7 @@ function ResolutionForm({ detail }: { detail: AdminPlaceReportDetail }) {
       await Promise.all([
         client.invalidateQueries({ queryKey: adminPlaceReportDetailQuery(report.id).queryKey }),
         client.invalidateQueries({ queryKey: adminPlaceReportListKey }),
+        client.invalidateQueries({ queryKey: adminWorkCountsKey }),
       ]);
     },
     onSettled: async (updated, error) => {

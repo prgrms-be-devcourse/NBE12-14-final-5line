@@ -1,5 +1,10 @@
 package com.outpick.domain.place.importer;
 
+import com.outpick.domain.member.entity.Member;
+import com.outpick.domain.member.repository.MemberRepository;
+import com.outpick.domain.notification.repository.AdminNotificationStore;
+import com.outpick.domain.notification.service.AdminNotificationProcessor;
+import com.outpick.domain.notification.service.AdminNotificationScheduler;
 import com.outpick.domain.place.entity.PlacePublishStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
@@ -19,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+@SpringBootTest(properties = {"spring.jpa.hibernate.ddl-auto=validate", "outpick.admin-notifications.poll-delay=1h"})
 @Testcontainers
 class TourOperatingCandidateStoreTests {
     @Container @ServiceConnection
@@ -28,19 +34,23 @@ class TourOperatingCandidateStoreTests {
     @Autowired TourOperatingInfoWriter operatingWriter;
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactionManager;
+    @Autowired AdminNotificationStore notifications;
+    @Autowired AdminNotificationProcessor notificationProcessor;
+    @Autowired AdminNotificationScheduler notificationScheduler;
+    @Autowired MemberRepository members;
 
     @Test
     @DisplayName("동시에 감지한 동일 변경은 한 건만 저장하고 공개 운영 정보를 유지한다")
     void storesIdenticalPendingChangesOnceUnderConcurrentRuns() throws Exception {
         long placeId = publishedPlace("301");
-        var store = new TourOperatingCandidateStore(jdbc, transactionManager);
+        var store = new TourOperatingCandidateStore(jdbc, transactionManager, notifications);
         var before = jdbc.queryForMap("SELECT * FROM place_operating_info WHERE place_id = ?", placeId);
         var first = candidate(placeId, "301", "09:00", "10:00\n~18:00");
         var equivalent = candidate(placeId, "301", "09:00", "10:00 ~18:00");
         var ready = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
-            var task1 = pool.submit(() -> { ready.await(); return store.save(List.of(first)); });
-            var task2 = pool.submit(() -> { ready.await(); return store.save(List.of(equivalent)); });
+            var task1 = pool.submit(() -> { ready.await(); return store.saveScheduled(List.of(first)); });
+            var task2 = pool.submit(() -> { ready.await(); return store.saveScheduled(List.of(equivalent)); });
             ready.countDown();
             assertThat(List.of(task1.get(15, TimeUnit.SECONDS), task2.get(15, TimeUnit.SECONDS)))
                     .containsExactlyInAnyOrder(new TourOperatingCandidateStore.Summary(1, 0, 0),
@@ -58,6 +68,7 @@ class TourOperatingCandidateStoreTests {
                         .isIn("10:00\n~18:00", "10:00 ~18:00"));
         assertThat(jdbc.queryForMap("SELECT * FROM place_operating_info WHERE place_id = ?", placeId))
                 .isEqualTo(before);
+        assertThat(notificationEvents(placeId)).hasSize(1);
     }
 
     @Test
@@ -67,7 +78,7 @@ class TourOperatingCandidateStoreTests {
         long hidden = publishedPlace("303");
         jdbc.update("UPDATE place_operating_info SET operating_hours = '08:00' WHERE place_id = ?", changed);
         jdbc.update("UPDATE place SET publish_status = ? WHERE place_id = ?", PlacePublishStatus.HIDDEN.getCode(), hidden);
-        var store = new TourOperatingCandidateStore(jdbc, transactionManager);
+        var store = new TourOperatingCandidateStore(jdbc, transactionManager, notifications);
 
         assertThat(store.save(List.of(candidate(changed, "302", "09:00", "10:00"),
                 candidate(hidden, "303", "09:00", "10:00"))))
@@ -89,12 +100,13 @@ class TourOperatingCandidateStoreTests {
                 List.of(new TourOperatingChangeReport.FieldChange("openingPeriod", "12월~2월", "12월~3월"),
                         new TourOperatingChangeReport.FieldChange("feeInfo", "60,000원", "65,000원")));
 
-        var store = new TourOperatingCandidateStore(jdbc, transactionManager);
+        var store = new TourOperatingCandidateStore(jdbc, transactionManager, notifications);
         assertThat(store.save(List.of(candidate))).isEqualTo(new TourOperatingCandidateStore.Summary(2, 0, 0));
         assertThat(jdbc.queryForList("SELECT field_name FROM place_operating_change_candidate WHERE place_id = ?",
                 String.class, placeId)).containsExactlyInAnyOrder("openingPeriod", "feeInfo");
         assertThat(jdbc.queryForMap("SELECT opening_period, fee_info FROM place_operating_info WHERE place_id = ?",
                 placeId)).containsEntry("opening_period", "12월~2월").containsEntry("fee_info", "60,000원");
+        assertThat(notificationEvents(placeId)).isEmpty();
     }
 
     @Test
@@ -102,7 +114,7 @@ class TourOperatingCandidateStoreTests {
     void doesNotReopenAnIdenticalRejectedCandidate() {
         long placeId = publishedPlace("305");
         var candidate = candidate(placeId, "305", "09:00", "10:00");
-        var store = new TourOperatingCandidateStore(jdbc, transactionManager);
+        var store = new TourOperatingCandidateStore(jdbc, transactionManager, notifications);
         assertThat(store.save(List.of(candidate)).saved()).isEqualTo(1);
         jdbc.update("""
                 UPDATE place_operating_change_candidate SET decision = 'REJECTED', resolved_at = NOW()
@@ -111,6 +123,73 @@ class TourOperatingCandidateStoreTests {
 
         assertThat(store.save(List.of(candidate))).isEqualTo(new TourOperatingCandidateStore.Summary(0, 1, 0));
         assertThat(store.save(List.of(candidate(placeId, "305", "09:00", "11:00"))).saved()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("정기 비교는 새 후보를 장소별 이벤트로 묶고 커밋된 이벤트를 관리자별로 한 번 처리한다")
+    void createsOneEventPerPlaceAndRetriesAdminFanOut() throws Exception {
+        long firstPlace = publishedPlace("306");
+        long secondPlace = publishedPlace("307");
+        var first = new TourOperatingChangeReport.Candidate(firstPlace, "테스트 시설", "306",
+                "https://example.com/previous", "https://www.data.go.kr/data/15101578/openapi.do",
+                List.of(new TourOperatingChangeReport.FieldChange("operatingHours", "09:00", "10:00"),
+                        new TourOperatingChangeReport.FieldChange("restDays", null, "매주 월요일")));
+        var second = candidate(secondPlace, "307", "09:00", "11:00");
+        var store = new TourOperatingCandidateStore(jdbc, transactionManager, notifications);
+        var transaction = new TransactionTemplate(transactionManager);
+
+        transaction.executeWithoutResult(status -> {
+            assertThat(store.saveScheduled(List.of(first)).saved()).isEqualTo(2);
+            status.setRollbackOnly();
+        });
+        assertThat(notificationEvents(firstPlace)).isEmpty();
+        assertThat(jdbc.queryForList("SELECT candidate_id FROM place_operating_change_candidate WHERE place_id = ?",
+                Long.class, firstPlace)).isEmpty();
+
+        assertThat(store.saveScheduled(List.of(first, second)).saved()).isEqualTo(3);
+        assertThat(store.saveScheduled(List.of(first, second)).duplicate()).isEqualTo(3);
+        var firstEvents = notificationEvents(firstPlace);
+        var secondEvents = notificationEvents(secondPlace);
+        assertThat(firstEvents).hasSize(1);
+        assertThat(secondEvents).hasSize(1);
+        long firstEvent = firstEvents.getFirst();
+        long secondEvent = secondEvents.getFirst();
+        var firstAdmin = members.saveAndFlush(Member.createAdmin("review-event-a@example.com", "운영자A", "test"));
+        var secondAdmin = members.saveAndFlush(Member.createAdmin("review-event-b@example.com", "운영자B", "test"));
+        var user = members.saveAndFlush(new Member("review-event-user@example.com", "일반회원", "test"));
+
+        transaction.executeWithoutResult(status -> {
+            notificationProcessor.process(firstEvent);
+            status.setRollbackOnly();
+        });
+        assertThat(recipients(firstEvent)).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT task_status FROM admin_notification_event WHERE event_id = ?",
+                String.class, firstEvent)).isEqualTo("PENDING");
+
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var firstWorker = pool.submit(notificationScheduler::processPendingEvents);
+            var secondWorker = pool.submit(notificationScheduler::processPendingEvents);
+            firstWorker.get(15, TimeUnit.SECONDS);
+            secondWorker.get(15, TimeUnit.SECONDS);
+        }
+        assertThat(recipients(firstEvent)).contains(firstAdmin.getId(), secondAdmin.getId())
+                .doesNotContain(user.getId()).doesNotHaveDuplicates();
+        assertThat(recipients(secondEvent)).containsExactlyElementsOf(recipients(firstEvent));
+        assertThat(jdbc.queryForList("""
+                SELECT event_id FROM admin_notification_event
+                WHERE event_id IN (?, ?) AND task_status = 'COMPLETED' AND processed_at IS NOT NULL
+                """, Long.class, firstEvent, secondEvent)).containsExactlyInAnyOrder(firstEvent, secondEvent);
+    }
+
+    private List<Long> notificationEvents(long placeId) {
+        return jdbc.queryForList("""
+                SELECT event_id FROM admin_notification_event WHERE event_type = 'OPERATING_REVIEW' AND target_id = ?
+                """, Long.class, placeId);
+    }
+
+    private List<Long> recipients(long eventId) {
+        return jdbc.queryForList("SELECT recipient_user_id FROM admin_notification WHERE event_id = ? ORDER BY recipient_user_id",
+                Long.class, eventId);
     }
 
     private long publishedPlace(String contentId) {

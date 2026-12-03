@@ -46,4 +46,20 @@ describe('운영 정보 검수 화면', () => {
     expect(card.queryByRole('region', { name: '이용요금' })).toBeNull();
     expect(card.getByRole('region', { name: '이용시간' })).toBeTruthy();
   });
+
+  it('알림의 대상 장소에 대기 후보가 없으면 안내와 전체 검수 목록을 표시한다', async () => {
+    const pending = {
+      candidateId: 3, field: 'operatingHours', previousValue: '09:00', newValue: '10:00',
+      previousSourceUrl: 'https://example.com/previous', newSourceUrl: 'https://example.com/next',
+      detectedAt: '2026-12-02T10:00:00',
+    };
+    vi.mocked(getOperatingChanges).mockImplementation(async (page, _signal, placeId) => placeId
+      ? { items: [], page, size: 20, totalElements: 0 }
+      : { items: [{ placeId: 8, placeName: '다른 검수 장소', candidates: [pending] }], page, size: 20, totalElements: 1 });
+    render(<QueryClientProvider client={createQueryClient()}><AdminOperatingChanges placeId={7} /></QueryClientProvider>);
+
+    expect(await screen.findByText(/이 장소에 현재 검수할 후보가 없어요/)).toBeTruthy();
+    expect(await screen.findByRole('article', { name: '다른 검수 장소' })).toBeTruthy();
+    expect(getOperatingChanges).toHaveBeenCalledWith(0, expect.any(AbortSignal), 7);
+  });
 });

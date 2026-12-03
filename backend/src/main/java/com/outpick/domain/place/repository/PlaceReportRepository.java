@@ -33,6 +33,8 @@ public interface PlaceReportRepository extends JpaRepository<PlaceReport, Long> 
     @EntityGraph(attributePaths = "place")
     Page<PlaceReport> findByStatusOrderByIdDesc(PlaceReport.Status status, Pageable pageable);
 
+    long countByStatus(PlaceReport.Status status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PlaceReport> findLockedById(long id);
 }

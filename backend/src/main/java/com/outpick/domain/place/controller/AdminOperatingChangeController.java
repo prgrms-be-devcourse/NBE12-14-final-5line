@@ -7,6 +7,7 @@ import com.outpick.domain.place.service.AdminOperatingChangeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,9 +31,10 @@ public class AdminOperatingChangeController {
     public AdminOperatingChangePageResponse pending(
             @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size,
+            @RequestParam(required = false) @Positive Long placeId,
             @AuthenticationPrincipal MemberPrincipal principal) {
         if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
-        return service.pending(principal.memberId(), page, size);
+        return service.pending(principal.memberId(), page, size, placeId);
     }
 
     @PatchMapping("/{candidateId}/resolution")

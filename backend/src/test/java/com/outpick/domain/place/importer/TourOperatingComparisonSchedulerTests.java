@@ -23,10 +23,10 @@ class TourOperatingComparisonSchedulerTests {
         when(client.getOperatingInfo("1")).thenReturn(new TourOperatingSnapshot("1", "10:00", null, null));
         when(client.getOperatingInfo("2")).thenThrow(new TourApiException(TourApiException.Reason.RATE_LIMIT))
                 .thenReturn(new TourOperatingSnapshot("2", "09:00", null, null));
-        when(store.save(anyList())).thenReturn(new TourOperatingCandidateStore.Summary(0, 0, 0));
+        when(store.saveScheduled(anyList())).thenReturn(new TourOperatingCandidateStore.Summary(0, 0, 0));
 
         scheduler.compareAndSave();
-        verify(store).save(List.of(hoursChange()));
+        verify(store).saveScheduled(List.of(hoursChange()));
         verify(reader).updateScheduledCursor(1);
 
         new TourOperatingComparisonScheduler(reader, store, client, 2).compareAndSave();
