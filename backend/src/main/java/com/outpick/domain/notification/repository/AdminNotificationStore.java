@@ -75,9 +75,13 @@ public class AdminNotificationStore {
                 """, Long.class, adminId, afterId, limit);
     }
 
-    public List<Recipient> findRecipientsForEvent(long eventId) {
+    public List<Recipient> findRecipientsWithoutEmailJob(long eventId) {
         return jdbc.query("""
-                SELECT recipient_user_id, notification_id FROM admin_notification WHERE event_id = ?
+                SELECT n.recipient_user_id, n.notification_id
+                FROM admin_notification n
+                WHERE n.event_id = ? AND NOT EXISTS (
+                    SELECT 1 FROM admin_notification_email_job j WHERE j.notification_id = n.notification_id
+                )
                 """, (row, index) -> new Recipient(row.getLong("recipient_user_id"), row.getLong("notification_id")), eventId);
     }
 

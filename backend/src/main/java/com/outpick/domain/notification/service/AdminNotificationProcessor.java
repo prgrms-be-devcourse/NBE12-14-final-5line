@@ -1,5 +1,6 @@
 package com.outpick.domain.notification.service;
 
+import com.outpick.domain.notification.repository.AdminNotificationEmailStore;
 import com.outpick.domain.notification.repository.AdminNotificationStore;
 import com.outpick.domain.notification.service.NotificationStreamDispatch.AdminNotificationsSaved;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AdminNotificationProcessor {
     private final AdminNotificationStore store;
+    private final AdminNotificationEmailStore emailJobs;
+    private final NotificationStreamService streams;
     private final ApplicationEventPublisher events;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -20,6 +23,11 @@ public class AdminNotificationProcessor {
             return;
         }
         store.insertForAdmins(eventId);
+        for (var recipient : store.findRecipientsWithoutEmailJob(eventId)) {
+            if (!streams.hasAdminConnection(recipient.adminId())) {
+                emailJobs.enqueue(recipient.notificationId());
+            }
+        }
         store.complete(eventId);
         events.publishEvent(new AdminNotificationsSaved(eventId));
     }

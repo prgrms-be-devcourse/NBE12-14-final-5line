@@ -422,7 +422,7 @@ class NotificationStreamApiTests {
         var first = open(ADMIN_STREAM, accessCookie(admin(42), Instant.now().plusSeconds(60)), null, null);
         var second = open(ADMIN_STREAM, accessCookie(admin(43), Instant.now().plusSeconds(60)), null, null);
         var memberStream = open(accessCookie(member(44), Instant.now().plusSeconds(60)));
-        when(adminStore.findRecipientsForEvent(101)).thenReturn(List.of(new Recipient(42, 15)));
+        when(adminStore.findRecipientsWithoutEmailJob(101)).thenReturn(List.of(new Recipient(42, 15)));
         var transactions = new TransactionTemplate(new TestTransactionManager());
         transactions.executeWithoutResult(status -> {
             events.publishEvent(new AdminNotificationsSaved(100));
@@ -433,7 +433,7 @@ class NotificationStreamApiTests {
             events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.OPERATING_REVIEW));
             events.publishEvent(new AdminNotificationsSaved(101));
             events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.PLACE_REPORT));
-            verify(adminStore, never()).findRecipientsForEvent(101);
+            verify(adminStore, never()).findRecipientsWithoutEmailJob(101);
         });
 
         var review = "event:work-changed\ndata:{\"type\":\"OPERATING_REVIEW\"}\n";
@@ -449,7 +449,7 @@ class NotificationStreamApiTests {
         }
         assertThat(memberStream.getResponse().getContentAsString())
                 .doesNotContain("event:work-changed", "event:notification\n");
-        verify(adminStore, never()).findRecipientsForEvent(100);
+        verify(adminStore, never()).findRecipientsWithoutEmailJob(100);
     }
 
     private void commitNotifications(long eventId) {

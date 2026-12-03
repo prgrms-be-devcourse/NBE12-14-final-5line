@@ -37,7 +37,7 @@ public class NotificationStreamDispatch {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void onAdminNotificationsSaved(AdminNotificationsSaved event) {
         submit(Channel.ADMIN, () -> {
-            for (var recipient : adminNotificationStore.findRecipientsForEvent(event.eventId())) {
+            for (var recipient : adminNotificationStore.findRecipientsWithoutEmailJob(event.eventId())) {
                 notificationStreamService.sendNotification(Channel.ADMIN, recipient.adminId(), recipient.notificationId());
             }
         });
