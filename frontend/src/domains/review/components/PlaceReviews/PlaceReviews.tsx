@@ -1,5 +1,6 @@
 'use client';
 
+import { loginForCurrentPage } from '@/domains/member/components/authReturn';
 import Link from 'next/link';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import ActionToast from '@/shared/components/ActionToast';
@@ -168,7 +169,7 @@ function PlaceReviewsForPlace({ placeId }: { placeId: number }) {
           <button className={`${actionButtonClassName} bg-[#5147ff] text-white`} type="button" disabled={busy || (!body.trim() && createdReviewId === null)} onClick={() => void save()}>{busy ? '저장 중...' : createdReviewId !== null ? '사진 업로드 다시 시도' : editingId === null ? '후기 등록' : '수정 완료'}</button>
         </div>
       </div> : memberCheckFailed ? <p className={emptyClassName}>로그인 상태를 확인하지 못했어요. 연결 상태를 확인한 뒤 새로고침해 주세요.</p>
-        : <p className={emptyClassName}>후기는 <Link className="font-bold text-[#5147d9]" href="/login/">로그인</Link> 후 작성할 수 있어요.</p>}
+        : <p className={emptyClassName}>후기는 <Link className="font-bold text-[#5147d9]" href={loginForCurrentPage(`/places/detail/?id=${placeId}`)}>로그인</Link> 후 작성할 수 있어요.</p>}
       {error && <p className={`${messageClassName} bg-[#fff0f1] text-[#ab303c]`} role="alert">{error}</p>}
       {notice && <ActionToast message={notice} onDismiss={() => setNotice('')}/>}
       {reviews.length ? <ul className="mt-[18px] list-none p-0">{reviews.map(review => <li key={review.id} className="border-b border-[#e9edf3] py-5">

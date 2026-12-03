@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @SpringBootTest(properties = {
@@ -58,6 +59,8 @@ class AdminOperatingChangeApiTests {
     @Autowired TourOperatingCandidateStore candidateStore;
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManager em;
+    @Autowired java.time.Clock placeClock;
+    @Autowired com.outpick.domain.place.service.VerificationReviewPolicy verification;
 
     @Test
     @DisplayName("비로그인 사용자와 일반 회원은 운영 정보 검수 후보를 조회할 수 없다")
@@ -113,8 +116,8 @@ class AdminOperatingChangeApiTests {
         long candidateId = candidateId(placeId);
         var adminSession = login(admin);
         String body = """
-                {"decision":"APPROVED","reason":"공식 홈페이지 확인"}
-                """;
+                {"decision":"APPROVED","reason":"공식 홈페이지 확인","officialSourceUrl":"https://example.com/official","checkedAt":"%s","officialEvidenceConfirmed":true}
+                """.formatted(java.time.LocalDateTime.now().withNano(0));
         mvc.perform(patch(PATH + "/{id}/resolution", candidateId).cookie(adminSession.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
         resolve(adminSession, candidateId, body).andExpect(status().isNoContent());
@@ -138,11 +141,81 @@ class AdminOperatingChangeApiTests {
         addCandidate(placeId, "feeInfo", "60,000원", "65,000원", false);
 
         resolve(login(admin), candidateId(placeId), """
-                {"decision":"APPROVED"}
-                """).andExpect(status().isNoContent());
+                {"decision":"APPROVED","officialSourceUrl":"https://example.com/official","checkedAt":"%s","officialEvidenceConfirmed":true}
+                """.formatted(java.time.LocalDateTime.now().withNano(0))).andExpect(status().isNoContent());
         em.clear();
         mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.operatingInfo.feeInfo").value("65,000원"));
+    }
+
+    @Test
+    @DisplayName("TourAPI 변경 감지부터 승인, 공개 요금 재검수와 승인 사실 만료까지 이어진다")
+    void detectsApprovesAndExpiresChangedFeeAndConditions() throws Exception {
+        var admin = members.saveAndFlush(Member.createAdmin("fee-workflow@example.com", "운영자", passwords.encode(PASSWORD)));
+        long placeId = place("413", PlacePublishStatus.PUBLISHED);
+        var now = java.time.LocalDateTime.now(placeClock).withNano(0);
+        jdbc.update("UPDATE place_operating_info SET fee_info='60,000원' WHERE place_id=?", placeId);
+        jdbc.update("""
+                INSERT INTO place_price(place_id,price_kind,price_basis,amount_krw,source_kind,source_url,checked_at,
+                    verified_at,verification_status,review_due_at)
+                VALUES (?,'ADMISSION','NORMAL',60000,'OFFICIAL_WEBSITE','https://example.com/old',?,?,'VERIFIED',?)
+                """, placeId, now, now, now.plusDays(30));
+        var client = new TourApiOperatingClient(id -> """
+                {"response":{"header":{"resultCode":"0000"},"body":{"items":{"item":{
+                  "contentid":"413","contenttypeid":"28","usefeeleports":"65,000원","reservation":"온라인 예약",
+                  "expagerange":"만 7세 이상","usetimeleports":"09:00"}}}}}
+                """);
+        var baseline = changeReader.findPublishedAfter(placeId - 1, 1);
+        var changes = new TourOperatingChangeReport().compare(baseline, client, placeId - 1);
+        assertThat(candidateStore.save(changes.candidates()).saved()).isEqualTo(3);
+        assertThat(candidateStore.save(changes.candidates()).duplicate()).isEqualTo(3);
+        var session = login(admin);
+        String approval = """
+                {"decision":"APPROVED","officialSourceUrl":"https://example.com/official","checkedAt":"%s","officialEvidenceConfirmed":true}
+                """.formatted(now);
+        for (String field : List.of("feeInfo", "booking", "restriction")) {
+            long candidateId = jdbc.queryForObject(
+                    "SELECT candidate_id FROM place_operating_change_candidate WHERE place_id=? AND field_name=?",
+                    Long.class, placeId, field);
+            resolve(session, candidateId, approval).andExpect(status().isNoContent());
+        }
+        em.clear();
+        mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.verifiedDetails.operating.feeInfo").value("65,000원"))
+                .andExpect(jsonPath("$.verifiedDetails.operating.booking").value("온라인 예약"))
+                .andExpect(jsonPath("$.verifiedDetails.operating.restriction").value("만 7세 이상"))
+                .andExpect(jsonPath("$.verifiedDetails.prices").isEmpty());
+        mvc.perform(get("/api/v1/places/{id}/verified-details", placeId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.prices").isEmpty());
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM place_verification_audit WHERE place_id=? AND action='FEE_CHANGED'
+                """, Long.class, placeId)).isEqualTo(1);
+        LocalDate visitDate = now.toLocalDate().plusDays(1);
+        jdbc.update("""
+                INSERT INTO place_price(place_id,price_kind,price_basis,amount_krw,source_kind,source_url,
+                    checked_at,valid_from,valid_until)
+                VALUES (?,'ADMISSION','NORMAL',65000,'OFFICIAL_WEBSITE','https://example.com/official',?,?,?)
+                """, placeId, now, now.toLocalDate(), visitDate.plusDays(1));
+        long priceId = jdbc.queryForObject("SELECT MAX(price_id) FROM place_price WHERE place_id=?", Long.class, placeId);
+        String priceIdRevision = jdbc.queryForObject("SELECT review_revision FROM place_price_review_state WHERE price_id=?",String.class,priceId);
+        mvc.perform(patch("/api/v1/admin/places/{id}/prices/{priceId}/review", placeId, priceId)
+                .cookie(session.cookies()).header(session.header(), session.token()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"VERIFIED\",\"revision\":\"" + priceIdRevision + "\"}")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/places").param("query", "테스트 시설"))
+                .andExpect(jsonPath("$.items[0].pricePreview").value("기본 입장료 65,000원"));
+        mvc.perform(get("/api/v1/places/{id}/verified-details", placeId).param("visitDate", visitDate.toString()))
+                .andExpect(jsonPath("$.prices[0].amountKrw").value(65000));
+        jdbc.update("UPDATE place_price SET review_due_at=? WHERE price_id=?", now.minusSeconds(1), priceId);
+        mvc.perform(get("/api/v1/places").param("query", "테스트 시설"))
+                .andExpect(jsonPath("$.items[0].pricePreview").doesNotExist());
+        mvc.perform(get("/api/v1/places/{id}/verified-details", placeId).param("visitDate", visitDate.toString()))
+                .andExpect(jsonPath("$.prices").isEmpty());
+        jdbc.update("UPDATE place_detail_fact SET review_due_at=? WHERE place_id=? AND field_key='feeInfo'", now.minusSeconds(1), placeId);
+        mvc.perform(get("/api/v1/places/{id}/verified-details", placeId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.operating.feeInfo").doesNotExist());
+        verification.expire();
+        assertThat(jdbc.queryForObject("SELECT verification_status FROM place_detail_fact WHERE place_id=? AND field_key='feeInfo'",
+                String.class, placeId)).isEqualTo("NEEDS_REVIEW");
     }
 
     @Test
@@ -156,8 +229,8 @@ class AdminOperatingChangeApiTests {
         jdbc.update("UPDATE place_operating_info SET operating_hours = '11:00' WHERE place_id = ?", placeId);
 
         String approval = """
-                {"decision":"APPROVED"}
-                """;
+                {"decision":"APPROVED","officialSourceUrl":"https://example.com/official","checkedAt":"%s","officialEvidenceConfirmed":true}
+                """.formatted(java.time.LocalDateTime.now().withNano(0));
         resolve(login(member), candidateId, approval).andExpect(status().isForbidden());
         var adminSession = login(admin);
         resolve(adminSession, candidateId, approval).andExpect(status().isConflict());

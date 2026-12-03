@@ -1,0 +1,1 @@
+ALTER TABLE review_image_data ADD COLUMN sanitized BOOLEAN NOT NULL DEFAULT FALSE;

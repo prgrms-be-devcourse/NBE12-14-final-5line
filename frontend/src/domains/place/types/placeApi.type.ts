@@ -9,10 +9,11 @@ export type PlaceSummary = {
   imageSourceUrl?: string | null;
   imageLicense?: string | null;
   pricePreview?: string | null;
+  activityTypes?: string[];
 };
 export type PlacePage = { items: PlaceSummary[]; page: number; size: number; totalElements: number };
 export type PlaceCatalog = {
-  regions: { id: number; name: string }[];
+  regions: { id: number; name: string; aliases?: string[] }[];
   categories: { id: number; name: string; activityTypeIds: number[]; publishedPlaceCount?: number }[];
 };
 export type PlaceSelection = { query: string; category: string; region: string; season: string; environment: string; sort: string };

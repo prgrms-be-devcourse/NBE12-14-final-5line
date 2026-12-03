@@ -25,7 +25,7 @@ function fitPlaces({ api, map }: Pick<MapContext, 'api' | 'map'>, places: PlaceM
   map.setBounds(bounds, 70, 30, 180, 30);
 }
 
-export default function KakaoPlaceMap({ places, totalPlaces, searchingArea = false, selection, onSelect, onBoundsChange, view = null, hasSearchBounds = false, hoveredId = null }: {
+export default function KakaoPlaceMap({ places, totalPlaces, searchingArea = false, selection, onSelect, onBoundsChange, view = null, hasSearchBounds = false, hoveredId = null, fitKey }: {
   hoveredId?: number | null;
   places: PlaceMapItem[];
   totalPlaces?: number;
@@ -34,7 +34,7 @@ export default function KakaoPlaceMap({ places, totalPlaces, searchingArea = fal
   onSelect: (selection: PlaceMapSelection) => void;
   onBoundsChange?: (bounds: PlaceMapBounds, view: PlaceMapView) => void;
   view?: PlaceMapView | null;
-  hasSearchBounds?: boolean;
+  hasSearchBounds?: boolean; fitKey?:string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const pins = useRef(new Map<number, Pin>());
@@ -112,7 +112,7 @@ export default function KakaoPlaceMap({ places, totalPlaces, searchingArea = fal
         if (element.clientWidth === 0 || element.clientHeight === 0) return;
         // Wait for the first API result before fitting/searching; otherwise Seoul bounds can hide coastal results.
         if (!fitted && !latest.current.places.length && !latest.current.view && !latest.current.hasSearchBounds) { map.relayout(); return; }
-        const shouldSearch = searchPending || (!fitted && !latest.current.hasSearchBounds);
+        const shouldSearch = searchPending;
         const center = map.getCenter();
         moveWithoutSearch(() => {
           map.relayout();
@@ -126,7 +126,7 @@ export default function KakaoPlaceMap({ places, totalPlaces, searchingArea = fal
             map.setCenter(new api.LatLng(savedView.lat, savedView.lng));
           } else fitPlaces(next, latest.current.places);
         });
-        // 첫 진입에서 잡은 초기 범위나 대기 중인 사용자 조작의 검색만 이어갑니다.
+        // 기존 검색 결과로 지도 범위를 맞추고, 대기 중인 사용자 검색만 이어갑니다.
         if (shouldSearch) {
           startSearch();
           search();
@@ -154,6 +154,14 @@ export default function KakaoPlaceMap({ places, totalPlaces, searchingArea = fal
     previousPlaceCount.current = places.length;
     if (becameReady) context?.fitInitial?.();
   }, [context, places]);
+
+  const lastFit=useRef<string|undefined>(undefined);
+  useEffect(()=>{
+    if(!context||!places.length||fitKey===undefined||lastFit.current===fitKey)return;
+    lastFit.current = fitKey;
+    if (view || hasSearchBounds) return;
+    context.moveWithoutSearch(()=>fitPlaces(context,places));
+  },[context,places,fitKey,view,hasSearchBounds]);
 
   const lat = view?.lat;
   const lng = view?.lng;

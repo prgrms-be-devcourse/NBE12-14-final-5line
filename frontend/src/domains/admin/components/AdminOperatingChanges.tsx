@@ -14,6 +14,8 @@ const fieldLabels: Record<string, string> = {
   contactPhone: '문의전화',
   openingPeriod: '개장 기간',
   feeInfo: '이용요금',
+  booking: '예약 조건',
+  restriction: '이용 제한',
 };
 const button = 'rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50';
 
@@ -38,6 +40,9 @@ export default function AdminOperatingChanges() {
         decision === 'APPROVED'
           ? queryClient.invalidateQueries({ queryKey: placeQueryKeys.detail(placeId), exact: true })
           : undefined,
+        decision === 'APPROVED'
+          ? queryClient.invalidateQueries({ queryKey: ['place-research-details', placeId] })
+          : undefined,
       ]);
     },
   });
@@ -56,6 +61,9 @@ export default function AdminOperatingChanges() {
       </div>}
       {query.data && <>
         <p className="text-sm text-slate-600">검수 대기 {query.data.totalElements}곳</p>
+        {query.data.dailyReview && <p className="text-sm text-slate-600">
+          오늘 내가 승인한 장소 {query.data.dailyReview.reviewedPlaces}곳 · 항목 {query.data.dailyReview.approvedFields}건
+        </p>}
         {query.data.items.length === 0 && <p className="rounded-xl border border-slate-200 p-5">이 페이지에 검수할 후보가 없어요.</p>}
         {query.data.items.map(place => (
           <article key={place.placeId} aria-labelledby={`review-place-${place.placeId}`}
@@ -94,12 +102,15 @@ function CandidateReview({ placeId, candidate, disabled, error, resolve }: {
   resolve: (input: OperatingChangeResolution) => void;
 }) {
   const [reason, setReason] = useState('');
+  const [officialSourceUrl, setOfficialSourceUrl] = useState('');
+  const [checkedAt, setCheckedAt] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
   const field = fieldLabels[candidate.field] ?? candidate.field;
   const reasonId = `review-reason-${candidate.candidateId}`;
   const fieldId = `review-field-${candidate.candidateId}`;
 
   function submit(decision: OperatingChangeResolution['decision']) {
-    resolve({ candidateId: candidate.candidateId, placeId, decision, reason: reason.trim() });
+    resolve({ candidateId: candidate.candidateId, placeId, decision, reason: reason.trim(), officialSourceUrl, checkedAt: checkedAt ? `${checkedAt}:00` : undefined, officialEvidenceConfirmed: confirmed });
   }
 
   return (
@@ -120,11 +131,23 @@ function CandidateReview({ placeId, candidate, disabled, error, resolve }: {
           className="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm"
           onChange={event => setReason(event.target.value)} />
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">확인한 공식 출처
+          <input type="url" value={officialSourceUrl} placeholder="https://" disabled={disabled}
+            className="mt-1 block w-full rounded-lg border border-slate-300 p-2" onChange={e => setOfficialSourceUrl(e.target.value)} />
+        </label>
+        <label className="text-sm">실제 확인 시각
+          <input type="datetime-local" value={checkedAt} disabled={disabled}
+            className="mt-1 block w-full rounded-lg border border-slate-300 p-2" onChange={e => setCheckedAt(e.target.value)} />
+        </label>
+      </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed}
+        disabled={disabled} onChange={e => setConfirmed(e.target.checked)} />공식 원문에서 변경 값을 직접 확인했습니다.</label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex justify-end gap-3">
         <button type="button" className={button} disabled={disabled || !reason.trim()} onClick={() => submit('REJECTED')}>반려</button>
         <button type="button" className={`${button} border-indigo-700 bg-indigo-700 text-white`}
-          disabled={disabled} onClick={() => submit('APPROVED')}>승인</button>
+          disabled={disabled || !confirmed || !checkedAt || !officialSourceUrl.startsWith('https://')} onClick={() => submit('APPROVED')}>승인</button>
       </div>
     </section>
   );

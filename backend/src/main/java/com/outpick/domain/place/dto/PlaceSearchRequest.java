@@ -26,8 +26,10 @@ public record PlaceSearchRequest(
         @DecimalMin("-180") @DecimalMax("180") BigDecimal east,
         @Schema(defaultValue = "0") @Min(0) @Max(1000000) Integer page,
         @Schema(defaultValue = "20") @Min(1) @Max(50) Integer size,
-        @Schema(defaultValue = "name", allowableValues = {"name", "name-desc"})
-        @Pattern(regexp = "name|name-desc", message = "정렬은 name 또는 name-desc여야 합니다.") String sort
+        @Schema(defaultValue = "name", allowableValues = {"name", "name-desc", "distance"})
+        @Pattern(regexp = "name|name-desc|distance", message = "지원하지 않는 정렬입니다.") String sort,
+        @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
+        @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude
 ) {
     public PlaceSearchRequest {
         query = trimmedOrNull(query);
@@ -46,6 +48,10 @@ public record PlaceSearchRequest(
         return south != null && west != null && north != null && east != null
                 && south.compareTo(north) <= 0 && west.compareTo(east) <= 0;
     }
+
+    @Schema(hidden = true)
+    @AssertTrue(message="거리순 정렬에는 위도와 경도를 함께 입력해야 합니다.")
+    public boolean isPositionValid(){return (latitude==null)==(longitude==null)&&(!"distance".equals(sort)||latitude!=null);}
 
     private static String trimmedOrNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();

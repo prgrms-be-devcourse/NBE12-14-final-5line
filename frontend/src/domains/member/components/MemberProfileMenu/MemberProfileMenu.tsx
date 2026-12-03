@@ -2,16 +2,33 @@
 
 import { CircleUserRound } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import NotificationMenu from '@/domains/notification/components/NotificationMenu';
 import { useCurrentMember } from '../../hooks/useCurrentMember';
 import { memberShortcutItems } from '../../navigation/accountNavigationItems';
+import { returnPath } from '../authReturn';
 import { profileMenuItems, type ProfileMenuAudience } from './profileMenuItems';
 
 const profileLinkClassName = 'block hover:bg-[#f3f1ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5147ff]';
 const iconClassName = 'grid size-11 place-items-center rounded-full border border-transparent text-[#16243b] hover:bg-[#f3f1ff] hover:text-[#5147ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5147ff]';
 
-type MemberStatus = 'checking' | 'error' | ProfileMenuAudience;
+const guestActionClassName = 'inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5147ff]';
+
+function GuestActions() {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const next = returnPath(pathname + (search ? '?' + search : '') + (typeof window === 'undefined' ? '' : window.location.hash));
+  const suffix = next ? '?next=' + encodeURIComponent(next) : '';
+  return (
+    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <Link href={'/login/' + suffix} className={`${guestActionClassName} px-1.5 text-[#16243b] hover:text-[#5147ff] sm:px-2`}>로그인</Link>
+      <Link href={'/signup/' + suffix} className={`${guestActionClassName} bg-[#5147ff] px-2.5 text-white hover:bg-[#4036d8] sm:px-4`}>회원가입</Link>
+    </div>
+  );
+}
+
+type MemberStatus = 'checking' | 'error' | 'guest' | ProfileMenuAudience;
 
 /** 현재 회원의 로그인 상태와 역할에 맞춰 헤더의 프로필 링크를 표시합니다. */
 export default function MemberProfileMenu() {
@@ -22,7 +39,7 @@ export default function MemberProfileMenu() {
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const visibleMenuItems = memberStatus === 'checking' || memberStatus === 'error'
+  const visibleMenuItems = memberStatus === 'checking' || memberStatus === 'error' || memberStatus === 'guest'
     ? []
     : profileMenuItems[memberStatus];
 
@@ -36,6 +53,9 @@ export default function MemberProfileMenu() {
     document.addEventListener('pointerdown', closeOnOutsidePress);
     return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
   }, [isOpen]);
+
+  if (memberStatus === 'checking') return <span aria-hidden="true" className="block h-11" />;
+  if (memberStatus === 'guest') return <Suspense><GuestActions /></Suspense>;
 
   return (
     <>
@@ -73,7 +93,6 @@ export default function MemberProfileMenu() {
             shadow-[0_12px_28px_rgb(22_36_59_/_12%)] *:rounded-lg *:px-3 *:py-2.5"
           hidden={!isOpen}
         >
-          {memberStatus === 'checking' && <p role="status">계정 상태를 확인하고 있어요.</p>}
           {memberStatus === 'error' && <p role="alert">계정 정보를 확인하지 못했어요.</p>}
           {visibleMenuItems.map(({ href, label }) => (
             <Link key={href} href={href} className={profileLinkClassName} onClick={() => setIsOpen(false)}>

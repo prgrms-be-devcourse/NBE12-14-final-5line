@@ -1,5 +1,6 @@
 import { setupServer } from 'msw/node';
+import { http, HttpResponse } from 'msw';
 
-// 실제 포트를 여는 서버가 아니라 테스트 프로세스의 HTTP 요청을 가로채는 도구입니다.
-// 공통 기본 응답은 두지 않고 각 테스트에서 server.use()로 필요한 응답을 등록합니다.
-export const server = setupServer();
+// 기존 회원 조회 테스트는 세션이 존재하는 상태를 기본으로 하며 비회원 테스트는 덮어씁니다.
+export const server = setupServer(http.get('*/api/v1/auth/session', () =>
+  HttpResponse.json({ authenticated: true, canRefresh: false })));

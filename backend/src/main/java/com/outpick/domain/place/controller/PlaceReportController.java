@@ -23,7 +23,7 @@ public class PlaceReportController {
     @ResponseStatus(HttpStatus.CREATED)
     public PlaceReportResponse create(@AuthenticationPrincipal MemberPrincipal member,
                                       @PathVariable @Positive long placeId, @Valid @RequestBody CreateRequest request) {
-        return reports.create(member.memberId(), placeId, request.reason());
+        return reports.create(member.memberId(), placeId, request.reason(), request.requestId());
     }
 
     @GetMapping("/members/me/place-reports")
@@ -39,7 +39,7 @@ public class PlaceReportController {
         return reports.detail(member.memberId(), reportId);
     }
 
-    public record CreateRequest(@NotBlank @Size(max = 2000) String reason) {
+    public record CreateRequest(@NotBlank @Size(max = 2000) String reason, java.util.UUID requestId) {
         public CreateRequest {
             reason = reason == null ? null : reason.strip();
         }

@@ -8,9 +8,10 @@ const labels: Record<string, string> = {
   usageRestrictions: '이용 제한', course: '코스', passengerLimit: '탑승 인원',
   liftHours: '리프트 운영', slopes: '슬로프', operatingSeason: '운영 시즌',
   ageRestriction: '연령 제한', guardianRule: '보호자 동반',
+  booking: '예약 조건', restriction: '이용 제한', feeInfo: '공식 이용요금 안내',
 };
 const keys: Record<string, string[]> = {
-  아이스스케이팅: ['freeSkatingHours', 'resurfacingTimes', 'skateRental'],
+  아이스스케이팅: ['freeSkatingHours', 'resurfacingTimes'],
   해수욕장: ['openingDate', 'closingDate', 'swimmingHours', 'amenities', 'safetyInfo'],
   스노클링: ['siteType', 'experiencePrograms', 'coastalTerrain', 'depthRange', 'underwaterVisibility', 'entryExit'],
   워터파크: ['ticketTypes', 'indoorFacilities', 'outdoorFacilities', 'operatingSeason', 'usageRestrictions'],
@@ -32,14 +33,20 @@ export default function PlaceActivityDetailsPanel({ activities, facts, operating
   const visible = [...new Set(activities)].map(name => ({ name, fields: (keys[name] ?? [])
     .filter(key => Object.hasOwn(facts, key) || Object.hasOwn(operating, key)) }))
     .filter(item => item.fields.length > 0);
-  if (visible.length === 0) return null;
+  const confirmedConditions = ['booking', 'restriction', 'feeInfo'].filter(key => (key !== 'feeInfo' || !activities.includes('해수욕장')) && Object.hasOwn(operating, key));
+  if (visible.length === 0 && confirmedConditions.length === 0) return null;
   return <section aria-labelledby="activity-details-heading" className="border-t border-[#e9edf3] py-7">
     <h2 id="activity-details-heading" className="mb-3 text-[18px] font-bold">종목별 확인 정보</h2>
-    {visible.length === 0 ? <p className="text-[13px] text-[#718096]">검증된 종목별 상세정보가 없습니다. 방문 전 공식 안내를 확인하세요.</p> :
-      visible.map(item => <div key={item.name} className="mb-4 rounded-lg border border-[#e9edf3] p-4 text-[13px]">
-        <h3 className="font-bold">{item.name}</h3><dl className="mt-2 space-y-2">{item.fields.map(key =>
-          <div key={key} className="grid grid-cols-[120px_1fr] gap-3"><dt className="text-[#8793a7]">{labels[key]}</dt>
-            <dd className="wrap-anywhere">{display(facts[key] ?? operating[key])}</dd></div>)}</dl>
+    {confirmedConditions.length > 0 && <dl className="mb-4 space-y-2 rounded-lg border border-[#e9edf3] p-4 text-[13px]">
+      {confirmedConditions.map(key => <div key={key} className="grid grid-cols-[120px_1fr] gap-3">
+        <dt className="text-[#8793a7]">{labels[key]}</dt>
+        <dd className="whitespace-pre-line wrap-anywhere">{display(operating[key])}</dd>
       </div>)}
+    </dl>}
+    {visible.map(item => <div key={item.name} className="mb-4 rounded-lg border border-[#e9edf3] p-4 text-[13px]">
+      <h3 className="font-bold">{item.name}</h3><dl className="mt-2 space-y-2">{item.fields.map(key =>
+        <div key={key} className="grid grid-cols-[120px_1fr] gap-3"><dt className="text-[#8793a7]">{labels[key]}</dt>
+          <dd className="wrap-anywhere">{display(facts[key] ?? operating[key])}</dd></div>)}</dl>
+    </div>)}
   </section>;
 }

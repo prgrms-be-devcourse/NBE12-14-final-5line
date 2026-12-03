@@ -149,6 +149,13 @@ public class AuthTokenService {
         }
     }
 
+    public boolean isCurrent(HttpServletRequest request, MemberPrincipal principal) {
+        return authenticate(cookie(request, ACCESS_COOKIE))
+                .map(access -> access.member().getId().equals(principal.memberId())
+                        && access.member().getAuthVersion() == principal.authVersion())
+                .orElse(false);
+    }
+
     record AuthenticatedAccess(Member member, Instant expiresAt) {
     }
 

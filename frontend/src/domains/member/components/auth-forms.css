@@ -31,3 +31,7 @@
 .outpick-auth .u025-f .u025-in:autofill ~ .u025-lab,
 .outpick-auth .u025-f .u025-in:-webkit-autofill ~ .u025-lab { top:6px; font-size:11px; line-height:14px; transform:none; color:var(--ux-ink-2); }
 @media(prefers-reduced-motion:reduce) { .outpick-auth .u025-f .u025-lab { transition:none; } }
+
+.outpick-auth a.social-signin-kakao { color: rgb(0 0 0 / 85%); }
+.outpick-auth a.social-signin-google { color: #1f1f1f; }
+.outpick-auth a.social-signin-naver { color: #fff; }

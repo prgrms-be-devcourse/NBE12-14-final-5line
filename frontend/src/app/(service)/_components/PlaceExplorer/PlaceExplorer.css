@@ -4,18 +4,25 @@
 .outpick-explorer { --ux-accent: #5942FF; --ux-ink: #17172B; --ux-surface: #FFFFFF; --ux-surface-2: #F5F6F8; --ux-line: #ececf2; }
 .outpick-explorer nav[aria-label="활동 카테고리"] { scrollbar-width: none; scroll-snap-type: x proximity; }
 .outpick-explorer nav[aria-label="활동 카테고리"] button { scroll-snap-align: center; }
-@media (max-width: 767px) { .outpick-mobileMapMode aside[aria-label="장소 지도"] { height: calc(100dvh - 290px); min-height: 360px; } }
+@media (max-width: 1023px) { .outpick-mobileMapMode aside[aria-label="장소 지도"] { height: calc(100dvh - 290px); min-height: 360px; } }
 .outpick-placeGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .outpick-placeCard { border: 0; box-shadow: none; border-radius: 14px; }
 .outpick-cardPhoto { transition: outline-color .15s; }
 .outpick-placeCardSelected .outpick-cardPhoto { outline: 2px solid #5942FF; outline-offset: 3px; }
 @media (hover: hover) { .outpick-placeCard:hover h2 { color: #5942FF; } }
-@media (min-width: 768px) and (max-width: 1050px) { .outpick-placeGrid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1024px) and (max-width: 1050px) { .outpick-placeGrid { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 1800px) { .outpick-placeGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 380px) { .outpick-placeGrid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .outpick-cardPhoto { transition: none; } }
 
-@media (max-width: 767px) {
-  .outpick-mobileMapMode .outpick-mobileSheet { position: absolute; inset: auto 0 0; z-index: 4; height: var(--sheet-height); overflow-y: auto; overscroll-behavior: contain; padding-top: 4px; padding-bottom: 90px; border-radius: 20px 20px 0 0; background: white; box-shadow: 0 -3px 18px #17172b12; }
-  .outpick-mobileMapMode main { margin-bottom: 64px; }
+
+.outpick-explorer[data-view="list"] aside[aria-label="장소 지도"],
+.outpick-explorer[data-view="map"] section[aria-labelledby="results-title"] { display: none; }
+.outpick-explorer:not([data-view="auto"]) main { grid-template-columns: minmax(0,1fr); }
+@media (max-width: 1023px) {
+  .outpick-explorer[data-view="auto"] aside[aria-label="장소 지도"] { display: none; }
+  .outpick-explorer[data-view="map"] aside { height: max(60dvh, calc(100dvh - 195px)); min-height: 350px; }
+}
+@media (min-width: 768px) {
+  .outpick-explorer[data-view="list"] .outpick-placeGrid { grid-template-columns: repeat(auto-fill,minmax(230px,1fr)); }
 }

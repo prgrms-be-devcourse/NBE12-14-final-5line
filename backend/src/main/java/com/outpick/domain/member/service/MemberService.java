@@ -59,7 +59,8 @@ public class MemberService {
         String email = rawEmail.trim().toLowerCase(Locale.ROOT);
         Member member = memberRepository.findByEmail(email)
                 .orElseThrow(() -> new BusinessException(MemberErrorCode.INVALID_CREDENTIALS.getErrorCode()));
-        if (!"ACTIVE".equals(member.getStatus()) || !passwordEncoder.matches(password, member.getPasswordHash())) {
+        if (!"ACTIVE".equals(member.getStatus()) || member.getPasswordHash() == null
+                || !passwordEncoder.matches(password, member.getPasswordHash())) {
             throw new BusinessException(MemberErrorCode.INVALID_CREDENTIALS.getErrorCode());
         }
         return member;
@@ -86,9 +87,14 @@ public class MemberService {
     @Transactional
     public void withdraw(Long id, String currentPassword) {
         Member member = findActiveMember(id);
-        if (!passwordEncoder.matches(currentPassword, member.getPasswordHash())) {
+        if (member.getPasswordHash() == null || !passwordEncoder.matches(currentPassword, member.getPasswordHash())) {
             throw new BusinessException(MemberErrorCode.WITHDRAWAL_PASSWORD_MISMATCH.getErrorCode());
         }
+        deleteMember(member);
+    }
+
+    void deleteMember(Member member) {
+        Long id = member.getId();
         passwordResetTokenRepository.deleteAllByMemberId(id);
         refreshTokenRepository.deleteAllByMemberId(id);
         favoriteRepository.deleteAllByMemberId(id);

@@ -18,13 +18,34 @@ describe('장소 사진과 출처', () => {
     expect(screen.getByRole('link', { name: '공공누리 제3유형' }).getAttribute('href')).toContain('licenseType3');
   });
 
-  it('사진이 없거나 전송이 실패하면 대체 일러스트를 표시한다', () => {
-    const view = render(<PlacePhoto place={place} />);
+  it('기존 HTTP 사진은 동일한 HTTPS 원본을 표시한다', () => {
+    const oldUrl = place.representativeImage.replace('https:', 'http:');
+    expect(getPlacePhoto({ ...place, representativeImage: oldUrl })?.url).toBe(place.representativeImage);
+  });
+
+  it('동명이 있는 주소 미등록 시설은 검토한 장소 ID에만 사진을 연결한다', () => {
+    const facility = { ...place, name: '강문해수욕장', representativeImage: null };
+    expect(getPlacePhoto({ ...facility, id: 379 })?.url).toContain('/Gangmun_Beach.jpg');
+    expect(getPlacePhoto({ ...facility, id: 999 })).toBeNull();
+  });
+
+  it('시설 사진이 없거나 실패하면 종목별 기존 샘플을 표시한다', () => {
+    const view = render(<PlacePhoto place={{ ...place, activityTypes: ['스키'] }} />);
     fireEvent.error(screen.getByRole('img'));
-    expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.getByText('OUTPICK · SAMPLE')).toBeTruthy();
-    view.rerender(<PlacePhoto place={{ ...place, representativeImage: null }} />);
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByText('사진 없음')).toBeNull();
+    expect(view.container.querySelector('.outpick-snow')).toBeTruthy();
+    expect(screen.getByText('종목 예시 이미지')).toBeTruthy();
+    view.rerender(<PlacePhoto place={{ ...place, representativeImage: null, activities: [{ activityTypeName: '워터파크' }] }} />);
+    expect(view.container.querySelector('.outpick-water')).toBeTruthy();
+  });
+
+  it('공개 라이선스 사진은 확인한 장소와 주소가 일치할 때만 연결한다', () => {
+    const facility = { ...place, name: '제주레일바이크', representativeImage: null,
+      address: '제주특별자치도 제주시 구좌읍 용눈이오름로 641' };
+    render(<><PlacePhoto place={facility} /><PlacePhotoCredit place={facility} /></>);
+    expect(screen.getByRole('img').getAttribute('src')).toContain('/Jeju_Rail_Bike.jpg');
+    expect(screen.getByRole('link', { name: 'CC BY-SA 3.0' }).getAttribute('href')).toContain('creativecommons.org');
+    expect(getPlacePhoto({ ...facility, address: '다른 주소' })).toBeNull();
   });
 
   it.each([1, 3])('간략 표기에서 제공기관명으로 출처를 연결하고 제%s유형을 표시한다', type => {

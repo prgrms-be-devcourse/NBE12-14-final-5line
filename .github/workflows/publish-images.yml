@@ -137,6 +137,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           TAG_EXISTS: ${{ steps.version.outputs.tag_exists }}
           NEXT_PUBLIC_KAKAO_MAP_JS_KEY: ${{ secrets.NEXT_PUBLIC_KAKAO_MAP_JS_KEY }}
+          OUTPICK_PLACE_BUILD_API_URL: ${{ vars.OUTPICK_PLACE_BUILD_API_URL }}
         run: |
           : "${NEXT_PUBLIC_KAKAO_MAP_JS_KEY:?Set the NEXT_PUBLIC_KAKAO_MAP_JS_KEY repository secret}"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
@@ -168,7 +169,8 @@ jobs:
 
           prepare_image "$backend_image" backend
           prepare_image "$frontend_image" frontend \
-            --build-arg NEXT_PUBLIC_API_BASE_URL=/ --build-arg NEXT_PUBLIC_KAKAO_MAP_JS_KEY
+            --build-arg NEXT_PUBLIC_API_BASE_URL=/ --build-arg NEXT_PUBLIC_KAKAO_MAP_JS_KEY \
+            --build-arg OUTPICK_PLACE_BUILD_API_URL
 
           if [[ "$TAG_EXISTS" == false ]]; then
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \

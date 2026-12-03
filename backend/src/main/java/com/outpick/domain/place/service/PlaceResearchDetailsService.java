@@ -36,11 +36,11 @@ public class PlaceResearchDetailsService {
             for(JsonNode intro:api.path("detailIntro"))extractIntro(result,intro);
             for(JsonNode info:api.path("details"))add(result,info.path("infoname").asString("추가 안내"),info.path("infotext").asString(""),"https://www.data.go.kr/data/15101578/openapi.do","");
         }
-        for(var row:jdbc.queryForList("SELECT field_key,value_json,source_url,checked_at,verification_status FROM place_detail_fact WHERE place_id=? AND verification_status='NEEDS_REVIEW'",id)) {
+        for(var row:jdbc.queryForList("SELECT field_key,value_json,source_url,checked_at,verification_status FROM place_detail_fact WHERE place_id=? AND verification_status='NEEDS_REVIEW' AND review_due_at IS NULL",id)) {
             String key=Objects.toString(row.get("field_key"),"");
             if(LABELS.containsKey(key)||EXTRA_LABELS.containsKey(key))add(result,label(key),text(json.readTree(row.get("value_json").toString())),Objects.toString(row.get("source_url"),""),Objects.toString(row.get("checked_at"),""));
         }
-        for(var row:jdbc.queryForList("SELECT ticket_name,price_kind,age_band,amount_krw,raw_price_text,source_url,checked_at,valid_from,valid_until FROM place_price WHERE place_id=? AND verification_status='NEEDS_REVIEW' AND price_basis='NORMAL'",id)) {
+        for(var row:jdbc.queryForList("SELECT ticket_name,price_kind,age_band,amount_krw,raw_price_text,source_url,checked_at,valid_from,valid_until FROM place_price WHERE place_id=? AND verification_status='NEEDS_REVIEW' AND price_basis='NORMAL' AND review_due_at IS NULL AND (valid_from IS NULL OR valid_from <= CURRENT_DATE) AND (valid_until IS NULL OR valid_until >= CURRENT_DATE)",id)) {
             String amount=row.get("amount_krw")==null?"금액 미확인":row.get("amount_krw")+"원";
             String detail=Objects.toString(row.get("raw_price_text"),amount)+" · 적용 기간 "+Objects.toString(row.get("valid_from"),"미확인")+" ~ "+Objects.toString(row.get("valid_until"),"미확인");
             add(result,Objects.toString(row.get("ticket_name"),Objects.toString(row.get("price_kind"),"요금")),detail,Objects.toString(row.get("source_url"),""),Objects.toString(row.get("checked_at"),""));

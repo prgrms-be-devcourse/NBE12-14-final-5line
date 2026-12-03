@@ -1,6 +1,5 @@
 import type { PlaceSearchFilters } from './place-list.type';
 
-export const categories = ['전체', '수상', '산악', '항공', '스키·보드', '체험', '실내'];
 export const seasons = ['봄', '여름', '가을', '겨울'];
 
 export const defaultFilters: PlaceSearchFilters = {
@@ -23,13 +22,15 @@ function optionName(value: string | null, fallback = '') {
 
 /** 화면에서 지원하지 않는 URL 값은 기본 조건으로 해석합니다. */
 export function readPlaceSearchParams(params: Pick<URLSearchParams, 'get'>): PlaceSearchFilters {
+  const category = params.get('category');
+  const legacyEnvironment = allowedValue(category, ['실내', '실외']);
   return {
     query: (params.get('query') ?? '').trim(),
-    category: params.get('category') === '스노클링' ? '전체' : optionName(params.get('category'), '전체'),
+    category: category === '스노클링' || legacyEnvironment ? '전체' : optionName(category, '전체'),
     region: optionName(params.get('region')),
     season: allowedValue(params.get('season'), seasons),
-    environment: allowedValue(params.get('environment'), ['실내', '실외']),
-    sort: allowedValue(params.get('sort'), ['name', 'name-desc'], 'name'),
+    environment: allowedValue(params.get('environment'), ['실내', '실외'], legacyEnvironment),
+    sort: allowedValue(params.get('sort'), ['name', 'name-desc', 'distance'], 'name'),
   };
 }
 
@@ -56,6 +57,14 @@ export function changePlaceSearchFilters(changes: Partial<PlaceSearchFilters>) {
   const { pathname, search, hash } = window.location;
   const params = writePlaceSearchParams(new URLSearchParams(search), changes);
   params.delete('page');
+  const before = readPlaceSearchParams(new URLSearchParams(search));
+  const after = readPlaceSearchParams(params);
+  if (['region', 'category', 'query', 'season', 'environment'].some(key => {
+    const filter = key as keyof PlaceSearchFilters;
+    return before[filter] !== after[filter];
+  })) {
+    for(const key of ['south','north','west','east','lat','lng','level'])params.delete(key);
+  }
   const query = params.toString();
   const nextUrl = `${pathname}${query ? `?${query}` : ''}${hash}`;
   if (nextUrl !== `${pathname}${search}${hash}`) window.history.pushState(null, '', nextUrl);
