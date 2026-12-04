@@ -1,9 +1,7 @@
 package com.outpick.domain.place.service;
 
 import com.outpick.domain.place.dto.PlaceVerifiedDetailsResponse;
-import com.outpick.domain.place.exception.PlaceErrorCode;
 import com.outpick.domain.place.repository.PlaceDetailRepository;
-import com.outpick.global.error.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -36,8 +34,7 @@ public class PlaceVerifiedDetailsService {
 
     public PlaceVerifiedDetailsResponse get(long placeId, LocalDate visitDate) {
         placeId = canonicalResolver.resolve(placeId);
-        places.findPublishedPlace(placeId)
-                .orElseThrow(() -> new BusinessException(PlaceErrorCode.PLACE_NOT_FOUND.getErrorCode()));
+        places.requirePublished(placeId);
         return getForPublishedOn(placeId, visitDate);
     }
 
@@ -121,7 +118,7 @@ public class PlaceVerifiedDetailsService {
                     price.mandatoryExtraCost(), price.residencyCondition(), price.additionalConditions()).toString();
             bestPrices.putIfAbsent(dimension, price);
         }
-        return new PlaceVerifiedDetailsResponse(placeId, operating, activityDetails, tags, facts,
+        return new PlaceVerifiedDetailsResponse(placeId, visitDate, operating, activityDetails, tags, facts,
                 List.copyOf(bestPrices.values()));
     }
 }

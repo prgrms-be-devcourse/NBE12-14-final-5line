@@ -59,6 +59,40 @@ public class PlaceSearchRepository {
 
     public PlacePageResponse search(PlaceSearchRequest request) {
         var regionIds = filters.equivalentRegionIds(request.regionId());
+        var types = jdbc.queryForList("""
+                SELECT t.activity_type_id FROM activity_type t
+                JOIN activity_category c ON c.activity_category_id=t.activity_category_id
+                WHERE t.name IN (:types) AND c.name IN (:categories)
+                """, Map.of("types", PlaceFilterService.PUBLIC_ACTIVITY_TYPES,
+                        "categories", PlaceFilterService.PUBLIC_CATEGORIES), Long.class);
+        if (!request.activityTypeIds().isEmpty()) types.retainAll(request.activityTypeIds());
+        boolean includeTotal = !Boolean.FALSE.equals(request.includeTotal());
+        if (types.isEmpty()) return new PlacePageResponse(List.of(), request.page(), request.size(),
+                includeTotal ? 0L : null, false);
+        int offset = Math.multiplyExact(request.page(), request.size());
+        int fetch = request.size() + 1;
+        // Every point within this spherical cap outranks every point outside it.
+        // Only accept a complete page; sparse areas, null coordinates and deep pages use global order.
+        boolean cap = "distance".equals(request.sort()) && offset < 200;
+        var found = fetchPage(request, regionIds, types, cap, offset, fetch);
+        if (cap && found.size() < fetch) found = fetchPage(request, regionIds, types, false, offset, fetch);
+        boolean hasNext = found.size() == fetch;
+        var pageItems = hasNext ? found.subList(0, request.size()) : found;
+        var previews = pricePreviews(pageItems);
+        var activities = activityTypes(pageItems, request.activityTypeIds());
+        var items = pageItems.stream().map(item -> item.withDiscoveryDetails(
+                previews.get(item.id()), activities.getOrDefault(item.id(), List.of()))).toList();
+
+        Long total = null;
+        if (includeTotal) {
+            total = !hasNext && (offset == 0 || !items.isEmpty())
+                    ? (long) offset + items.size() : count(request, regionIds, types);
+        }
+        return new PlacePageResponse(items, request.page(), request.size(), total, hasNext);
+    }
+
+    private List<PlaceSummaryResponse> fetchPage(PlaceSearchRequest request, List<Long> regionIds,
+            List<Long> types, boolean cap, int offset, int fetch) {
         var cb = entityManager.getCriteriaBuilder();
         var query = cb.createQuery(PlaceSummaryResponse.class);
         var place = query.from(Place.class);
@@ -66,7 +100,7 @@ public class PlaceSearchRepository {
         query.select(cb.construct(PlaceSummaryResponse.class,
                 place.get("id"), place.get("name"), place.get("address"), place.get("latitude"), place.get("longitude"),
                 image.get("url"), image.get("attribution"), image.get("sourceUrl"), image.get("licenseType")));
-        query.where(predicates(request, regionIds, cb, query, place));
+        var conditions = predicates(request, regionIds, types, cb, query, place);
         var nameOrder = "name-desc".equals(request.sort()) ? cb.desc(place.get("name")) : cb.asc(place.get("name"));
         if("distance".equals(request.sort())) {
             var lat=cb.function("radians",Double.class,place.get("latitude"));
@@ -76,23 +110,28 @@ public class PlaceSearchRepository {
             var cosine=cb.sum(cb.prod(cb.function("sin",Double.class,lat),Math.sin(userLat)),
                 cb.prod(cb.prod(cb.function("cos",Double.class,lat),Math.cos(userLat)),
                     cb.function("cos",Double.class,cb.diff(lng,userLng))));
+            if (cap) {
+                double radius = 0.5;
+                double origin = request.latitude().doubleValue();
+                // Pad the index range for floating-point rounding at the cap boundary.
+                conditions.add(cb.between(place.get("latitude"), java.math.BigDecimal.valueOf(origin-radius-0.000001),
+                        java.math.BigDecimal.valueOf(origin+radius+0.000001)));
+                conditions.add(cb.greaterThan(cosine, Math.cos(Math.toRadians(radius)) + 1e-12));
+            }
             var missing=cb.<Integer>selectCase().when(cb.or(cb.isNull(place.get("latitude")),cb.isNull(place.get("longitude"))),1).otherwise(0);
             query.orderBy(cb.asc(missing),cb.desc(cosine),cb.asc(place.get("id")));
         } else query.orderBy(nameOrder, cb.asc(place.get("id")));
-        var pageItems = entityManager.createQuery(query)
-                .setFirstResult(Math.multiplyExact(request.page(), request.size()))
-                .setMaxResults(request.size()).getResultList();
-        var previews = pricePreviews(pageItems);
-        var activities = activityTypes(pageItems, request.activityTypeIds());
-        var items = pageItems.stream().map(item -> item.withDiscoveryDetails(
-                previews.get(item.id()), activities.getOrDefault(item.id(), List.of()))).toList();
+        query.where(conditions.toArray(Predicate[]::new));
+        return entityManager.createQuery(query).setFirstResult(offset).setMaxResults(fetch).getResultList();
+    }
 
+    private long count(PlaceSearchRequest request, List<Long> regionIds, List<Long> types) {
+        var cb = entityManager.getCriteriaBuilder();
         var countQuery = cb.createQuery(Long.class);
         var countedPlace = countQuery.from(Place.class);
         countQuery.select(cb.count(countedPlace));
-        countQuery.where(predicates(request, regionIds, cb, countQuery, countedPlace));
-        long total = entityManager.createQuery(countQuery).getSingleResult();
-        return new PlacePageResponse(items, request.page(), request.size(), total);
+        countQuery.where(predicates(request, regionIds, types, cb, countQuery, countedPlace).toArray(Predicate[]::new));
+        return entityManager.createQuery(countQuery).getSingleResult();
     }
 
 
@@ -144,7 +183,7 @@ public class PlaceSearchRepository {
                 });
         return result;
     }
-    private Predicate[] predicates(PlaceSearchRequest request, List<Long> regionIds, CriteriaBuilder cb, AbstractQuery<?> query, Root<Place> place) {
+    private List<Predicate> predicates(PlaceSearchRequest request, List<Long> regionIds, List<Long> types, CriteriaBuilder cb, AbstractQuery<?> query, Root<Place> place) {
         List<Predicate> predicates = new ArrayList<>();
         predicates.add(cb.equal(place.get("publishStatus"), PlacePublishStatus.PUBLISHED));
         if (request.query() != null) {
@@ -166,11 +205,7 @@ public class PlaceSearchRepository {
             var activity = activityQuery.from(PlaceActivity.class);
             List<Predicate> conditions = new ArrayList<>();
             conditions.add(cb.equal(activity.get("place"), place));
-            conditions.add(activity.get("activityType").get("category").get("name")
-                    .in(PlaceFilterService.PUBLIC_CATEGORIES));
-            conditions.add(activity.get("activityType").get("name")
-                    .in(PlaceFilterService.PUBLIC_ACTIVITY_TYPES));
-            if (!request.activityTypeIds().isEmpty()) conditions.add(activity.get("activityType").get("id").in(request.activityTypeIds()));
+            conditions.add(activity.get("activityType").get("id").in(types));
             if (request.environmentType() != null) conditions.add(activity.get("environmentType").in(request.environmentType(), "BOTH", "MIXED"));
             if (request.season() != null) {
                 var seasonQuery = activityQuery.subquery(Integer.class);
@@ -183,7 +218,7 @@ public class PlaceSearchRepository {
             // EXISTS로 장소 행을 늘리지 않아 페이지와 결과 수에 중복이 생기지 않는다.
             predicates.add(cb.exists(activityQuery));
         }
-        return predicates.toArray(Predicate[]::new);
+        return predicates;
     }
 
     private String escapeLike(String value) {

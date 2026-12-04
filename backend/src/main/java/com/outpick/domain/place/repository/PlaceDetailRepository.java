@@ -7,6 +7,8 @@ import com.outpick.domain.place.entity.Place;
 import com.outpick.domain.place.entity.PlaceActivity;
 import com.outpick.domain.place.entity.PlaceActivitySeason;
 import com.outpick.domain.place.entity.PlacePublishStatus;
+import com.outpick.domain.place.exception.PlaceErrorCode;
+import com.outpick.global.error.BusinessException;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -21,15 +23,26 @@ import java.util.stream.Collectors;
 public class PlaceDetailRepository {
     private final EntityManager entityManager;
 
-    public Optional<Place> findPublishedPlace(long placeId) {
-        return entityManager.createQuery("""
-                select p from Place p left join fetch p.representativeImage left join fetch p.operatingInfo
+    private static final String PUBLIC_PLACE = """
                 where p.id = :id and p.publishStatus = :published
                   and exists (select a.id from PlaceActivity a where a.place = p
                     and a.activityType.category.name in :categories
-                    and a.activityType.name in :types
-)
-                """, Place.class)
+                    and a.activityType.name in :types)
+                """;
+
+    public void requirePublished(long id) {
+        var ids = entityManager.createQuery("select p.id from Place p " + PUBLIC_PLACE, Long.class)
+                .setParameter("id", id).setParameter("published", PlacePublishStatus.PUBLISHED)
+                .setParameter("categories", com.outpick.domain.place.service.PlaceFilterService.PUBLIC_CATEGORIES)
+                .setParameter("types", com.outpick.domain.place.service.PlaceFilterService.PUBLIC_ACTIVITY_TYPES)
+                .getResultList();
+        if (ids.isEmpty()) throw new BusinessException(PlaceErrorCode.PLACE_NOT_FOUND.getErrorCode());
+    }
+
+    public Optional<Place> findPublishedPlace(long placeId) {
+        return entityManager.createQuery("""
+                select p from Place p left join fetch p.representativeImage left join fetch p.operatingInfo
+                """ + PUBLIC_PLACE, Place.class)
                 .setParameter("id", placeId).setParameter("published", PlacePublishStatus.PUBLISHED)
                 .setParameter("categories", com.outpick.domain.place.service.PlaceFilterService.PUBLIC_CATEGORIES)
                 .setParameter("types", com.outpick.domain.place.service.PlaceFilterService.PUBLIC_ACTIVITY_TYPES)

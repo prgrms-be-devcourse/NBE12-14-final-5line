@@ -1,0 +1,26 @@
+[
+  {
+    "name": "home",
+    "width": 375,
+    "scrollWidth": 375,
+    "text": "1개 브라우저 탐색 중"
+  },
+  {
+    "name": "place",
+    "width": 375,
+    "scrollWidth": 375,
+    "text": "지금 1개의 브라우저에서 보고 있어요\n\n오늘 조회수\n295\n누적 조회수\n295\n즐겨찾기\n0"
+  },
+  {
+    "name": "home",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "text": "현재\n1개 브라우저 탐색 중"
+  },
+  {
+    "name": "place",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "text": "지금 1개의 브라우저에서 보고 있어요\n\n오늘 조회수\n295\n누적 조회수\n295\n즐겨찾기\n0"
+  }
+]

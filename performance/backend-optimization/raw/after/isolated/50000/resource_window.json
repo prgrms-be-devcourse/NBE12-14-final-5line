@@ -1,0 +1,849 @@
+{
+  "start": {
+    "time": 1796288712.198057,
+    "cgroup": [
+      "usage_usec 19883087",
+      "user_usec 13227881",
+      "system_usec 6655205",
+      "nice_usec 0",
+      "nr_periods 566",
+      "nr_throttled 0",
+      "throttled_usec 0",
+      "nr_bursts 0",
+      "burst_usec 0",
+      "254:0 rbytes=100773888 wbytes=773713920 rios=5803 wios=50265 dbytes=0 dios=0"
+    ],
+    "mysql": [
+      "Innodb_buffer_pool_read_requests\t5213931",
+      "Innodb_buffer_pool_reads\t1077",
+      "Innodb_data_read\t17650176",
+      "Innodb_data_written\t165512704",
+      "Threads_running\t2"
+    ],
+    "transactions": [
+      "542\t19053.01"
+    ]
+  },
+  "end": {
+    "time": 1796288717.2945511,
+    "cgroup": [
+      "usage_usec 22618589",
+      "user_usec 15661369",
+      "system_usec 6957220",
+      "nice_usec 0",
+      "nr_periods 617",
+      "nr_throttled 0",
+      "throttled_usec 0",
+      "nr_bursts 0",
+      "burst_usec 0",
+      "254:0 rbytes=101658624 wbytes=773926912 rios=6013 wios=50282 dbytes=0 dios=0"
+    ],
+    "mysql": [
+      "Innodb_buffer_pool_read_requests\t7363062",
+      "Innodb_buffer_pool_reads\t1079",
+      "Innodb_data_read\t17682944",
+      "Innodb_data_written\t165614592",
+      "Threads_running\t2"
+    ],
+    "transactions": [
+      "559\t19991.21"
+    ]
+  },
+  "sequential_calls": [
+    {
+      "label": "list",
+      "http": 1,
+      "bytes": 7929,
+      "sequential_http_ms": 169.0139170000009,
+      "sql_count": 5,
+      "sql_ms": 139.869,
+      "rows_examined": 185411,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 41,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.5175",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "101.3231",
+          "92775",
+          "21",
+          "0",
+          "21",
+          "77e19996d2fb41b8578aa9901cb59ad5"
+        ],
+        [
+          "statement/sql/select",
+          "1.2641",
+          "10",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.5263",
+          "195",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "36.2378",
+          "92415",
+          "1",
+          "0",
+          "0",
+          "7ec4eb573923d8330104ad57eda2d51a"
+        ]
+      ]
+    },
+    {
+      "label": "distance",
+      "http": 1,
+      "bytes": 5207,
+      "sequential_http_ms": 153.123334,
+      "sql_count": 5,
+      "sql_ms": 107.823,
+      "rows_examined": 144819,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 41,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.3478",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "73.5062",
+          "52221",
+          "21",
+          "0",
+          "21",
+          "ecb9537e2c316fa646e3bf20f0c831a4"
+        ],
+        [
+          "statement/sql/select",
+          "1.3108",
+          "0",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.7613",
+          "167",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "31.8968",
+          "92415",
+          "1",
+          "0",
+          "0",
+          "7ec4eb573923d8330104ad57eda2d51a"
+        ]
+      ]
+    },
+    {
+      "label": "map",
+      "http": 1,
+      "bytes": 8566,
+      "sequential_http_ms": 67.22416700000089,
+      "sql_count": 5,
+      "sql_ms": 49.107,
+      "rows_examined": 55161,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.298",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "0.849",
+          "311",
+          "21",
+          "0",
+          "0",
+          "ae91c0d6be905650a5613749a9dfa432"
+        ],
+        [
+          "statement/sql/select",
+          "0.65",
+          "32",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.366",
+          "188",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "46.9436",
+          "54614",
+          "1",
+          "0",
+          "0",
+          "66e4589b1f767d3d29bab9da4001ea9c"
+        ]
+      ]
+    },
+    {
+      "label": "popular",
+      "http": 1,
+      "bytes": 4184,
+      "sequential_http_ms": 12.278625000000432,
+      "sql_count": 1,
+      "sql_ms": 3.27,
+      "rows_examined": 67,
+      "rows_sent": 30,
+      "tmp_tables": 5,
+      "sort_rows": 60,
+      "events": [
+        [
+          "statement/sql/select",
+          "3.2697",
+          "67",
+          "30",
+          "5",
+          "60",
+          "89556287f8cf963a3a78d780d56cc221"
+        ]
+      ]
+    },
+    {
+      "label": "keyword",
+      "http": 1,
+      "bytes": 6323,
+      "sequential_http_ms": 66.46579200000069,
+      "sql_count": 5,
+      "sql_ms": 43.695,
+      "rows_examined": 51356,
+      "rows_sent": 51,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.5011",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "1.0362",
+          "357",
+          "21",
+          "0",
+          "0",
+          "29d2f6a7dd438b71f66bca460438426d"
+        ],
+        [
+          "statement/sql/select",
+          "1.0116",
+          "43",
+          "1",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.7129",
+          "174",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "40.4328",
+          "50766",
+          "1",
+          "0",
+          "0",
+          "22a54bdd3200df9590c590abf6203390"
+        ]
+      ]
+    },
+    {
+      "label": "list",
+      "http": 1,
+      "bytes": 7929,
+      "sequential_http_ms": 60.91804199999906,
+      "sql_count": 5,
+      "sql_ms": 41.234,
+      "rows_examined": 92708,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.3063",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "0.5196",
+          "72",
+          "21",
+          "0",
+          "0",
+          "77e19996d2fb41b8578aa9901cb59ad5"
+        ],
+        [
+          "statement/sql/select",
+          "0.3882",
+          "10",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.3309",
+          "195",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "39.6894",
+          "92415",
+          "1",
+          "0",
+          "0",
+          "7ec4eb573923d8330104ad57eda2d51a"
+        ]
+      ]
+    },
+    {
+      "label": "distance",
+      "http": 1,
+      "bytes": 5207,
+      "sequential_http_ms": 115.08441600000019,
+      "sql_count": 5,
+      "sql_ms": 87.83,
+      "rows_examined": 138835,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 5684,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.2728",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "45.1758",
+          "46237",
+          "21",
+          "0",
+          "5664",
+          "ecb9537e2c316fa646e3bf20f0c831a4"
+        ],
+        [
+          "statement/sql/select",
+          "0.4124",
+          "0",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.473",
+          "167",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "41.4963",
+          "92415",
+          "1",
+          "0",
+          "0",
+          "7ec4eb573923d8330104ad57eda2d51a"
+        ]
+      ]
+    },
+    {
+      "label": "map",
+      "http": 1,
+      "bytes": 8566,
+      "sequential_http_ms": 74.40683300000117,
+      "sql_count": 5,
+      "sql_ms": 51.94,
+      "rows_examined": 55161,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.4969",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "1.0279",
+          "311",
+          "21",
+          "0",
+          "0",
+          "ae91c0d6be905650a5613749a9dfa432"
+        ],
+        [
+          "statement/sql/select",
+          "0.8718",
+          "32",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.734",
+          "188",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "48.8089",
+          "54614",
+          "1",
+          "0",
+          "0",
+          "66e4589b1f767d3d29bab9da4001ea9c"
+        ]
+      ]
+    },
+    {
+      "label": "popular",
+      "http": 1,
+      "bytes": 4184,
+      "sequential_http_ms": 13.14591699999923,
+      "sql_count": 1,
+      "sql_ms": 2.974,
+      "rows_examined": 67,
+      "rows_sent": 30,
+      "tmp_tables": 5,
+      "sort_rows": 60,
+      "events": [
+        [
+          "statement/sql/select",
+          "2.9745",
+          "67",
+          "30",
+          "5",
+          "60",
+          "89556287f8cf963a3a78d780d56cc221"
+        ]
+      ]
+    },
+    {
+      "label": "keyword",
+      "http": 1,
+      "bytes": 6323,
+      "sequential_http_ms": 60.73145900000121,
+      "sql_count": 5,
+      "sql_ms": 42.858,
+      "rows_examined": 51356,
+      "rows_sent": 51,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.4198",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "1.283",
+          "357",
+          "21",
+          "0",
+          "0",
+          "29d2f6a7dd438b71f66bca460438426d"
+        ],
+        [
+          "statement/sql/select",
+          "0.755",
+          "43",
+          "1",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.5161",
+          "174",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "39.884",
+          "50766",
+          "1",
+          "0",
+          "0",
+          "22a54bdd3200df9590c590abf6203390"
+        ]
+      ]
+    },
+    {
+      "label": "list",
+      "http": 1,
+      "bytes": 7929,
+      "sequential_http_ms": 64.96387500000012,
+      "sql_count": 5,
+      "sql_ms": 45.305,
+      "rows_examined": 92708,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.2583",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "0.5927",
+          "72",
+          "21",
+          "0",
+          "0",
+          "77e19996d2fb41b8578aa9901cb59ad5"
+        ],
+        [
+          "statement/sql/select",
+          "0.705",
+          "10",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.5464",
+          "195",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "43.2025",
+          "92415",
+          "1",
+          "0",
+          "0",
+          "7ec4eb573923d8330104ad57eda2d51a"
+        ]
+      ]
+    },
+    {
+      "label": "distance",
+      "http": 1,
+      "bytes": 5207,
+      "sequential_http_ms": 133.0007920000007,
+      "sql_count": 7,
+      "sql_ms": 112.232,
+      "rows_examined": 138835,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 5684,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.3224",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "65.1067",
+          "46237",
+          "21",
+          "0",
+          "5664",
+          "ecb9537e2c316fa646e3bf20f0c831a4"
+        ],
+        [
+          "statement/sql/select",
+          "0.8071",
+          "0",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.6116",
+          "167",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "44.0519",
+          "92415",
+          "1",
+          "0",
+          "0",
+          "7ec4eb573923d8330104ad57eda2d51a"
+        ],
+        [
+          "statement/sql/select",
+          "0.6",
+          "0",
+          "0",
+          "0",
+          "0",
+          "55c8504873410daf8e5613be70ebf411"
+        ],
+        [
+          "statement/sql/select",
+          "0.7318",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1e94889c162fbb8bc779f61e317c11a0"
+        ]
+      ]
+    },
+    {
+      "label": "map",
+      "http": 1,
+      "bytes": 8566,
+      "sequential_http_ms": 59.01229100000016,
+      "sql_count": 5,
+      "sql_ms": 40.589,
+      "rows_examined": 55161,
+      "rows_sent": 50,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.2375",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "0.702",
+          "311",
+          "21",
+          "0",
+          "0",
+          "ae91c0d6be905650a5613749a9dfa432"
+        ],
+        [
+          "statement/sql/select",
+          "0.7879",
+          "32",
+          "0",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.5126",
+          "188",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "38.3494",
+          "54614",
+          "1",
+          "0",
+          "0",
+          "66e4589b1f767d3d29bab9da4001ea9c"
+        ]
+      ]
+    },
+    {
+      "label": "popular",
+      "http": 1,
+      "bytes": 4184,
+      "sequential_http_ms": 11.316292000000061,
+      "sql_count": 1,
+      "sql_ms": 2.484,
+      "rows_examined": 67,
+      "rows_sent": 30,
+      "tmp_tables": 5,
+      "sort_rows": 60,
+      "events": [
+        [
+          "statement/sql/select",
+          "2.4836",
+          "67",
+          "30",
+          "5",
+          "60",
+          "89556287f8cf963a3a78d780d56cc221"
+        ]
+      ]
+    },
+    {
+      "label": "keyword",
+      "http": 1,
+      "bytes": 6323,
+      "sequential_http_ms": 60.42562499999882,
+      "sql_count": 5,
+      "sql_ms": 37.907,
+      "rows_examined": 51356,
+      "rows_sent": 51,
+      "tmp_tables": 0,
+      "sort_rows": 20,
+      "events": [
+        [
+          "statement/sql/select",
+          "0.4208",
+          "16",
+          "8",
+          "0",
+          "0",
+          "0e620caa34457085a0b6fc829ace57b6"
+        ],
+        [
+          "statement/sql/select",
+          "0.9273",
+          "357",
+          "21",
+          "0",
+          "0",
+          "29d2f6a7dd438b71f66bca460438426d"
+        ],
+        [
+          "statement/sql/select",
+          "0.6663",
+          "43",
+          "1",
+          "0",
+          "0",
+          "725108cbd13a61bcf1a9f199a8b67acc"
+        ],
+        [
+          "statement/sql/select",
+          "0.5073",
+          "174",
+          "20",
+          "0",
+          "20",
+          "995bfa3aa30cdc3d3f17406401cf5bf2"
+        ],
+        [
+          "statement/sql/select",
+          "35.3854",
+          "50766",
+          "1",
+          "0",
+          "0",
+          "22a54bdd3200df9590c590abf6203390"
+        ]
+      ]
+    }
+  ]
+}

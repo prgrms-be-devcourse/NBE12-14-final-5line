@@ -1,3 +1,4 @@
+import { PresenceConnection } from '@/domains/presence/PresenceIndicators';
 import { CompareProvider } from '@/domains/place/comparison/CompareSelection';
 import type { ReactNode } from 'react';
 import NotificationStream from '@/domains/notification/components/NotificationStream/NotificationStream';
@@ -9,6 +10,7 @@ export default function ServiceLayout({ children }: { children: ReactNode }) {
         md:has-[>.outpick-explorer]:grid md:has-[>.outpick-explorer]:h-dvh
         md:has-[>.outpick-explorer]:min-h-0 md:has-[>.outpick-explorer]:grid-rows-[auto_minmax(0,1fr)_auto]">
       <CompareProvider>
+        <PresenceConnection />
         <ServiceHeader />
         {children}
         <NotificationStream />

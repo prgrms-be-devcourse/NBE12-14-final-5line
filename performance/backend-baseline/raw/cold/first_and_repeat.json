@@ -1,0 +1,86 @@
+[
+  {
+    "pass_number": 1,
+    "endpoint": "list",
+    "status": 200,
+    "bytes": 7914,
+    "ms": 679.6051659999999
+  },
+  {
+    "pass_number": 1,
+    "endpoint": "popular",
+    "status": 200,
+    "bytes": 4184,
+    "ms": 1215.1942920000001
+  },
+  {
+    "pass_number": 2,
+    "endpoint": "list",
+    "status": 200,
+    "bytes": 7914,
+    "ms": 163.02033299999997
+  },
+  {
+    "pass_number": 2,
+    "endpoint": "popular",
+    "status": 200,
+    "bytes": 4184,
+    "ms": 1145.4334579999997
+  },
+  {
+    "pass_number": 3,
+    "endpoint": "list",
+    "status": 200,
+    "bytes": 7914,
+    "ms": 171.77470900000014
+  },
+  {
+    "pass_number": 3,
+    "endpoint": "popular",
+    "status": 200,
+    "bytes": 4184,
+    "ms": 1076.4288339999996
+  },
+  {
+    "pass_number": 4,
+    "endpoint": "list",
+    "status": 200,
+    "bytes": 7914,
+    "ms": 160.12083300000057
+  },
+  {
+    "pass_number": 4,
+    "endpoint": "popular",
+    "status": 200,
+    "bytes": 4184,
+    "ms": 1056.578
+  },
+  {
+    "pass_number": 5,
+    "endpoint": "list",
+    "status": 200,
+    "bytes": 7914,
+    "ms": 165.95908299999974
+  },
+  {
+    "pass_number": 5,
+    "endpoint": "popular",
+    "status": 200,
+    "bytes": 4184,
+    "ms": 1050.5012080000001
+  },
+  {
+    "pass_number": 6,
+    "endpoint": "list",
+    "status": 200,
+    "bytes": 7914,
+    "ms": 160.99158299999948
+  },
+  {
+    "pass_number": 6,
+    "endpoint": "popular",
+    "status": 200,
+    "bytes": 4184,
+    "ms": 1119.7858750000007
+  }
+]

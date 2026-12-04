@@ -1,0 +1,13 @@
+{
+  "started": "2026-12-03T10:29:19.305Z",
+  "steps": [
+    {
+      "case": "withdrawn public place",
+      "privateMs": 6918,
+      "existingSubscriptionCleared": true,
+      "newSubscriptionDenied": true,
+      "noExtraViews": true
+    }
+  ],
+  "complete": true
+}

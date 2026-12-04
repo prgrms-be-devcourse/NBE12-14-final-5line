@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="760" height="360" preserveAspectRatio="xMinYMin meet" viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="760" height="360"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-360)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="760" height="360" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="20" y="328" style="font-family: Helvetica-Bold; font-size: 19px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,656) scale(1,-1)">OUTPICK   /   HTTP p95 at 50,000 places</text>
+			<text x="20" y="308" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,616) scale(1,-1)">Guest recommendation: 180 warm requests per version. Search: median of three mixed-run p95s.</text>
+			<text x="20" y="261" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,522) scale(1,-1)">Recommendation</text>
+			<rect x="155" y="264" width="460.0" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="620.0" y="265" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,530) scale(1,-1)">1,395.7 ms</text>
+			<rect x="155" y="247" width="5.403381640599775" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="165.40338164059978" y="248" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,496) scale(1,-1)">16.4 ms</text>
+			<text x="20" y="210" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,420) scale(1,-1)">Place list</text>
+			<rect x="155" y="213" width="460.0" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="620.0" y="214" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,428) scale(1,-1)">199.3 ms</text>
+			<rect x="155" y="196" width="146.57686594130166" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="306.57686594130166" y="197" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,394) scale(1,-1)">63.5 ms</text>
+			<text x="20" y="159" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,318) scale(1,-1)">Map bounds</text>
+			<rect x="155" y="162" width="460.0" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="620.0" y="163" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,326) scale(1,-1)">123.7 ms</text>
+			<rect x="155" y="145" width="244.45028124393866" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="404.45028124393866" y="146" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,292) scale(1,-1)">65.8 ms</text>
+			<text x="20" y="108" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,216) scale(1,-1)">Distance</text>
+			<rect x="155" y="111" width="460.0" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="620.0" y="112" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,224) scale(1,-1)">230.7 ms</text>
+			<rect x="155" y="94" width="239.45350217992393" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="399.45350217992393" y="95" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,190) scale(1,-1)">120.1 ms</text>
+			<text x="20" y="57" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,114) scale(1,-1)">Keyword</text>
+			<rect x="155" y="60" width="460.0" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="620.0" y="61" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,122) scale(1,-1)">140.0 ms</text>
+			<rect x="155" y="43" width="213.03647716069668" height="10" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="373.0364771606967" y="44" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,88) scale(1,-1)">64.8 ms</text>
+			<text x="20" y="15" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,30) scale(1,-1)">Upper: baseline    Lower: optimized    |    Independent linear scale per endpoint, zero origin.</text>
+		</g>
+	</g>
+</svg>

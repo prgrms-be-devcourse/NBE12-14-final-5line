@@ -1,0 +1,13 @@
+{
+  "backend": {
+    "tests": 287,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "backend_suites": 51,
+  "backend_bootjar": true,
+  "frontend_suites": 47,
+  "frontend_passed": 244,
+  "frontend_production_build": true
+}

@@ -1,0 +1,6 @@
+{
+  "guest": 401,
+  "member": 403,
+  "admin": 200,
+  "loggedOut": 401
+}

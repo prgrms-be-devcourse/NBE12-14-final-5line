@@ -254,7 +254,8 @@ class PlaceDetailApiTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.items[0].representativeImage").value(url))
                 .andExpect(jsonPath("$.items[0].imageLicense").value("Type3"));
-        assertThat(stats.getPrepareStatementCount()).isEqualTo(2);
+        // Hibernate reads the single result page with its photo. This last page needs no COUNT.
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test

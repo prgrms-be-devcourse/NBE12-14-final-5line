@@ -1,0 +1,13 @@
+{
+  "started": "2026-12-03T10:36:43.540Z",
+  "steps": [
+    {
+      "case": "HTTPS ticket and WSS through service Nginx",
+      "tlsCertificateVerified": true,
+      "stompConnected": true,
+      "active": 1,
+      "placeActive": 1
+    }
+  ],
+  "complete": true
+}

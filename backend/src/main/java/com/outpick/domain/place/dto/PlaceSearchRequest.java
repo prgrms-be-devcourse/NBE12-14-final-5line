@@ -29,7 +29,8 @@ public record PlaceSearchRequest(
         @Schema(defaultValue = "name", allowableValues = {"name", "name-desc", "distance"})
         @Pattern(regexp = "name|name-desc|distance", message = "지원하지 않는 정렬입니다.") String sort,
         @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
-        @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude
+        @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
+        Boolean includeTotal
 ) {
     public PlaceSearchRequest {
         query = trimmedOrNull(query);
