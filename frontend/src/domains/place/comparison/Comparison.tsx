@@ -14,7 +14,7 @@ import type {VerifiedPlacePrice} from '../types/placeApi.type';
 import KakaoDirectionsButton from '@/app/(service)/_components/PlaceExplorer/KakaoDirectionsButton';
 import {readOperatingSchedule} from '@/app/(service)/places/detail/_components/OperatingScheduleTable';
 import {findResortGuide} from '@/app/(service)/places/slopes/resortGuides';
-type Fact={label:string;text:string;status:string};
+
 const dateToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
 function fareKey(p:VerifiedPlacePrice){
   const {amountKrw,freeOfCharge,sourceUrl,verifiedAt,rawPriceText,validFrom,validUntil,...conditions}=p;
@@ -30,8 +30,7 @@ export default function Comparison(){
   const [origin,setOrigin]=useState<GeolocationCoordinates>();
   const details=useQueries({queries:ids.map(id=>({queryKey:placeQueryKeys.detail(id),queryFn:({signal}:{signal:AbortSignal})=>getPlaceDetail(id,signal),retry:false}))});
   const places=details.flatMap((q,i)=>q.isSuccess&&q.data.id===ids[i]&&q.data.activities.some(a=>normalizeSport(a.activityTypeName)===sport)?[q.data]:[]);
-  const prices=useQueries({queries:places.map(p=>({queryKey:['place-verified-prices',p.id,date],enabled:!!date&&sport!=='해수욕장',queryFn:async({signal}:{signal:AbortSignal})=>(await apiClient.get<{prices:VerifiedPlacePrice[]}>('/api/v1/places/'+p.id+'/verified-details',{params:{visitDate:date},signal})).data.prices}))});
-  const facts=useQueries({queries:places.map(p=>({queryKey:['place-research-details',p.id],queryFn:async({signal}:{signal:AbortSignal})=>(await apiClient.get<Fact[]>('/api/v1/places/'+p.id+'/research-details',{signal})).data}))});
+  const prices=useQueries({queries:places.map(p=>({queryKey:['place-verified-prices',p.id,date],enabled:!!date&&sport!=='해수욕장'&&p.verifiedDetails?.priceDate!==date,queryFn:async({signal}:{signal:AbortSignal})=>(await apiClient.get<{prices:VerifiedPlacePrice[]}>('/api/v1/places/'+p.id+'/verified-details',{params:{visitDate:date},signal})).data.prices}))});
   function locate() {
     if (!navigator.geolocation) {
       setLocationState('unavailable');
@@ -72,9 +71,25 @@ export default function Comparison(){
   for(const key of new Set(schedules.flatMap(schedule=>[...schedule.keys()])))add(key,schedules.map(schedule=>schedule.get(key)));
   add('휴무일',places.map(p=>p.operatingInfo?.restDays));
   if(sport==='스키')add('슬로프',places.map(p=>findResortGuide(p.homepage,p.name)?.slopes.map(s=>[s.name,s.difficulty].filter(Boolean).join(' · ')).join('\n')));
-  const data=facts.map(q=>(q.data??[]).filter(f=>f.status==='VERIFIED'&&/주차|시설|정빙|자유|회차|출발|제한|어트랙션|동반|실내|실외|이용 조건/.test(f.label)));
-  for(const label of new Set(data.flat().map(f=>f.label)))add(label,data.map(items=>items.filter(f=>f.label===label).map(f=>f.text).join('\n')));
-  const fares=prices.map(q=>(q.data??[]).filter(p=>(p.amountKrw!==null&&p.amountKrw>0)||p.freeOfCharge));
+  // The research endpoint only contains NEEDS_REVIEW evidence. Public comparison
+  // uses the verified fields already present on the published detail response.
+  const factLabels: Record<string,string> = {
+    parking:'주차', facilities:'편의시설', resurfacingTimes:'정빙 시간', freeSkatingHours:'자유 이용시간',
+    departures:'출발 회차', restriction:'이용 제한', restrictions:'이용 제한 조건',
+    attractions:'어트랙션', indoorHours:'실내 운영시간', outdoorHours:'실외 운영시간',
+  };
+  for (const [field, label] of Object.entries(factLabels)) {
+    add(label, places.map(p => {
+      const value = p.verifiedDetails?.activityDetails[field] ?? p.verifiedDetails?.operating[field];
+      return typeof value === 'string' ? value : undefined;
+    }));
+  }
+  const fares=places.map((place,i)=>{
+    if (!date || sport==='해수욕장') return [];
+    const embedded=place.verifiedDetails;
+    const values=embedded?.priceDate===date ? embedded.prices : prices[i]?.data;
+    return (values??[]).filter(p=>(p.amountKrw!==null&&p.amountKrw>0)||p.freeOfCharge);
+  });
   const groups=new Map(fares.flat().map(p=>[fareKey(p),p]));
   const labelOf=(p:VerifiedPlacePrice)=>[p.ticketName||p.priceKind,p.ageBand,p.dayType,p.durationMinutes&&p.durationMinutes+'분',p.useCount&&p.useCount+'회',p.passengerCount&&p.passengerCount+'인승',({PERSON:'1인당',VEHICLE:'차량 1대당',EQUIPMENT:'장비당',GROUP:'그룹당'} as Record<string,string>)[p.priceUnit??''],p.seasonLabel,p.equipmentType,p.residencyCondition,typeof p.additionalConditions==='string'&&p.additionalConditions].filter(Boolean).join(' · ');
   for(const [key,p] of groups){
@@ -99,7 +114,7 @@ export default function Comparison(){
         {locationState === 'unavailable' && <span className="text-xs text-slate-600">현재 위치를 가져오지 못했어요</span>}
       </span>
     </div></div>
-    {(facts.some(x=>x.isError)||prices.some(x=>x.isError))&&<p role="alert">일부 이용 정보를 불러오지 못했습니다.</p>}
+    {(prices.some(x=>x.isEnabled && x.isError))&&<p role="alert">일부 이용 정보를 불러오지 못했습니다.</p>}
     <div className="overflow-x-auto"><table style={{minWidth:130+places.length*210}} className="w-full table-fixed border-collapse text-left text-sm leading-6"><caption className="sr-only">장소별 방문 정보 및 이용 조건 비교</caption><thead><tr><th className="sticky left-0 w-32 bg-slate-50 p-3">비교 항목</th>{places.map(p=><th key={p.id} className="min-w-44 bg-slate-50 p-3 align-top"><div className="flex items-start justify-between gap-3">
       <Link className="min-w-0 break-keep py-1 text-[#5147ff] underline-offset-4 hover:underline [overflow-wrap:anywhere]" href={'/places/detail/?id='+p.id}>{p.name}</Link>
       <KakaoDirectionsButton place={p}/>

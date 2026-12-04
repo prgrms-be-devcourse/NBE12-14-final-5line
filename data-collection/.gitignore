@@ -1,0 +1,7 @@
+.env
+raw/
+processed/
+review/
+reports/
+__pycache__/
+.vendor/

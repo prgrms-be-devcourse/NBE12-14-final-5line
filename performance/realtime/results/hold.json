@@ -1,0 +1,71 @@
+{
+  "started": "2026-12-03T10:26:47.464Z",
+  "steps": [
+    {
+      "case": "single place sustained",
+      "target": 50,
+      "epochStart": 1796293612688,
+      "epochEnd": 1796293732897,
+      "observations": [
+        {
+          "at": 1796293622862,
+          "connected": 50
+        },
+        {
+          "at": 1796293632867,
+          "connected": 50
+        },
+        {
+          "at": 1796293642873,
+          "connected": 50
+        },
+        {
+          "at": 1796293652876,
+          "connected": 50
+        },
+        {
+          "at": 1796293662878,
+          "connected": 50
+        },
+        {
+          "at": 1796293672879,
+          "connected": 50
+        },
+        {
+          "at": 1796293682885,
+          "connected": 50
+        },
+        {
+          "at": 1796293692888,
+          "connected": 50
+        },
+        {
+          "at": 1796293702889,
+          "connected": 50
+        },
+        {
+          "at": 1796293712892,
+          "connected": 50
+        },
+        {
+          "at": 1796293722894,
+          "connected": 50
+        },
+        {
+          "at": 1796293732897,
+          "connected": 50
+        }
+      ],
+      "applicationSQL": 259,
+      "startHost": {
+        "threads": 88,
+        "rssKiB": 150576
+      },
+      "endHost": {
+        "threads": 75,
+        "rssKiB": 107568
+      }
+    }
+  ],
+  "complete": true
+}

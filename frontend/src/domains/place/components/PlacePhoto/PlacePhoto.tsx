@@ -4,10 +4,11 @@ import PlaceArtwork from '../PlaceArtwork/PlaceArtwork';
 import type { SamplePlace } from '../../types/samplePlace.type';
 import { useState } from 'react';
 import type { PlaceSummary } from '../../types/placeApi.type';
-import { getLicensedFacilityPhoto } from '../../lib/placeIllustration';
+import { getLicensedFacilityPhoto, type LicensedPlacePhoto } from '../../lib/placeIllustration';
 
-export function getPlacePhoto(place: PlaceSummary) {
+export function getPlacePhoto(place: PlaceSummary): LicensedPlacePhoto | null {
   const licensedPhoto = getLicensedFacilityPhoto(place);
+  if (place.id === 175 && licensedPhoto?.checkedAt) return licensedPhoto;
   try {
     const image = new URL(place.representativeImage ?? '');
     const source = new URL(place.imageSourceUrl ?? '');
@@ -31,21 +32,21 @@ function sampleArtwork(category: string): SamplePlace['artwork'] {
   return 'forest';
 }
 
-function PlaceImage({ url, name, artwork, onPhotoError }: {
-  url?: string;
+function PlaceImage({ photo, name, artwork, onPhotoError }: {
+  photo: LicensedPlacePhoto | null;
   name: string;
   artwork: SamplePlace['artwork'];
   onPhotoError?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
-  if (!url || failed) return <PlaceArtwork artwork={artwork} />;
+  if (!photo || failed) return <PlaceArtwork artwork={artwork} />;
 
-  return <div className="relative aspect-[1.65] w-full overflow-hidden bg-[#f1f3f6]">
+  return <div className="relative flex flex-col aspect-[1.65] w-full overflow-hidden bg-[#f1f3f6]">
     {/* Preserve the original framing of licensed facility photos. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img
-      className="block size-full object-contain"
-      src={url}
+      className="block min-h-0 w-full flex-1 object-contain"
+      src={photo.url}
       alt={`${name} 시설 사진`}
       loading="lazy"
       decoding="async"
@@ -63,23 +64,5 @@ export default function PlacePhoto({ place, category, onPhotoError }: {
   const photo = getPlacePhoto(place);
   const activityNames = place.activityTypes ?? place.activities?.map(activity => activity.activityTypeName) ?? [];
   const artwork = sampleArtwork(category && category !== '전체' ? category : activityNames.join(' '));
-  return <PlaceImage key={photo?.url ?? 'artwork'} url={photo?.url} name={place.name ?? '장소'} artwork={artwork} onPhotoError={onPhotoError}/>;
-}
-
-/** 카드 선택 버튼 밖에 배치해 링크를 중첩하지 않는다. */
-export function PlacePhotoCredit({ place, className = 'mx-3 my-2 text-[11px]/[1.6]', compact = false }: {
-  place: PlaceSummary;
-  className?: string;
-  compact?: boolean;
-}) {
-  const photo = getPlacePhoto(place);
-  if (!photo) return null;
-  const credit = new URL(photo.url).hostname === 'tong.visitkorea.or.kr' ? '© 한국관광공사' : photo.attribution;
-  return <p className={`wrap-anywhere text-[#5b687d] [&>a]:text-[#4552a0] [&>a]:underline [&>a]:underline-offset-2 ${className}`}>
-    {!compact && `${photo.attribution} · `}
-    <a href={photo.source} target="_blank" rel="noopener noreferrer" title={compact ? photo.attribution : undefined}>
-      {compact ? credit : '사진 출처'}
-    </a> ·{' '}
-    <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.licenseLabel}</a>
-  </p>;
+  return <PlaceImage key={photo?.url ?? 'artwork'} photo={photo} name={place.name ?? '장소'} artwork={artwork} onPhotoError={onPhotoError}/>;
 }

@@ -25,7 +25,6 @@ function SlopeMap({ name, page, image, layers }: { name: string; page: string; i
     {image && !imageFailed && <>
       <a href={layers ? page : image} target="_blank" rel="noopener noreferrer" className="relative block min-h-28 overflow-hidden rounded-xl bg-slate-50"
         aria-label={`${name} ${layers ? '공식 슬로프 지도 열기' : '슬로프 지도 원본 크기로 열기'}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- 공식 사이트가 제공하는 원본 안내도이며 확대 링크를 유지한다. */}
         {!loaded && <span role="status" className="absolute inset-0 grid place-items-center text-xs text-slate-600">안내도 불러오는 중…</span>}
         <img onLoad={()=>setLoaded(true)} src={image} alt={`${name} ${localMap ? '슬로프·리프트 참고 지도' : '공식 슬로프 및 리프트 위치 안내도'}`} onError={() => setImageFailed(true)}
           referrerPolicy="no-referrer" className="block h-auto w-full" />

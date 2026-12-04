@@ -12,12 +12,14 @@ import tools.jackson.databind.json.JsonMapper;
 @RequiredArgsConstructor
 @Transactional(readOnly=true)
 public class PlaceResearchDetailsService {
-    private final PlaceDetailService places;
+    private final PlaceCanonicalResolver canonicalResolver;
+    private final com.outpick.domain.place.repository.PlaceDetailRepository places;
     private final JdbcTemplate jdbc;
     private final JsonMapper json=JsonMapper.builder().build();
     public record Evidence(String label,String text,String sourceUrl,String checkedAt,String status) { }
     public List<Evidence> get(long id) {
-        places.getDetail(id);
+        id = canonicalResolver.resolve(id);
+        places.requirePublished(id);
         Map<String,Evidence> result=new LinkedHashMap<>();
         for(String raw:jdbc.queryForList("SELECT raw_evidence FROM place_import_candidate WHERE place_id=? ORDER BY candidate_id",String.class,id)) {
             JsonNode root=json.readTree(raw);

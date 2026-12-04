@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Only facts explicitly verified for the requested date are exposed publicly. */
-public record PlaceVerifiedDetailsResponse(long placeId, Map<String, JsonNode> operating,
+public record PlaceVerifiedDetailsResponse(long placeId, LocalDate priceDate, Map<String, JsonNode> operating,
                                            Map<String, JsonNode> activityDetails, List<String> tags,
                                            List<Fact> facts, List<Price> prices) {
     public PlaceVerifiedDetailsResponse {

@@ -33,7 +33,7 @@ export type PlaceOperatingInfoData = {
 };
 export type PlaceDetailData = PlaceSummary & {
   operatingInfo?: PlaceOperatingInfoData | null;
-  verifiedDetails?: { prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown> } | null;
+  verifiedDetails?: { priceDate?: string; prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown> } | null;
   nameAlias: string | null;
   description: string | null;
   homepage: string | null;

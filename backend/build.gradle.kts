@@ -13,10 +13,6 @@ java {
 	}
 }
 
-repositories {
-	mavenCentral()
-}
-
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -24,6 +20,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-mail")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+	implementation("org.springframework.boot:spring-boot-starter-websocket")
 	implementation("org.flywaydb:flyway-mysql")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
 	compileOnly("org.projectlombok:lombok")
@@ -182,7 +179,16 @@ tasks.register<JavaExec>("comparePlaceOperatingInfo") {
 	javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+tasks.register<JavaExec>("importUnifiedResearch") {
+    group = "application"
+    description = "최종 통합 조사 자료를 기본 Dry Run으로 검수하고 --apply일 때만 로컬 DB에 반영합니다."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.outpick.domain.place.importer.UnifiedResearchImportCommand"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.register<JavaExec>("exportSharedResearch") {
+    group = "application"
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "com.outpick.domain.place.importer.SharedResearchExportCommand"
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }

@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .securityContext(security -> security.securityContextRepository(contexts))
                 .addFilterAfter(new AccessCookieAuthenticationFilter(tokens, contexts), SecurityContextHolderFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/ws").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/presence/ticket").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/signup").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()

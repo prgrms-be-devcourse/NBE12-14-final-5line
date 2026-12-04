@@ -82,6 +82,15 @@ class PlaceSearchApiTests {
     }
 
     @Test
+    void distantOrMissingCoordinatesRemainReachableInSliceMode() throws Exception {
+        var path = "/api/v1/places?sort=distance&latitude=37.37&longitude=128.39&size=1&includeTotal=false";
+        mvc.perform(get(path)).andExpect(jsonPath("$.items[0].id").value(first.getId()))
+                .andExpect(jsonPath("$.hasNext").value(true)).andExpect(jsonPath("$.totalElements").doesNotExist());
+        mvc.perform(get(path + "&page=3")).andExpect(jsonPath("$.items[0].latitude").doesNotExist())
+                .andExpect(jsonPath("$.hasNext").value(false));
+    }
+
+    @Test
     void sitemapReflectsWithdrawalWithoutAnotherBuild() throws Exception {
         String link = "/places/p/" + first.getId() + "/</loc>";
         String publication = "/api/v1/places/" + first.getId() + "/publication";
@@ -113,7 +122,7 @@ class PlaceSearchApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/places'].get.parameters[*].name", containsInAnyOrder(
                         "query", "regionId", "activityTypeIds", "season", "environmentType",
-                        "south", "west", "north", "east", "page", "size", "sort", "latitude", "longitude")));
+                        "south", "west", "north", "east", "page", "size", "sort", "latitude", "longitude", "includeTotal")));
     }
 
     @Test

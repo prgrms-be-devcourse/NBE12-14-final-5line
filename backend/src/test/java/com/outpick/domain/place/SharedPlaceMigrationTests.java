@@ -19,17 +19,29 @@ class SharedPlaceMigrationTests {
         var flyway=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword())
                 .locations("classpath:db/migration","classpath:db/shared-data").load();
         flyway.migrate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("62");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("64");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         try(var connection=java.sql.DriverManager.getConnection(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword());
             var statement=connection.createStatement()) {
+            try (var rows = statement.executeQuery("""
+                    SELECT index_name, GROUP_CONCAT(column_name ORDER BY seq_in_index) AS cols
+                    FROM information_schema.statistics
+                    WHERE table_schema=DATABASE() AND table_name='place'
+                      AND index_name IN ('ix_place_public_name','ix_place_public_coordinates')
+                    GROUP BY index_name ORDER BY index_name
+                    """)) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString("cols")).isEqualTo("publish_status,latitude,longitude");
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString("cols")).isEqualTo("publish_status,name,place_id");
+            }
             try(var rows=statement.executeQuery("""
                     SELECT COUNT(*) FROM information_schema.tables
                     WHERE table_schema = DATABASE()
                       AND table_name IN ('member_interest', 'correction_request', 'refresh_token', 'social_unlink_job',
-                                         'admin_notification_event', 'admin_notification', 'admin_notification_email_job')
+                                         'admin_notification_event', 'admin_notification', 'admin_notification_email_job', 'place_view_day', 'place_view_receipt')
                     """)) {
-                rows.next();assertThat(rows.getInt(1)).isEqualTo(7);
+                rows.next();assertThat(rows.getInt(1)).isEqualTo(9);
             }
             try(var rows=statement.executeQuery("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='place_error_report'")) {
                 rows.next();assertThat(rows.getInt(1)).isZero();

@@ -47,9 +47,11 @@ export default function PhotoCredits() {
       <h2 className="font-semibold">{name}</h2>
       <p className="mt-1 break-words text-sm text-slate-600">{photo.attribution}</p>
       <div className="mt-2 flex flex-wrap gap-x-4 text-sm text-indigo-700 underline">
+        <a href={photo.originalUrl ?? photo.url} target="_blank" rel="noopener noreferrer">사진 원본</a>
         <a href={photo.source} target="_blank" rel="noopener noreferrer">원본 출처</a>
         <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.licenseLabel}</a>
       </div>
+      {photo.checkedAt && <p className="mt-1 text-xs text-slate-600">출처 확인일 <time dateTime={photo.checkedAt}>{photo.checkedAt}</time></p>}
     </li>)}</ul>
   </>;
 }

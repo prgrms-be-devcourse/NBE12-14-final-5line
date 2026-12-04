@@ -14,7 +14,7 @@ if (!['--load', '--push'].includes(outputMode) || !imageTag) {
 }
 
 /** 환경 파일을 실행하지 않고 읽습니다. 개인 .env.local과 셸의 같은 이름 값은 사용하지 않습니다. */
-function readKakaoKey() {
+function readBuildConfig() {
   let config;
   try {
     config = parseEnv(readFileSync(resolve(frontendDirectory, '.env'), 'utf8'));
@@ -28,7 +28,12 @@ function readKakaoKey() {
     console.error(`frontend/.env에 ${keyName}를 설정하세요. 카카오 JavaScript 키를 사용합니다.`);
     process.exit(1);
   }
-  return key;
+  const apiOrigin = process.env.OUTPICK_PLACE_BUILD_API_URL?.trim() || config.OUTPICK_PLACE_BUILD_API_URL?.trim();
+  if (!apiOrigin) {
+    console.error('OUTPICK_PLACE_BUILD_API_URL에 Docker 빌더에서 접근할 수 있는 공개 API 주소를 설정하세요.');
+    process.exit(1);
+  }
+  return { [keyName]: key, OUTPICK_PLACE_BUILD_API_URL: apiOrigin };
 }
 
 // 인자에는 키 이름만 넣고 값은 자식 프로세스 환경으로 전달해 명령 출력에 노출하지 않습니다.
@@ -37,11 +42,13 @@ const result = spawnSync('docker', [
   '--platform', 'linux/amd64,linux/arm64',
   '--build-arg', 'NEXT_PUBLIC_API_BASE_URL=/',
   '--build-arg', keyName,
+  '--build-arg', 'OUTPICK_PLACE_BUILD_API_URL',
+  '--build-arg', `OUTPICK_STATIC_BUILD_RUN=${Date.now()}`,
   '-t', `chocobe/outpick-frontend:${imageTag}`,
   outputMode, './frontend',
 ], {
   cwd: resolve(frontendDirectory, '..'),
-  env: { ...process.env, [keyName]: readKakaoKey() },
+  env: { ...process.env, ...readBuildConfig() },
   stdio: 'inherit',
 });
 

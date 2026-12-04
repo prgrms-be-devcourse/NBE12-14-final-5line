@@ -40,6 +40,19 @@ class RecommendationApiTests {
     private void save(AuthTestClient client,String ids,int expected)throws Exception {
         mvc.perform(client.csrf(put("/api/v1/members/me/interests")).contentType(MediaType.APPLICATION_JSON).content("{\"categoryIds\":"+ids+"}")).andExpect(status().is(expected));
     }
+    @Test
+    void cachedGuestRankingRechecksPublicationAndRefills() throws Exception {
+        long cat = category("스키");
+        long first = place(cat, "첫 장소", 1, 37);
+        long second = place(cat, "다음 장소", 1, 38);
+        var path = "/api/v1/places/recommendations?limit=1&categoryId=" + cat;
+        mvc.perform(get(path)).andExpect(jsonPath("$.items[0].id").value(first));
+        jdbc.update("UPDATE place SET publish_status=0 WHERE place_id=?", first);
+        mvc.perform(get(path)).andExpect(jsonPath("$.items[0].id").value(second));
+        jdbc.update("DELETE FROM place_activity WHERE place_id=?", second);
+        mvc.perform(get(path)).andExpect(jsonPath("$.items",hasSize(0)));
+    }
+
     @Test @DisplayName("관심 종목 중복·없는 카테고리를 거부하고 다른 회원의 관심은 바꾸지 않는다")
     void preferences()throws Exception {
         long cat=category("스키");var a=auth("interest-a@example.com");var b=auth("interest-b@example.com");

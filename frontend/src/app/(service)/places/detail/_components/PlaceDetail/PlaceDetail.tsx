@@ -1,5 +1,6 @@
 'use client';
 
+import { PlacePresence } from '@/domains/presence/PresenceIndicators';
 import Link from 'next/link';
 import './VisitLayout.css';
 import KakaoPlaceMap from '@/domains/place/components/KakaoPlaceMap/KakaoPlaceMap';
@@ -86,6 +87,7 @@ export default function PlaceDetail({ staticId, indexedPlaceIds = [] }: { static
                 <h1 className="mt-1 text-[25px] font-extrabold tracking-[-1.5px] md:text-[clamp(28px,3vw,42px)]">{place.name ?? '이름 미확인'}</h1>
 
                 <div className="mt-2 flex flex-wrap gap-1">{place.activities.map(activity => <span key={activity.placeActivityId} className="rounded-md bg-[#f3f2ff] px-2.5 py-1.5 text-[12px] text-[#6156cc]">{activity.activityTypeName}</span>)}</div>
+                <PlacePresence id={place.id} />
                 <div className="mt-3 flex flex-wrap items-start gap-2">
                   <CompareButton id={place.id} name={place.name} activities={place.activities.map(a=>a.activityTypeName)}/><FavoritePlaceButton placeId={place.id} />
                   <CopyPlaceLinkButton label="장소 링크 복사" path={staticId || indexedPlaceIds.includes(place.id) ? `/places/p/${place.id}/` : `/places/detail/?id=${place.id}`} />

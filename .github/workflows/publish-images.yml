@@ -129,6 +129,17 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag_exists=$tag_exists" >> "$GITHUB_OUTPUT"
 
+      - name: Prepare static export verifier
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install locked verifier dependencies
+        working-directory: frontend
+        run: npm ci
+
       - name: Build and publish backend and frontend images
         id: images
         shell: bash
@@ -139,6 +150,7 @@ jobs:
           NEXT_PUBLIC_KAKAO_MAP_JS_KEY: ${{ secrets.NEXT_PUBLIC_KAKAO_MAP_JS_KEY }}
           OUTPICK_PLACE_BUILD_API_URL: ${{ vars.OUTPICK_PLACE_BUILD_API_URL }}
         run: |
+          : "${OUTPICK_PLACE_BUILD_API_URL:?Set the public place API origin accessible from the release build}"
           : "${NEXT_PUBLIC_KAKAO_MAP_JS_KEY:?Set the NEXT_PUBLIC_KAKAO_MAP_JS_KEY repository secret}"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
@@ -170,7 +182,15 @@ jobs:
           prepare_image "$backend_image" backend
           prepare_image "$frontend_image" frontend \
             --build-arg NEXT_PUBLIC_API_BASE_URL=/ --build-arg NEXT_PUBLIC_KAKAO_MAP_JS_KEY \
-            --build-arg OUTPICK_PLACE_BUILD_API_URL
+            --build-arg OUTPICK_PLACE_BUILD_API_URL \
+            --build-arg OUTPICK_STATIC_BUILD_RUN="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+
+          # Verify the final Nginx image, including a previously published same-revision image.
+          export_dir=$(mktemp -d)
+          export_container=$(docker create "$frontend_image")
+          trap 'docker rm "$export_container" >/dev/null' EXIT
+          docker cp "$export_container:/usr/share/nginx/html/." "$export_dir"
+          (cd frontend && node scripts/verify-static-places.mjs "$export_dir")
 
           if [[ "$TAG_EXISTS" == false ]]; then
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \

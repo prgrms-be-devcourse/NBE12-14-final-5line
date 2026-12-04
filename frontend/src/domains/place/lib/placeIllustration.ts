@@ -1,6 +1,12 @@
 import type { PlaceSummary } from '../types/placeApi.type';
 
-type LicensedPlacePhoto = {
+import collectedPhotos from './collectedPlacePhotos.json';
+
+const collectedById = new Map(collectedPhotos.map(photo => [photo.id, photo]));
+
+export type LicensedPlacePhoto = {
+  originalUrl?: string;
+  checkedAt?: string;
   url: string;
   attribution: string;
   source: string;
@@ -92,6 +98,10 @@ const photos: Record<string, { address: string; photo: LicensedPlacePhoto } | { 
 };
 
 export function getLicensedFacilityPhoto(place: Pick<PlaceSummary, 'id' | 'name' | 'address'>): LicensedPlacePhoto | null {
+  const collected = collectedById.get(place.id);
+  if (collected && collected.name === place.name && (!collected.address || collected.address === place.address?.trim())) {
+    return collected;
+  }
   const entry = place.name && Object.hasOwn(photos, place.name) ? photos[place.name] : null;
   if (!entry) return null;
   const matches = 'address' in entry ? place.address?.trim() === entry.address : place.id === entry.id;

@@ -1,5 +1,6 @@
 'use client';
 
+import { GlobalPresence } from '@/domains/presence/PresenceIndicators';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
@@ -23,7 +24,8 @@ export default function ServiceHeader() {
         <span className="hidden text-[10px] font-normal tracking-normal text-[#8793a7] min-[1101px]:inline">밖으로, 더 멀리</span>
       </Link>
       {isExplorer ? <Suspense><PlaceSearchForm /></Suspense> : <nav aria-label="주 메뉴" className="ml-auto flex gap-3 text-sm sm:gap-5 font-semibold"><Link href="/" className={pathname === '/' ? 'text-[#5942FF]' : ''}>홈</Link><Link href="/explore/">탐색</Link></nav>}
-      <div className="col-start-3 ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+      <div className="col-start-3 ml-auto flex flex-wrap justify-end items-center gap-1 md:gap-2">
+        {!isExplorer && <GlobalPresence />}
         <MemberProfileMenu />
       </div>
     </header>
