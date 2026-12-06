@@ -1,7 +1,8 @@
 import AdminEvidenceEditor from './AdminEvidenceEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
-import { createAdminFact, createAdminPrice, getAdminEvidence, reviewAdminEvidence } from '../../api/adminApi';
+import { createAdminFact, createAdminPrice, reviewAdminEvidence } from '../../api/adminApi';
+import { adminPlaceEvidenceQuery } from '../../queries/adminPlacesQuery';
 import { placeField, placeFieldLabel, placeSecondaryButton } from '../adminPlaceStyles';
 
 type ReviewStatus = 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED';
@@ -9,8 +10,9 @@ const labels: Record<ReviewStatus, string> = { VERIFIED: '검증됨', NEEDS_REVI
 
 export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
   const client = useQueryClient();
-  const key = ['admin', 'places', 'evidence', placeId];
-  const evidence = useQuery({ queryKey: key, queryFn: ({ signal }) => getAdminEvidence(placeId, signal) });
+  const query = adminPlaceEvidenceQuery(placeId);
+  const key = query.queryKey;
+  const evidence = useQuery(query);
   const addPrice = useMutation({ mutationFn: (input: Record<string, unknown>) => createAdminPrice(placeId, input),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: key }); } });
   const addFact = useMutation({ mutationFn: (input: Record<string, unknown>) => createAdminFact(placeId, input),
@@ -45,7 +47,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
       <button key={next} type="button" className={placeSecondaryButton} disabled={review.isPending}
         onClick={() => review.mutate({ kind, id, status: next, revision })}>{labels[next]}</button>)}
   </div>;
-  return <section aria-labelledby="admin-evidence-heading" className="space-y-3">
+  return <section id="admin-place-evidence" aria-labelledby="admin-evidence-heading" className="scroll-mt-24 space-y-3">
     <h4 id="admin-evidence-heading" className="text-sm font-bold">가격·상세정보 검수</h4>
     <p className="text-xs text-slate-600">원본과 적용 기간을 직접 확인한 정보만 검증해 주세요. 미검증 가격은 공개되지 않습니다.</p>
     <details className="rounded-lg border border-slate-200 p-3 text-sm">

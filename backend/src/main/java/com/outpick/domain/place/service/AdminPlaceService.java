@@ -61,6 +61,7 @@ public class AdminPlaceService {
     private final JdbcTemplate jdbc;
     private final PlaceActivityRepository placeActivities;
     private final PlaceFilterService filters;
+    private final PlaceBasicInfoService basicInfo;
 
     public Map<String, Long> summary(long memberId) {
         requireAdmin(memberId);
@@ -128,10 +129,9 @@ public class AdminPlaceService {
     @Transactional
     public AdminPlaceResponse updatePlace(long memberId, long placeId, AdminPlaceBasicUpdateRequest request) {
         requireAdmin(memberId);
-        var place = places.findById(placeId).orElseThrow(() ->
-                new BusinessException(PlaceErrorCode.PLACE_NOT_FOUND.getErrorCode()));
-        place.updateBasicInfo(request.name().strip(), request.description() == null ? null : request.description().strip(),
-                request.address().strip());
+        var place = lockPlace(placeId);
+        basicInfo.update(place, memberId, request.name().strip(), request.address().strip(),
+                request.description() == null ? null : request.description().strip(), request.evidence());
         return AdminPlaceResponse.from(place);
     }
 
@@ -154,14 +154,9 @@ public class AdminPlaceService {
         if (!"OFFICIAL".equals(source.type()) || source.verifiedAt() == null
                 || source.verifiedAt().isAfter(LocalDateTime.now(placeClock))
                 || source.verifiedFields() == null || source.url() == null) return false;
-        try {
-            var uri = java.net.URI.create(source.url());
-            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null
-                    && java.util.Arrays.stream(source.verifiedFields().split(","))
-                    .anyMatch(java.util.Set.of("name", "address", "coordinates")::contains);
-        } catch (IllegalArgumentException invalidUrl) {
-            return false;
-        }
+        return PlaceBasicInfoService.isOfficialUrl(source.url())
+                && java.util.Arrays.stream(source.verifiedFields().split(","))
+                .anyMatch(Set.of("name", "address", "coordinates")::contains);
     }
 
     /**
