@@ -5,11 +5,12 @@ const path = '/api/v1/admin/notifications';
 
 export type AdminNotification = {
   notificationId: number;
-  eventType: 'OPERATING_REVIEW' | 'PLACE_REPORT';
+  eventType: 'OPERATING_REVIEW' | 'PLACE_REPORT' | 'EVIDENCE_RECHECK';
   targetId: number;
   placeName: string | null;
   createdAt: string;
   readAt: string | null;
+  recheckReason?: string | null;
 };
 
 export async function getAdminNotifications(unreadOnly: boolean, beforeId: number | null, signal: AbortSignal) {
@@ -32,7 +33,9 @@ export async function markAllAdminNotificationsRead() {
   await apiClient.patch(`${path}/read-all`, undefined, { headers: await csrfHeader() });
 }
 
+export type AdminWorkCounts = { operatingReviewPlaces: number; evidenceRecheckItems: number; placeReports: number };
+
 export async function getAdminWorkCounts(signal: AbortSignal) {
-  const { data } = await apiClient.get<{ operatingReviewPlaces: number; placeReports: number }>(`${path}/work-counts`, { signal });
+  const { data } = await apiClient.get<AdminWorkCounts>(`${path}/work-counts`, { signal });
   return data;
 }

@@ -1,8 +1,11 @@
 import AdminEvidenceEditor from './AdminEvidenceEditor';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
+import { useEffect } from 'react';
+import { adminEvidenceRechecksKey } from '../../api/adminEvidenceRecheckApi';
 import { createAdminFact, createAdminPrice, reviewAdminEvidence } from '../../api/adminApi';
 import { adminPlaceEvidenceQuery } from '../../queries/adminPlacesQuery';
+import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
 import { placeField, placeFieldLabel, placeSecondaryButton } from '../adminPlaceStyles';
 
 type ReviewStatus = 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED';
@@ -13,6 +16,9 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
   const query = adminPlaceEvidenceQuery(placeId);
   const key = query.queryKey;
   const evidence = useQuery(query);
+  useEffect(() => {
+    if (evidence.isSuccess) document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.();
+  }, [evidence.isSuccess]);
   const addPrice = useMutation({ mutationFn: (input: Record<string, unknown>) => createAdminPrice(placeId, input),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: key }); } });
   const addFact = useMutation({ mutationFn: (input: Record<string, unknown>) => createAdminFact(placeId, input),
@@ -41,7 +47,13 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
   };
   const review = useMutation({ mutationFn: ({ kind, id, status, revision }: { kind: 'prices' | 'facts'; id: number; revision: string; status: ReviewStatus }) =>
     reviewAdminEvidence(placeId, kind, id, status, revision),
-  onSuccess: async () => { await client.invalidateQueries({ queryKey: key }); } });
+  onSuccess: async () => {
+    await Promise.all([client.invalidateQueries({ queryKey: key }),
+      client.invalidateQueries({ queryKey: adminEvidenceRechecksKey }),
+      client.invalidateQueries({ queryKey: adminWorkCountsKey }),
+      client.invalidateQueries({ queryKey: ['places'] }),
+      client.invalidateQueries({ queryKey: ['place-verified-prices', placeId] })]);
+  } });
   const controls = (kind: 'prices' | 'facts', id: number, status: ReviewStatus, revision: string) => <div className="mt-2 flex flex-wrap gap-2">
     {(['VERIFIED', 'NEEDS_REVIEW', 'REJECTED'] as const).filter(next => next !== status).map(next =>
       <button key={next} type="button" className={placeSecondaryButton} disabled={review.isPending}
@@ -95,7 +107,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
     {evidence.data && <>
       <h5 className="text-sm font-semibold">가격 {evidence.data.prices.length}건</h5>
       {evidence.data.prices.length === 0 && <p className="text-sm text-slate-600">등록된 가격이 없어요.</p>}
-      <ul className="space-y-2">{evidence.data.prices.map(price => <li key={price.id} className="min-w-0 rounded-lg border border-slate-200 p-3 text-xs wrap-anywhere">
+      <ul className="space-y-2">{evidence.data.prices.map(price => <li id={`review-price-${price.id}`} key={price.id} className="min-w-0 scroll-mt-24 rounded-lg border border-slate-200 p-3 text-xs wrap-anywhere">
         <strong>{price.ticketName || price.priceKind} · {price.freeOfCharge ? '무료' : price.amountKrw === null ? '금액 미확인' : `${price.amountKrw.toLocaleString()}원`}</strong>
         <p>{price.priceBasis} · {labels[price.status]} · 적용 {price.validFrom ?? '시작 미확인'} ~ {price.validUntil ?? '종료 미확인'}</p>
         <p>출처 {price.sourceUrl ?? '미등록'} · 확인일 {price.checkedAt?.slice(0, 10) ?? '미확인'}</p>
@@ -104,7 +116,7 @@ export default function AdminPlaceEvidence({ placeId }: { placeId: number }) {
       </li>)}</ul>
       <h5 className="text-sm font-semibold">상세·안전정보 {evidence.data.facts.length}건</h5>
       {evidence.data.facts.length === 0 && <p className="text-sm text-slate-600">등록된 상세정보가 없어요.</p>}
-      <ul className="space-y-2">{evidence.data.facts.map(fact => <li key={fact.id} className="min-w-0 rounded-lg border border-slate-200 p-3 text-xs wrap-anywhere">
+      <ul className="space-y-2">{evidence.data.facts.map(fact => <li id={`review-fact-${fact.id}`} key={fact.id} className="min-w-0 scroll-mt-24 rounded-lg border border-slate-200 p-3 text-xs wrap-anywhere">
         <strong>{fact.fieldKey} · {labels[fact.status]}</strong>
         <p>출처 {fact.sourceUrl ?? '미등록'} · 확인일 {fact.checkedAt?.slice(0, 10) ?? '미확인'}</p>
         <p>적용 {fact.validFrom ?? '시작 미확인'} ~ {fact.validUntil ?? '종료 미확인'}</p>

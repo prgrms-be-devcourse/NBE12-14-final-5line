@@ -62,11 +62,7 @@ export default function AdminOperatingChanges({ placeId }: { placeId?: number })
   });
 
   return (
-    <section className="mx-auto max-w-4xl space-y-5">
-      <header>
-        <h1 className="text-3xl font-extrabold tracking-tight">운영 정보 검수</h1>
-        <p className="mt-2 text-sm text-slate-600">이전 값과 새 값을 비교해 주세요. 승인하면 해당 항목이 장소 상세에 반영돼요.</p>
-      </header>
+    <div className="space-y-5">
       {showTarget && <Link href="/admin/operating-changes/" className="inline-block text-sm font-semibold text-indigo-700 hover:underline">
         전체 검수 후보 보기
       </Link>}
@@ -79,9 +75,6 @@ export default function AdminOperatingChanges({ placeId }: { placeId?: number })
       </div>}
       {query.data && <>
         <p className="text-sm text-slate-600">검수 대기 {query.data.totalElements}곳</p>
-        {query.data.dailyReview && <p className="text-sm text-slate-600">
-          오늘 내가 승인한 장소 {query.data.dailyReview.reviewedPlaces}곳 · 항목 {query.data.dailyReview.approvedFields}건
-        </p>}
         {query.data.items.length === 0 && <p className="rounded-xl border border-slate-200 p-5">이 페이지에 검수할 후보가 없어요.</p>}
         {query.data.items.map(place => (
           <article key={place.placeId} aria-labelledby={`review-place-${place.placeId}`}
@@ -108,7 +101,7 @@ export default function AdminOperatingChanges({ placeId }: { placeId?: number })
           </nav>
         )}
       </>}
-    </section>
+    </div>
   );
 }
 

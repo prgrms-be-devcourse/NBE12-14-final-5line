@@ -49,7 +49,11 @@ export default function PlaceDetail({ staticId, indexedPlaceIds = [] }: { static
   const homepage = safeHttpUrl(place?.homepage ?? null);
   const returnUrl = getListReturnUrl(params.get('returnTo'));
   const search = params.toString();
-  const phone = place?.operatingInfo?.contactPhone?.trim();
+  const recheckHints = place?.verifiedDetails?.recheckHints;
+  const verifiedPhone = place?.verifiedDetails?.operating.contactPhone;
+  const phoneNeedsReview = recheckHints?.some(hint => hint.kind === 'OPERATING' || hint.fieldKey === 'contactPhone');
+  const phone = typeof verifiedPhone === 'string' ? verifiedPhone.trim()
+    : phoneNeedsReview ? undefined : place?.operatingInfo?.contactPhone?.trim();
   const phoneHref = phone && /^[+\d\s()-]+$/.test(phone) ? `tel:${phone.replace(/[^+\d]/g, '')}` : null;
   const hideRentals = place?.activities.some(a => ['워터파크', '아이스스케이팅'].includes(a.activityTypeName));
   const registeredPrices = (place?.verifiedDetails?.prices ?? []).filter(p => !(hideRentals && p.priceKind === 'RENTAL'));
@@ -115,10 +119,11 @@ export default function PlaceDetail({ staticId, indexedPlaceIds = [] }: { static
                 {place.activities.some(activity => activity.activityTypeName === '스노클링') &&
                   <FisheryProtectionPanel placeId={place.id} name={place.name} address={place.address}
                     latitude={place.latitude} longitude={place.longitude}
-                    managementPhone={place.operatingInfo?.contactPhone ?? null}
-                    phoneVerified={place.operatingInfo?.verificationStatus === 'VERIFIED'} />}
+                    managementPhone={phone ?? null}
+                    phoneVerified={typeof verifiedPhone === 'string' || (!phoneNeedsReview && place.operatingInfo?.verificationStatus === 'VERIFIED')} />}
                 <ResearchEvidencePanel placeId={place.id} activities={place.activities.map(activity => activity.activityTypeName)} operatingInfo={place.operatingInfo}
                   verifiedFacts={place.verifiedDetails?.facts}
+                  recheckHints={recheckHints}
                   homepage={homepage} placeName={place.name}
                   admissionPanel={!isMarine && (registeredPrices.length > 0 || place.activities.some(activity => ['워터파크','스키','눈썰매'].includes(activity.activityTypeName))) ? <>
                     <PlaceVerifiedPricePanel prices={registeredPrices} />
@@ -179,7 +184,8 @@ export default function PlaceDetail({ staticId, indexedPlaceIds = [] }: { static
               <h2 id="place-sources" className="mb-2 text-xs font-semibold">장소 정보 출처</h2>
               {[...new Map(place.sources.filter(source => safeHttpUrl(source.url) && safeHttpUrl(source.url) !== getPlacePhoto(place)?.source).map(source => [safeHttpUrl(source.url), source])).values()].map(source => <p key={source.sourceRecordId}><a href={safeHttpUrl(source.url)!} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">출처 안내 열기 ↗</a>{source.verifiedAt && <span> · 자료 확인일 <time dateTime={source.verifiedAt}>{source.verifiedAt.replace('T', ' ')}</time></span>}</p>)}
             </section>}
-            <ResearchEvidencePanel placeId={place.id} operatingInfo={place.operatingInfo} verifiedFacts={place.verifiedDetails?.facts} sourcesOnly/>
+            <ResearchEvidencePanel placeId={place.id} operatingInfo={place.operatingInfo} verifiedFacts={place.verifiedDetails?.facts}
+              recheckHints={recheckHints} sourcesOnly/>
           </ReportSectionProvider>
         )}
         <footer className="mt-10 border-t border-[#e9edf3] py-6 text-[11px] text-[#8793a7]"><PhotoFooterLinks placeId={place?.id}/></footer>

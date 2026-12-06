@@ -1,5 +1,5 @@
 import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
-import type { VerifiedPlaceFact } from '@/domains/place/types/placeApi.type';
+import type { PlaceRecheckHint, VerifiedPlaceFact } from '@/domains/place/types/placeApi.type';
 import type { PlaceEvidence } from './CategoryPlaceDetails';
 import { readOperatingSchedule } from './OperatingScheduleTable';
 
@@ -36,15 +36,50 @@ function operatingField(label: string) {
     field.label.replace(/\s/g, '') === withoutScope || field.aliases.includes(withoutScope));
 }
 
+function asText(value: unknown) {
+  const text = value && typeof value === 'object' && 'text' in value ? value.text : value;
+  return typeof text === 'string' ? text : '';
+}
+
+export function visibleRecheckHints(hints: PlaceRecheckHint[], current: VerifiedPlaceFact[]) {
+  return hints.filter(hint => {
+    if (hint.kind !== 'FACT') return true;
+    const label = operatingFields.find(field => field.key === hint.fieldKey)?.label;
+    const previous = label && hint.previousValue ? scopes({ label, text: hint.previousValue,
+      sourceUrl: '', checkedAt: '', status: 'NEEDS_REVIEW' }) : [];
+    return !current.some(fact => fact.fieldKey === hint.fieldKey
+      && (!previous.length || scopes({ label: label ?? '', text: asText(fact.value), sourceUrl: '',
+        checkedAt: '', status: 'VERIFIED' }).some(scope => previous.includes(scope))));
+  });
+}
+
+export function filterRecheckReferences(reference: PlaceEvidence[], hints: PlaceRecheckHint[]) {
+  const previousPrices = hints.filter(hint => hint.kind === 'PRICE' && hint.previousValue);
+  return reference.filter(item => {
+    if (/요금|가격|입장료|이용료|리프트권/.test(item.label)) {
+      const amounts = (item.text.match(/[\d,]+\s*원|무료/g) ?? []).map(amount => amount.replace(/[\s,]/g, ''));
+      const label = item.label.replace(/\s/g, '');
+      const generic = /^(?:이용)?(?:요금|가격)(?:원문|안내)?$/.test(label);
+      if (previousPrices.some(price => amounts.includes(price.previousValue!.replaceAll(',', ''))
+        && ((generic && amounts.length === 1) || (price.label && label.includes(price.label.replace(/\s/g, '')))))) return false;
+    }
+    const field = operatingField(item.label);
+    if (!field) return true;
+    return !hints.some(hint => hint.kind === 'OPERATING'
+      || (hint.kind === 'FACT' && hint.fieldKey === field.key && (!hint.previousValue
+        || scopes({ ...item, label: field.label, text: hint.previousValue }).some(scope => scopes(item).includes(scope)))));
+  });
+}
+
 /** The API already orders current facts by its source and recency policy. */
 export function preferVerifiedOperatingEvidence(reference: PlaceEvidence[], facts: VerifiedPlaceFact[]) {
   const coveredScopes = new Map<string, Set<string>>();
   const approved: PlaceEvidence[] = [];
   for (const fact of facts) {
     const field = operatingFields.find(field => field.key === fact.fieldKey);
-    const value = fact.value && typeof fact.value === 'object' && 'text' in fact.value ? fact.value.text : fact.value;
+    const value = asText(fact.value);
     const sourceUrl = safeHttpUrl(fact.sourceUrl);
-    if (!field || typeof value !== 'string' || !value.trim() || !sourceUrl || !fact.checkedAt) continue;
+    if (!field || !value.trim() || !sourceUrl || !fact.checkedAt) continue;
 
     const item = { label: field.label, text: value, sourceUrl, checkedAt: fact.checkedAt, status: 'VERIFIED' };
     const itemScopes = scopes(item);

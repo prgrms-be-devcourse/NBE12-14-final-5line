@@ -17,6 +17,7 @@ import DataTable from '@/shared/components/DataTable';
 import StatusBadge, { type StatusBadgeTone } from '@/shared/components/StatusBadge';
 import { ApiError } from '@/shared/lib/http/apiError';
 import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
+import { adminEvidenceRechecksKey } from '@/domains/admin/api/adminEvidenceRecheckApi';
 
 const path = '/admin/place-reports/';
 const statuses = {
@@ -225,6 +226,7 @@ function ResolutionForm({ detail }: { detail: AdminPlaceReportDetail }) {
           client.invalidateQueries({ queryKey: adminPlaceDetailQuery(report.placeId).queryKey }),
           client.invalidateQueries({ queryKey: evidenceQuery.queryKey }),
           client.invalidateQueries({ queryKey: adminPlacesKey }),
+          client.invalidateQueries({ queryKey: adminEvidenceRechecksKey }),
         ]);
       }
     },

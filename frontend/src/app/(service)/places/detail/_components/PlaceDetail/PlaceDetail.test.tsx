@@ -30,6 +30,32 @@ describe('DB 장소 상세 화면',()=>{
     expect(await screen.findByRole('heading',{name:'이 장소의 후기'})).toBeTruthy();
     expect(await screen.findByText('이 장소에서 즐거웠어요')).toBeTruthy();
   });
+  it('기한이 지난 시간과 요금은 현재 안내에서 빼고 확인일이 있는 이전 안내로만 표시한다', async () => {
+    server.use(
+      http.get(base + '/1', () => HttpResponse.json({
+        ...body,
+        operatingInfo: { operatingHours: '09:00~18:00', verificationStatus: 'NEEDS_REVIEW' },
+        verifiedDetails: { prices: [], activityDetails: {}, operating: {}, recheckHints: [
+          { kind: 'FACT', fieldKey: 'operatingHours', previousValue: '09:00~18:00', checkedAt: '2026-11-10T09:00:00' },
+          { kind: 'PRICE', label: '성인 입장권', previousValue: '60000원', checkedAt: '2026-11-10T09:00:00' },
+          { kind: 'FACT', fieldKey: 'openingPeriod', previousValue: null, checkedAt: null },
+        ] },
+      })),
+      http.get(base + '/1/research-details', () => HttpResponse.json([
+        { label: '운영시간', text: '09:00~18:00', sourceUrl: '', checkedAt: '', status: 'NEEDS_REVIEW' },
+        { label: '이용요금 원문', text: '60,000원', sourceUrl: '', checkedAt: '', status: 'NEEDS_REVIEW' },
+        { label: '운영 시즌', text: '겨울 운영', sourceUrl: '', checkedAt: '', status: 'NEEDS_REVIEW' },
+      ]))
+    );
+    mount();
+    await screen.findByText('겨울 운영');
+    const pending = within(screen.getByRole('region', { name: '확인 필요' }));
+    expect(pending.getByText(/이전 안내 · 09:00~18:00/)).toBeTruthy();
+    expect(pending.getByText(/이전 안내 · 60,000원/)).toBeTruthy();
+    expect(pending.getAllByText('2026.11.10')).toHaveLength(2);
+    expect(screen.queryByText('09:00~18:00', { exact: true })).toBeNull();
+    expect(screen.queryByText('60,000원', { exact: true })).toBeNull();
+  });
   it('같은 범위의 운영시간은 승인값과 확인 근거를 표시하고 별도 운영시간을 유지한다', async () => {
     const sourceUrl = 'https://example.com/official-hours';
     const checkedAt = '2026-12-06T11:00:00';

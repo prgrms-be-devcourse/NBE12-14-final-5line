@@ -37,9 +37,16 @@ export type VerifiedPlaceFact = {
   sourceUrl: string | null;
   checkedAt: string | null;
 };
+export type PlaceRecheckHint = {
+  kind: 'PRICE' | 'FACT' | 'OPERATING';
+  fieldKey: string | null;
+  label: string | null;
+  previousValue: string | null;
+  checkedAt: string | null;
+};
 export type PlaceDetailData = PlaceSummary & {
   operatingInfo?: PlaceOperatingInfoData | null;
-  verifiedDetails?: { priceDate?: string; prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown>; facts?: VerifiedPlaceFact[] } | null;
+  verifiedDetails?: { priceDate?: string; prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown>; facts?: VerifiedPlaceFact[]; recheckHints?: PlaceRecheckHint[] } | null;
   nameAlias: string | null;
   description: string | null;
   homepage: string | null;
