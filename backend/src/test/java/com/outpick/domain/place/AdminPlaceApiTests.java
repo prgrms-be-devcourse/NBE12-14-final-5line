@@ -88,6 +88,106 @@ class AdminPlaceApiTests {
     @Autowired SourceRecordRepository sources;
     @Autowired EntityManager entityManager;
     @Autowired JdbcTemplate jdbc;
+    @Autowired com.outpick.domain.place.service.VerificationReviewPolicy verification;
+    @Autowired com.outpick.domain.notification.service.AdminNotificationProcessor adminNotificationProcessor;
+
+    @Test
+    @DisplayName("만료된 검증 주기마다 재확인 건과 관리자 알림을 한 번만 저장한다")
+    void expiredEvidenceQueuesOnceAndOnTheNextVerificationCycle() throws Exception {
+        var place = publishedPlace("기한 검증 장소");
+        var admin = login("admin@example.com", "12341234");
+        var today = PUBLISHED_AT.toLocalDate();
+        jdbc.update("""
+                INSERT INTO place_price(place_id, price_kind, price_basis, ticket_name, amount_krw, source_kind,
+                    source_url, checked_at, verified_at, verification_status, review_due_at, valid_until)
+                VALUES (?,'ADMISSION','NORMAL','성인권',60000,'OFFICIAL_WEBSITE',
+                    'https://example.org/rates',?,?,'VERIFIED',?,?)
+                """, place.getId(), today.minusDays(1).atStartOfDay(), today.minusDays(1).atStartOfDay(),
+                today.atTime(9, 0), today.minusDays(1));
+        jdbc.update("""
+                INSERT INTO place_detail_fact(place_id,field_key,value_json,source_kind,checked_at,verified_at,
+                    verification_status,review_due_at,valid_until)
+                VALUES (?,'operatingHours',JSON_QUOTE('09:00~18:00'),'OFFICIAL_WEBSITE',?,?,'VERIFIED',?,?)
+                """, place.getId(), today.atStartOfDay(), today.atStartOfDay(), today.plusDays(1).atStartOfDay(), today);
+        long priceId = jdbc.queryForObject("SELECT price_id FROM place_price WHERE place_id=?", Long.class, place.getId());
+        String eventQuery = """
+                SELECT e.event_id FROM admin_notification_event e JOIN place_verification_audit a ON a.audit_id=e.target_id
+                WHERE e.event_type='EVIDENCE_RECHECK' AND a.place_id=? ORDER BY e.event_id
+                """;
+        mvc.perform(get("/api/v1/places/{id}/verified-details", place.getId()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.prices").isEmpty())
+                .andExpect(jsonPath("$.operating.operatingHours").value("09:00~18:00"))
+                .andExpect(jsonPath("$.recheckHints[0].previousValue").value("60000원"));
+
+        verification.expire();
+        verification.expire();
+        var events = jdbc.queryForList(eventQuery, Long.class, place.getId());
+        assertThat(events).hasSize(1);
+        long taskId = jdbc.queryForObject("SELECT target_id FROM admin_notification_event WHERE event_id=?", Long.class, events.getFirst());
+        adminNotificationProcessor.process(events.getFirst());
+        mvc.perform(get("/api/v1/admin/notifications").cookie(admin.cookies()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].eventType").value("EVIDENCE_RECHECK"))
+                .andExpect(jsonPath("$.items[0].recheckReason").value("적용 기간 종료 · 재확인 기한 경과"));
+        mvc.perform(get("/api/v1/admin/evidence-rechecks").param("id", Long.toString(taskId)).cookie(admin.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].task.entityId").value(priceId))
+                .andExpect(jsonPath("$.items[0].reason").value("적용 기간 종료 · 재확인 기한 경과"));
+
+        jdbc.update("UPDATE place_price SET valid_until=?, checked_at=? WHERE price_id=?",
+                today.plusDays(7), today.atTime(9, 30), priceId);
+        String revision = jdbc.queryForObject("SELECT review_revision FROM place_price_review_state WHERE price_id=?",
+                String.class, priceId);
+        mvc.perform(patch("/api/v1/admin/places/{id}/prices/{priceId}/review", place.getId(), priceId)
+                .cookie(admin.cookies()).header(admin.header(), admin.token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"VERIFIED\",\"revision\":\"" + revision + "\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/admin/evidence-rechecks").param("id", Long.toString(taskId)).cookie(admin.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+        verification.expire();
+        assertThat(jdbc.queryForList(eventQuery, Long.class, place.getId())).hasSize(1);
+
+        jdbc.update("UPDATE place_price SET review_due_at=? WHERE price_id=?", today.atTime(9, 59), priceId);
+        verification.expire();
+        assertThat(jdbc.queryForList(eventQuery, Long.class, place.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("재확인 목록은 같은 장소의 요금을 나누지 않고 조건과 이전 금액을 반환한다")
+    void pagesPendingRechecksByPlaceAndKeepsRateConditions() throws Exception {
+        var ocean = publishedPlace("요금 검수 테스트 워터파크");
+        var other = publishedPlace("별도 요금 검수 장소");
+        var admin = login("admin@example.com", "12341234");
+        var today = PUBLISHED_AT.toLocalDate();
+        String insert = """
+                INSERT INTO place_price(place_id, price_kind, price_basis, ticket_name, amount_krw, source_kind, source_url,
+                    checked_at, verified_at, verification_status, review_due_at, valid_until, age_band, day_type)
+                VALUES (?,'ADMISSION','NORMAL','종일권',?,'OFFICIAL_WEBSITE','https://example.org/rates',
+                    ?,?,'VERIFIED',?, ?, ?, ?)
+                """;
+        var checkedAt = today.minusDays(5).atStartOfDay();
+        var dueAt = today.plusDays(2).atStartOfDay();
+        var ended = today.minusDays(1);
+        jdbc.update(insert, ocean.getId(), 50000, checkedAt, checkedAt, dueAt, ended, "ADULT", "WEEKDAY");
+        jdbc.update(insert, other.getId(), 10000, checkedAt, checkedAt, dueAt, ended, "ADULT", "WEEKDAY");
+        jdbc.update(insert, ocean.getId(), 45000, checkedAt, checkedAt, dueAt, ended, "CHILD", "WEEKEND");
+        verification.expire();
+
+        var result = mvc.perform(get("/api/v1/admin/evidence-rechecks").param("size", "1").cookie(admin.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].task.placeId").value(ocean.getId()))
+                .andExpect(jsonPath("$.items[0].task.previousValue").value("45000원"))
+                .andExpect(jsonPath("$.items[0].task.priceConditions.ageBand").value("CHILD"))
+                .andExpect(jsonPath("$.items[0].task.priceConditions.dayType").value("WEEKEND"))
+                .andExpect(jsonPath("$.items[1].task.placeId").value(ocean.getId()))
+                .andExpect(jsonPath("$.items[1].task.previousValue").value("50000원"))
+                .andReturn();
+        Number cursor = JsonPath.read(result.getResponse().getContentAsString(), "$.nextBeforeId");
+        mvc.perform(get("/api/v1/admin/evidence-rechecks").param("size", "1")
+                .param("beforeId", String.valueOf(cursor.longValue())).cookie(admin.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].task.placeId").value(other.getId()));
+    }
 
     @Test
     @DisplayName("상세값과 정상 요금 수정은 검수 대기로 돌아가며 타 장소 데이터는 수정하지 못한다")

@@ -177,10 +177,12 @@ public class AdminEvidenceService {
                     (row[5]!=null && (row[6]==null || row[7]==null)) ||
                     (row[6]!=null && row[7]!=null && ((java.sql.Date)row[6]).after((java.sql.Date)row[7])))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"정상가·금액·출처·확인일·시즌 적용기간을 확인해 주세요.");
+            verification.requireUnexpiredValidity(row[7] == null ? null : ((java.sql.Date) row[7]).toLocalDate());
         }
         if(status.equals("VERIFIED"))verification.approved(placeId,"PRICE",priceId,null,(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_price SET verification_status=?,verified_at=? WHERE place_id=? AND price_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,priceId);
+        if ("REJECTED".equals(status)) verification.closeRecheck("PRICE", priceId);
     }
 
     @Transactional
@@ -217,6 +219,7 @@ public class AdminEvidenceService {
         if(status.equals("VERIFIED")) {
             if(!validSource((String)row[3]) || row[4]==null)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"출처 URL과 확인일이 필요합니다.");
+            verification.requireUnexpiredValidity(row[6] == null ? null : ((java.sql.Date) row[6]).toLocalDate());
             if("snorkelingSafety".equals(row[0]) && "ALLOWED".equals(row[1]) &&
                     (row[5]==null || row[6]==null ||
                     !("OFFICIAL_WEBSITE".equals(row[2]) || "OFFICIAL_PUBLIC_DATA".equals(row[2]))))
@@ -225,6 +228,7 @@ public class AdminEvidenceService {
         if(status.equals("VERIFIED"))verification.approved(placeId,"FACT",factId,(String)row[0],(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_detail_fact SET verification_status=?,verified_at=? WHERE place_id=? AND fact_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,factId);
+        if ("REJECTED".equals(status)) verification.closeRecheck("FACT", factId);
     }
 
     private void requireRevision(Object[] row, String expectedRevision) {

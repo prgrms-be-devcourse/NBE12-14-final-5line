@@ -1,6 +1,8 @@
 package com.outpick.domain.place.service;
 
+import com.outpick.domain.place.repository.VerificationRecheckStore;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -16,7 +19,15 @@ import org.springframework.web.server.ResponseStatusException;
 public class VerificationReviewPolicy {
     private final JdbcTemplate jdbc;
     private final Clock placeClock;
+    private final VerificationRecheckStore rechecks;
     private static final Set<String> OPERATING=Set.of("operatingHours","restDays","contactPhone","feeInfo","openingPeriod","openingDate","closingDate","operationStatus","booking","restriction");
+    private static final String OPERATING_FIELDS = "'" + String.join("','", OPERATING) + "'";
+
+    static final String FACT_REVIEW_DUE = "COALESCE(review_due_at, CASE WHEN field_key IN (" + OPERATING_FIELDS
+            + ") THEN DATE_ADD(COALESCE(checked_at, verified_at), INTERVAL 30 DAY) "
+            + "ELSE DATE_ADD(COALESCE(checked_at, verified_at), INTERVAL 90 DAY) END)";
+    static final String PRICE_REVIEW_DUE = "COALESCE(review_due_at, DATE_ADD(COALESCE(checked_at, verified_at), INTERVAL 30 DAY))";
+    static final String OPERATING_REVIEW_DUE = "COALESCE(review_due_at, DATE_ADD(COALESCE(compared_at, verified_at), INTERVAL 30 DAY))";
     public int days(String kind,String field){return kind.equals("PRICE")||kind.equals("OPERATING")||OPERATING.contains(field==null?"":field)?30:90;}
     public void requireRecentCheck(LocalDateTime checked,String kind,String field){
         var now=LocalDateTime.now(placeClock);
@@ -33,6 +44,17 @@ public class VerificationReviewPolicy {
             INSERT INTO place_verification_audit(place_id,entity_kind,entity_id,field_key,action,actor_id,
               source_url,checked_at,verified_at,review_due_at,recorded_at) VALUES (?,?,?,?,'APPROVED',?,?,?,?,?,?)
             """,placeId,kind,id,field,actor,source,checked,now,due,now);
+        closeRecheck(kind, id);
+    }
+
+    public void closeRecheck(String kind, long id) {
+        rechecks.close(kind, id, LocalDateTime.now(placeClock));
+    }
+
+    public void requireUnexpiredValidity(LocalDate validUntil) {
+        if (validUntil != null && validUntil.isBefore(LocalDate.now(placeClock))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "적용 기간이 지난 안내입니다. 새 적용 기간을 확인하거나 제외해 주세요.");
+        }
     }
     /** 같은 운영 항목을 다시 승인할 때 이전 확인값이 만료 뒤에 되살아나지 않게 한다. */
     public void supersedeOperatingFacts(long placeId, String field, long actor) {
@@ -69,19 +91,43 @@ public class VerificationReviewPolicy {
     }
 
     @Scheduled(fixedDelayString="${app.verification.sweep-delay-ms:3600000}",initialDelayString="${app.verification.sweep-delay-ms:3600000}")
-    @Transactional
-    public void expire(){
-        expireTable("place_price","price_id","PRICE","NULL",30);
-        expireTable("place_detail_fact","fact_id","FACT","field_key",90);
-        expireTable("place_operating_info","place_id","OPERATING","NULL",30);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void expire() {
+        var now = LocalDateTime.now(placeClock);
+        scanExpired("place_operating_info", "place_id", "OPERATING", """
+                NULL AS field_key, NULL AS label, NULL AS previous_value, official_source_url AS source_url,
+                compared_at AS checked_at, NULL AS valid_until, NULL AS scope_key,
+                """, OPERATING_REVIEW_DUE, false, now);
+        scanExpired("place_detail_fact", "fact_id", "FACT", """
+                field_key, NULL AS label,
+                CASE WHEN JSON_TYPE(value_json) = 'STRING' THEN JSON_UNQUOTE(value_json) END AS previous_value,
+                source_url, checked_at, valid_until, NULL AS scope_key,
+                """, FACT_REVIEW_DUE, true, now);
+        scanExpired("place_price", "price_id", "PRICE", """
+                NULL AS field_key, COALESCE(ticket_name, price_kind) AS label,
+                CASE WHEN free_of_charge THEN '무료'
+                     WHEN amount_krw IS NOT NULL THEN CONCAT(amount_krw, '원') END AS previous_value,
+                source_url, checked_at, valid_until,
+                """ + VerificationRecheckStore.priceScope("place_price") + " AS scope_key,", PRICE_REVIEW_DUE, true, now);
     }
-    private void expireTable(String table,String key,String kind,String field,int fallback){
-        var now=LocalDateTime.now(placeClock);
-        String expired="verification_status='VERIFIED' AND COALESCE(review_due_at,DATE_ADD(verified_at,INTERVAL "+fallback+" DAY))<=?";
-        jdbc.queryForList("SELECT "+key+" FROM "+table+" WHERE "+expired+" FOR UPDATE", now);
-        String checked=kind.equals("OPERATING")?"compared_at":"checked_at";
-        String source=kind.equals("OPERATING")?"official_source_url":"source_url";
-        jdbc.update("INSERT INTO place_verification_audit(place_id,entity_kind,entity_id,field_key,action,source_url,checked_at,verified_at,review_due_at,recorded_at) SELECT place_id,?,"+key+","+field+",'RECHECK_REQUIRED',"+source+","+checked+",verified_at,review_due_at,? FROM "+table+" WHERE "+expired,kind,now,now);
-        jdbc.update("UPDATE "+table+" SET verification_status='NEEDS_REVIEW',verified_at=NULL WHERE "+expired,now);
+
+    private void scanExpired(String table, String key, String kind, String fields, String deadline,
+                             boolean hasValidity, LocalDateTime now) {
+        String expiresByValidity = hasValidity ? " OR valid_until < ?" : "";
+        Object[] params = hasValidity ? new Object[]{now, now.toLocalDate()} : new Object[]{now};
+        var rows = jdbc.query("SELECT " + key + " AS id, place_id, verified_at, " + fields
+                + deadline + " AS effective_due FROM " + table
+                + " WHERE verification_status = 'VERIFIED' AND (" + deadline + " <= ?" + expiresByValidity + ")"
+                + " ORDER BY " + key + " FOR UPDATE", (row, n) -> new VerificationRecheckStore.Expired(
+                row.getLong("id"), row.getLong("place_id"), row.getString("field_key"), row.getString("label"),
+                row.getString("previous_value"), row.getString("source_url"),
+                row.getObject("checked_at", LocalDateTime.class), row.getObject("verified_at", LocalDateTime.class),
+                row.getObject("effective_due", LocalDateTime.class), row.getObject("valid_until", LocalDate.class),
+                row.getString("scope_key")), params);
+        for (var row : rows) {
+            int changed = jdbc.update("UPDATE " + table + " SET verification_status = 'NEEDS_REVIEW', verified_at = NULL WHERE "
+                    + key + " = ? AND verification_status = 'VERIFIED'", row.id());
+            if (changed == 1) rechecks.open(kind, row, now);
+        }
     }
 }

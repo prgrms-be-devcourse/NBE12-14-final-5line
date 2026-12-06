@@ -21,15 +21,23 @@ public class AdminNotificationMailer {
     }
 
     void send(MailTarget target) {
-        boolean review = target.eventType().equals("OPERATING_REVIEW");
-        String title = review ? "새 운영 정보 검수 요청" : "새 장소 오류 제보";
-        String path = review ? "/admin/operating-changes/?placeId=" : "/admin/place-reports/?id=";
+        String title = switch (target.eventType()) {
+            case "OPERATING_REVIEW" -> "새 운영 정보 검수 요청";
+            case "EVIDENCE_RECHECK" -> "정보 재확인 요청";
+            default -> "새 장소 오류 제보";
+        };
+        String path = switch (target.eventType()) {
+            case "OPERATING_REVIEW" -> "/admin/operating-changes/?placeId=";
+            case "EVIDENCE_RECHECK" -> "/admin/operating-changes/?recheckId=";
+            default -> "/admin/place-reports/?id=";
+        };
         var message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(target.email());
         message.setSubject("[OUTPICK] " + title);
         String place = target.placeName() == null ? "" : "\n대상 장소: " + target.placeName();
-        message.setText(title + place + "\n\n관리자 화면에서 확인해 주세요.\n"
+        String reason = target.recheckReason() == null ? "" : "\n사유: " + target.recheckReason();
+        message.setText(title + place + reason + "\n\n관리자 화면에서 확인해 주세요.\n"
                 + frontendBaseUrl + path + target.targetId());
         sender.send(message);
     }

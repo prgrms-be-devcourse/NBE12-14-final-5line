@@ -33,7 +33,9 @@ public class PlaceDetailService {
         var info = place.getOperatingInfo();
         boolean expired = info != null && info.getVerificationStatus() == com.outpick.domain.place.entity.PlaceOperatingInfo.VerificationStatus.VERIFIED
                 && info.getVerifiedAt() != null
-                && !(info.getReviewDueAt() == null ? info.getVerifiedAt().plusDays(30) : info.getReviewDueAt()).isAfter(LocalDateTime.now(placeClock));
+                && !(info.getReviewDueAt() == null
+                ? (info.getComparedAt() == null ? info.getVerifiedAt() : info.getComparedAt()).plusDays(30)
+                : info.getReviewDueAt()).isAfter(LocalDateTime.now(placeClock));
         var operatingInfo = info == null ? null : new PlaceOperatingInfoResponse(info.getOperatingHours(), info.getRestDays(), info.getFeeInfo(),
                 info.getContactPhone(), info.getOpeningPeriod(),
                 info.getSourceUrl(), info.getCollectedAt(), expired ? "NEEDS_REVIEW" : info.getVerificationStatus().name(),
