@@ -31,9 +31,15 @@ export type PlaceOperatingInfoData = {
   officialSourceUrl: string | null;
   comparedAt: string | null;
 };
+export type VerifiedPlaceFact = {
+  fieldKey: string;
+  value: unknown;
+  sourceUrl: string | null;
+  checkedAt: string | null;
+};
 export type PlaceDetailData = PlaceSummary & {
   operatingInfo?: PlaceOperatingInfoData | null;
-  verifiedDetails?: { priceDate?: string; prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown> } | null;
+  verifiedDetails?: { priceDate?: string; prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown>; facts?: VerifiedPlaceFact[] } | null;
   nameAlias: string | null;
   description: string | null;
   homepage: string | null;

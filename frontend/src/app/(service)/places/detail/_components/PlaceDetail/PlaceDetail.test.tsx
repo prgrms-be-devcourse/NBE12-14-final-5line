@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '../../../../../../../tests/setup-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../../../../../../tests/mocks/server';
@@ -15,6 +15,7 @@ const body={id:1,name:'DB 장소',nameAlias:null,description:'DB에 저장된 �
 const mount=()=>render(<QueryProvider><PlaceDetail /></QueryProvider>);
 beforeEach(()=>{window.history.replaceState(null,'','/places/detail/?id=1'); server.use(
   http.get(base+'/1',()=>HttpResponse.json(body)),
+  http.get(base+'/1/research-details',()=>HttpResponse.json([])),
   http.get(base+'/1/reviews',()=>HttpResponse.json([{id:5,placeId:1,authorId:7,authorNickname:'방문자',body:'이 장소에서 즐거웠어요',createdAt:'2026-11-19T10:00:00',updatedAt:'2026-11-19T10:00:00'}])),
   http.get('https://api.outpick.test/api/v1/members/me',()=>new HttpResponse(null,{status:401}))
 );});
@@ -28,6 +29,35 @@ describe('DB 장소 상세 화면',()=>{
     expect(screen.getByRole('link',{name:'카카오맵 길찾기 ↗'}).getAttribute('href')).toContain('37.37,128.39');
     expect(await screen.findByRole('heading',{name:'이 장소의 후기'})).toBeTruthy();
     expect(await screen.findByText('이 장소에서 즐거웠어요')).toBeTruthy();
+  });
+  it('같은 범위의 운영시간은 승인값과 확인 근거를 표시하고 별도 운영시간을 유지한다', async () => {
+    const sourceUrl = 'https://example.com/official-hours';
+    const checkedAt = '2026-12-06T11:00:00';
+    const reference = [
+      { label: '이용 시간', text: '09:00~24:00' },
+      { label: '운영시간', text: '야간 19:00~22:00' },
+      { label: '운영 시즌', text: '26/27 시즌권 판매 공지 확인' },
+    ].map(item => ({ ...item, sourceUrl: '', checkedAt: '', status: 'NEEDS_REVIEW' }));
+    server.use(
+      http.get(base + '/1', () => HttpResponse.json({
+        ...body,
+        operatingInfo: { operatingHours: '10:00~18:00', verificationStatus: 'NEEDS_REVIEW' },
+        verifiedDetails: { prices: [], activityDetails: {}, operating: { operatingHours: '10:00~18:00' }, facts: [
+          { fieldKey: 'operatingHours', value: '10:00~18:00', sourceUrl, checkedAt },
+          { fieldKey: 'operatingHours', value: '08:00~16:00', sourceUrl, checkedAt: '2026-12-05T11:00:00' },
+        ] },
+      })),
+      http.get(base + '/1/research-details', () => HttpResponse.json(reference))
+    );
+
+    mount();
+    expect(await screen.findByText('26/27 시즌권 판매 공지 확인')).toBeTruthy();
+    expect(screen.getAllByText('10:00~18:00')).toHaveLength(1);
+    expect(within(screen.getByRole('row', { name: /야간/ })).getByText('19:00~22:00')).toBeTruthy();
+    expect(screen.queryByText('09:00~24:00')).toBeNull();
+    expect(screen.queryByText('08:00~16:00')).toBeNull();
+    expect(screen.getByText('2026-12-06').getAttribute('datetime')).toBe(checkedAt);
+    expect(screen.getByRole('link', { name: '공식 출처 ↗' }).getAttribute('href')).toBe(sourceUrl);
   });
   it('목록의 지도·필터 복귀 주소를 유지한다',async()=>{
     window.history.replaceState(null,'','/places/detail/?'+new URLSearchParams({id:'1',returnTo:'/?region=강원&lat=37&lng=128&level=8'}));

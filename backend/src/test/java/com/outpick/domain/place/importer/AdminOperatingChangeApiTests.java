@@ -174,15 +174,26 @@ class AdminOperatingChangeApiTests {
         addCandidate(placeId, "10:00", false);
         long candidateId = candidateId(placeId);
         var adminSession = login(admin);
+        String checkedAt = java.time.LocalDateTime.now(placeClock).minusDays(1).withNano(0)
+                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME);
         String body = """
                 {"decision":"APPROVED","reason":"공식 홈페이지 확인","officialSourceUrl":"https://example.com/official","checkedAt":"%s","officialEvidenceConfirmed":true}
-                """.formatted(java.time.LocalDateTime.now().withNano(0));
+                """.formatted(checkedAt);
         mvc.perform(patch(PATH + "/{id}/resolution", candidateId).cookie(adminSession.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
         resolve(adminSession, candidateId, body).andExpect(status().isNoContent());
         em.clear();
         mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("10:00"));
+                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("10:00"))
+                .andExpect(jsonPath("$.operatingInfo.verificationStatus").value("NEEDS_REVIEW"))
+                .andExpect(jsonPath("$.operatingInfo.comparedAt").value(checkedAt))
+                .andExpect(jsonPath("$.verifiedDetails.facts.length()").value(1))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].fieldKey").value("operatingHours"))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].value").value("10:00"))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].sourceUrl").value("https://example.com/official"))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].checkedAt").value(checkedAt))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].verifiedAt").isString())
+                .andExpect(jsonPath("$.verifiedDetails.operating.restDays").doesNotExist());
         mvc.perform(get(PATH).cookie(adminSession.cookies())).andExpect(jsonPath("$.totalElements").value(0));
         assertThat(jdbc.queryForMap("""
                 SELECT decision, resolved_by, resolution_reason FROM place_operating_change_candidate WHERE candidate_id = ?
@@ -305,6 +316,9 @@ class AdminOperatingChangeApiTests {
                 """, candidateId)).containsEntry("decision", "REJECTED").containsEntry("resolution_reason", "공식 안내와 불일치");
         assertThat(jdbc.queryForObject("SELECT operating_hours FROM place_operating_info WHERE place_id = ?",
                 String.class, placeId)).isEqualTo("11:00");
+        mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("11:00"))
+                .andExpect(jsonPath("$.verifiedDetails.operating.operatingHours").doesNotExist());
     }
 
     @Test

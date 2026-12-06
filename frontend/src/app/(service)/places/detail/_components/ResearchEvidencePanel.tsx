@@ -5,8 +5,9 @@ import type { ReactNode } from 'react';
 import { getWaterparkFacilities } from '@/domains/place/lib/waterparkFacilities';
 import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
 import { apiClient } from '@/shared/lib/http/apiClient';
-import type { PlaceOperatingInfoData } from '@/domains/place/types/placeApi.type';
+import type { PlaceOperatingInfoData, VerifiedPlaceFact } from '@/domains/place/types/placeApi.type';
 import CategoryPlaceDetails, { hasResearchPrice, type PlaceEvidence as Evidence } from './CategoryPlaceDetails';
+import { preferVerifiedOperatingEvidence } from './operatingEvidence';
 const officialSkiPrices: Record<string, string> = {
   'alpensia.com': 'https://www.alpensia.com/ski/use-cost-lift.do',
   'jisanresort.co.kr': 'https://www.jisanresort.co.kr/w/ski/use/rental.asp',
@@ -14,21 +15,22 @@ const officialSkiPrices: Record<string, string> = {
   'elysian.co.kr': 'https://elysian.co.kr/about-gangchon/ski',
 };
 
-export default function ResearchEvidencePanel({placeId,operatingInfo,activities=[],sourcesOnly=false,verifiedPriceAvailable=false,homepage,placeName,admissionPanel}:{sourcesOnly?:boolean;placeId:number;hideEmpty?:boolean;operatingInfo?:PlaceOperatingInfoData|null;activities?:string[];verifiedPriceAvailable?:boolean;homepage?:string|null;placeName?:string|null;admissionPanel?:ReactNode}){
+export default function ResearchEvidencePanel({placeId,operatingInfo,verifiedFacts=[],activities=[],sourcesOnly=false,verifiedPriceAvailable=false,homepage,placeName,admissionPanel}:{sourcesOnly?:boolean;placeId:number;hideEmpty?:boolean;operatingInfo?:PlaceOperatingInfoData|null;verifiedFacts?:VerifiedPlaceFact[];activities?:string[];verifiedPriceAvailable?:boolean;homepage?:string|null;placeName?:string|null;admissionPanel?:ReactNode}){
   const evidence=useQuery({queryKey:['place-research-details',placeId],staleTime:60000,queryFn:async()=> (await apiClient.get<Evidence[]>(`/api/v1/places/${placeId}/research-details`)).data});
-  const items:Evidence[]=[...(evidence.data ?? [])];
+  const reference:Evidence[]=[...(evidence.data ?? [])];
   const normalize=(value:string)=>value.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/[\s·,，:：–—-]+/g,'').trim();
   function add(label:string,text:string|null|undefined){
     if(!text?.trim())return;
     const key=normalize(text);
-    if(items.some(item=>normalize(item.text)===key))return;
-    items.push({label,text,sourceUrl:(operatingInfo?.verificationStatus==='VERIFIED' ? operatingInfo.officialSourceUrl : operatingInfo?.sourceUrl)??'',checkedAt:operatingInfo?.verificationStatus==='VERIFIED' ? operatingInfo.comparedAt??'' : '',status:operatingInfo?.verificationStatus??'UNVERIFIED'});
+    if(reference.some(item=>item.label===label && normalize(item.text)===key))return;
+    reference.push({label,text,sourceUrl:(operatingInfo?.verificationStatus==='VERIFIED' ? operatingInfo.officialSourceUrl : operatingInfo?.sourceUrl)??'',checkedAt:operatingInfo?.verificationStatus==='VERIFIED' ? operatingInfo.comparedAt??'' : '',status:operatingInfo?.verificationStatus??'UNVERIFIED'});
   }
   if(operatingInfo){
     add('개장 기간',operatingInfo.openingPeriod);
     add('운영시간',operatingInfo.operatingHours);add('휴무일',operatingInfo.restDays);
     add('이용요금 원문',operatingInfo.feeInfo);add('문의전화',operatingInfo.contactPhone);
   }
+  const items = preferVerifiedOperatingEvidence(reference, verifiedFacts);
   if(sourcesOnly) return <EvidenceSources items={items}/>;
   const hasAdmission = activities.some(activity =>
     ['아이스스케이팅', '워터파크', '스키', '눈썰매', '루지', '레일바이크', '중력 레이싱'].includes(activity));

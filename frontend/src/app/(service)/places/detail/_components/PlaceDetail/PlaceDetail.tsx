@@ -118,6 +118,7 @@ export default function PlaceDetail({ staticId, indexedPlaceIds = [] }: { static
                     managementPhone={place.operatingInfo?.contactPhone ?? null}
                     phoneVerified={place.operatingInfo?.verificationStatus === 'VERIFIED'} />}
                 <ResearchEvidencePanel placeId={place.id} activities={place.activities.map(activity => activity.activityTypeName)} operatingInfo={place.operatingInfo}
+                  verifiedFacts={place.verifiedDetails?.facts}
                   homepage={homepage} placeName={place.name}
                   admissionPanel={!isMarine && (registeredPrices.length > 0 || place.activities.some(activity => ['워터파크','스키','눈썰매'].includes(activity.activityTypeName))) ? <>
                     <PlaceVerifiedPricePanel prices={registeredPrices} />
@@ -178,7 +179,7 @@ export default function PlaceDetail({ staticId, indexedPlaceIds = [] }: { static
               <h2 id="place-sources" className="mb-2 text-xs font-semibold">장소 정보 출처</h2>
               {[...new Map(place.sources.filter(source => safeHttpUrl(source.url) && safeHttpUrl(source.url) !== getPlacePhoto(place)?.source).map(source => [safeHttpUrl(source.url), source])).values()].map(source => <p key={source.sourceRecordId}><a href={safeHttpUrl(source.url)!} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">출처 안내 열기 ↗</a>{source.verifiedAt && <span> · 자료 확인일 <time dateTime={source.verifiedAt}>{source.verifiedAt.replace('T', ' ')}</time></span>}</p>)}
             </section>}
-            <ResearchEvidencePanel placeId={place.id} operatingInfo={place.operatingInfo} sourcesOnly/>
+            <ResearchEvidencePanel placeId={place.id} operatingInfo={place.operatingInfo} verifiedFacts={place.verifiedDetails?.facts} sourcesOnly/>
           </ReportSectionProvider>
         )}
         <footer className="mt-10 border-t border-[#e9edf3] py-6 text-[11px] text-[#8793a7]"><PhotoFooterLinks placeId={place?.id}/></footer>
