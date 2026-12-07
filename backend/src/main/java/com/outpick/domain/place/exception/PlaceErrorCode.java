@@ -14,6 +14,7 @@ public enum PlaceErrorCode {
     OPERATING_CHANGE_REJECTION_REASON_REQUIRED(HttpStatus.BAD_REQUEST, "반려 사유를 입력해 주세요."),
     PLACE_REPORT_ALREADY_RESOLVED(HttpStatus.CONFLICT, "이미 처리된 제보입니다."),
     PLACE_REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "제보를 찾을 수 없습니다."),
+    PLACE_BASIC_CHANGE_EVIDENCE_REQUIRED(HttpStatus.BAD_REQUEST, "바뀐 장소명·주소를 확인한 공식 HTTPS 출처와 오늘까지의 실제 확인일을 입력해 주세요."),
     PLACE_NOT_DRAFT(HttpStatus.CONFLICT, "초안 상태의 장소만 수정할 수 있습니다."),
     PLACE_INVALID_ACTIVITY_TYPE(HttpStatus.BAD_REQUEST, "존재하지 않는 종목이 포함되어 있습니다."),
     PLACE_NOTICE_NOT_FOUND(HttpStatus.NOT_FOUND, "해당 장소에서 공지를 찾을 수 없습니다."),

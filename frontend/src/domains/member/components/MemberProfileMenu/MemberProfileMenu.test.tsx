@@ -84,6 +84,9 @@ describe('탐색 화면의 프로필 메뉴', () => {
         placeName: '제보 장소', createdAt: '2026-12-02T12:00:00' };
       const review = { notificationId: 101, eventType: 'OPERATING_REVIEW', targetId: 7,
         placeName: '검수 장소', createdAt: '2026-12-02T11:00:00', readAt: '2026-12-02T11:10:00' };
+      const recheck = { notificationId: 100, eventType: 'EVIDENCE_RECHECK', targetId: 31,
+        placeName: '스키장', createdAt: '2026-12-02T10:00:00', readAt: '2026-12-02T11:10:00',
+        recheckReason: '적용 기간 종료' };
       const read = vi.fn(() => {
         readAt = '2026-12-02T12:10:00';
         return HttpResponse.json({ notificationId: 102, readAt });
@@ -95,7 +98,7 @@ describe('탐색 화면의 프로필 메뉴', () => {
         http.get(inboxUrl, ({ request }) => {
           const params = new URL(request.url).searchParams;
           if (params.get('unreadOnly') === 'true') return HttpResponse.json({ items: readAt ? [] : [{ ...report, readAt }], nextBeforeId: null });
-          return params.get('beforeId') === '102' ? HttpResponse.json({ items: [review], nextBeforeId: null })
+          return params.get('beforeId') === '102' ? HttpResponse.json({ items: [review, recheck], nextBeforeId: null })
             : HttpResponse.json({ items: [{ ...report, readAt }], nextBeforeId: 102 });
         }),
         http.patch(`${inboxUrl}/102/read`, read)
@@ -110,6 +113,8 @@ describe('탐색 화면의 프로필 메뉴', () => {
       await user.click(await dialog.findByRole('button', { name: '더 보기' }));
       const reviewLink = await dialog.findByRole('link', { name: /운영 정보 검수 · 검수 장소/ });
       expect(reviewLink.getAttribute('href')).toMatch(/^\/admin\/operating-changes\/?\?placeId=7$/);
+      const recheckLink = await dialog.findByRole('link', { name: /정보 재확인 · 스키장.*적용 기간 종료/ });
+      expect(recheckLink.getAttribute('href')).toMatch(/^\/admin\/operating-changes\/?\?recheckId=31$/);
       await user.click(dialog.getByRole('link', { name: /장소 오류 제보 · 제보 장소/ }));
       await screen.findByRole('button', { name: '관리자 알림함', description: '' });
       expect(read).toHaveBeenCalledTimes(1);

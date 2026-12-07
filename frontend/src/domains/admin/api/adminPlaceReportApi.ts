@@ -1,17 +1,21 @@
 import { csrfHeader } from '@/domains/member/api/memberApi';
 import type { PlaceReport, PlaceReportPage } from '@/domains/place/api/placeReportApi';
 import { apiClient } from '@/shared/lib/http/apiClient';
+import type { AdminPlace, PlaceBasicChangeEvidence } from '../types/adminPlace.type';
+import type { EvidenceUpdate } from './adminApi';
 
 export type AdminPlaceReportDetail = {
   report: PlaceReport;
   address: string | null;
   description: string | null;
   processorId: number | null;
+  placePublishStatus: AdminPlace['status'];
 };
 
 export type ReportChanges = { name?: string; address?: string; description?: string };
 export type ReportResolution =
-  | { result: 'APPROVED'; reason: string; changes: ReportChanges }
+  | { result: 'APPROVED'; reason: string; changes: ReportChanges; evidence?: PlaceBasicChangeEvidence }
+  | ({ result: 'APPROVED'; reason: string } & EvidenceUpdate)
   | { result: 'REJECTED'; reason: string };
 
 const path = '/api/v1/admin/place-reports';

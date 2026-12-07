@@ -3,6 +3,7 @@ import { ReportFieldLink } from './PlaceReportForm';
 import CompactPriceTable, { cleanPriceText, parseCompactPrices } from './CompactPriceTable';
 import type { ReactNode } from 'react';
 import OperatingScheduleTable, { readOperatingSchedule } from './OperatingScheduleTable';
+import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
 import { CarFront, Toilet, ShowerHead, ShieldCheck, Coffee, Accessibility, Trees, Info, CalendarDays, Clock3, CalendarOff } from 'lucide-react';
 
 export type PlaceEvidence = { label: string; text: string; sourceUrl: string; checkedAt: string; status: string };
@@ -33,6 +34,15 @@ function OperatingValue({ text }: { text: string }) {
   const [main, ...notes] = normalized.split(/\s*[※*]\s*/);
   const lines = main.split(/\n+/).map(line=>line.trim()).filter(Boolean);
   return <div className="space-y-1">{lines.map((line,index)=><p key={index} className="break-words">{line}{index===lines.length-1 && notes.length>0 && <span className="mt-1 block text-[13px] font-normal text-[#637188]">{notes.join(' · ')}</span>}</p>)}</div>;
+}
+function VerifiedEvidenceSources({ items }: { items: PlaceEvidence[] }) {
+  const reviewed = items.filter(item => item.status === 'VERIFIED' && item.checkedAt && safeHttpUrl(item.sourceUrl));
+  if (!reviewed.length) return null;
+  return <ul className="space-y-1 text-xs text-slate-600">{reviewed.map(item =>
+    <li key={JSON.stringify([item.label, item.text, item.sourceUrl, item.checkedAt])}>
+      {evidenceLabel(item.label, false)} · <time dateTime={item.checkedAt}>{item.checkedAt.slice(0, 10)}</time> 확인 ·{' '}
+      <a href={safeHttpUrl(item.sourceUrl)!} target="_blank" rel="noopener noreferrer" className="underline">공식 출처 ↗</a>
+    </li>)}</ul>;
 }
 function evidenceRows(item: PlaceEvidence, price: boolean) {
   const normalized = price ? cleanPriceText(item.text) : item.text.replace(/상시\s*개방\s*(?=\d{1,2}:)/g, '상시 개방\n');
@@ -97,8 +107,9 @@ function EvidenceSection({ title, items, beach = false }: { title: string; items
   const isPrice = items.length > 0 && items.every(item => pricePattern.test(item.label));
   const visibleItems = isAmenity ? items.filter(item => !amenityDisplay(item.text).hidden) : items;
   if (!visibleItems.length) return null;
-  if (isOperation && items.some(item => readOperatingSchedule(item.text))) {
-    const rest=items.filter(item=>item.label!=='휴무일'&&!readOperatingSchedule(item.text));
+  const schedules = isOperation ? items.filter(item => /시간|운행/.test(item.label) && readOperatingSchedule(item.text)) : [];
+  if (schedules.length === 1) {
+    const rest=items.filter(item=>item.label!=='휴무일' && item !== schedules[0]);
     return <><OperatingScheduleTable items={items}/>{rest.length>0&&<EvidenceSection title={title} items={rest} beach={beach}/>}</>;
   }
   if (isOperation || isPrice) {
@@ -148,7 +159,7 @@ function EvidenceSection({ title, items, beach = false }: { title: string; items
 }
 function ActivityInformation({ items, operations, prices, specialty, beach = false, waterpark = false, admissionPanel }: { items: PlaceEvidence[]; operations: string; prices: string; specialty: string; beach?: boolean; waterpark?: boolean; admissionPanel?: ReactNode }) {
   const uniqueItems = [...new Map(items.map(item=>{const text=cleanPriceText(item.text);const label=item.label==='시간별 요금'&&!/원/.test(text)?'이용 시간':item.label;return [label+'|'+text,{...item,label,text}];})).values()];
-  const meaningful = uniqueItems.filter(item => item.text?.trim() && !/^(미확인|정보 없음|UNKNOWN|미등록|확인 필요)[.!]?$/i.test(item.text.trim()) && !['수집일', '검수일', '공식 안내 대조일', '주소', '문의전화'].includes(item.label));
+  const meaningful = uniqueItems.filter(item => item.text?.trim() && !/^(미확인|정보 없음|UNKNOWN|미등록|확인 필요)[.!]?$/i.test(item.text.trim()) && !['수집일', '검수일', '공식 안내 대조일', '주소'].includes(item.label) && (item.label !== '문의전화' || item.status === 'VERIFIED'));
   const operationItems = meaningful.filter(item => operationPattern.test(item.label) && !pricePattern.test(item.label));
   const allPriceItems = meaningful.filter(item => pricePattern.test(item.label) && !amenityPattern.test(item.label));
   const compactPriceItems=allPriceItems.filter(item=>/스키/.test(operations)&&parseCompactPrices(item));
@@ -160,7 +171,17 @@ function ActivityInformation({ items, operations, prices, specialty, beach = fal
   const amenities = meaningful.filter(item => amenityPattern.test(item.label));
   const remaining = meaningful.filter(item => !operationItems.includes(item) && !allPriceItems.includes(item) && !amenities.includes(item)
     && (!waterpark || !/이용\s*가능\s*시설|어트랙션|물놀이\s*시설/.test(item.label)));
-  return <div className="space-y-5"><EvidenceSection title={operations} items={operationItems} beach={beach}/>{admissionPanel}<CompactPriceTable items={compactPriceItems}/><EvidenceSection title={priceTitle} items={priceItems}/><EvidenceSection title={specialty} items={remaining}/><EvidenceSection title="주차 및 편의시설" items={amenities}/></div>;
+  return <div className="space-y-5">
+    <EvidenceSection title={operations} items={operationItems} beach={beach}/>
+    <VerifiedEvidenceSources items={operationItems}/>
+    {admissionPanel}
+    <CompactPriceTable items={compactPriceItems}/>
+    <EvidenceSection title={priceTitle} items={priceItems}/>
+    <VerifiedEvidenceSources items={allPriceItems}/>
+    <EvidenceSection title={specialty} items={remaining}/>
+    <VerifiedEvidenceSources items={remaining}/>
+    <EvidenceSection title="주차 및 편의시설" items={amenities}/>
+  </div>;
 }
 export function SkiDetail({ items, admissionPanel }: { admissionPanel?: ReactNode; items: PlaceEvidence[] }) { return <ActivityInformation admissionPanel={admissionPanel} items={items} operations="스키장 운영 안내" prices="리프트권 및 장비 대여 안내" specialty="스키 이용 안내"/>; }
 export function LugeRailbikeDetail({ items, railbike, admissionPanel }: { admissionPanel?: ReactNode; items: PlaceEvidence[]; railbike: boolean }) { return <ActivityInformation admissionPanel={admissionPanel} items={items} operations={railbike ? '운행 시간표' : '운영시간'} prices={railbike ? '차량·탑승 인원별 요금' : '탑승 횟수별 요금'} specialty={railbike ? '탑승 인원 및 운행 안내' : '탑승 제한 및 이용 안내'}/>; }

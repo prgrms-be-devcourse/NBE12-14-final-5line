@@ -32,6 +32,8 @@ public class PlaceReportService {
     private final AdminNotificationStore notifications;
     private final ApplicationEventPublisher events;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final PlaceBasicInfoService basicInfo;
+    private final AdminEvidenceService adminEvidence;
 
     /** 장소 공개 상태를 확인하고 제보와 관리자 알림 이벤트를 함께 저장합니다. */
     @Transactional
@@ -105,18 +107,29 @@ public class PlaceReportService {
         var report = reports.findLockedById(reportId)
                 .orElseThrow(() -> new BusinessException(PlaceErrorCode.PLACE_REPORT_NOT_FOUND.getErrorCode()));
         boolean approved = request.result() == PlaceReportResolutionRequest.Result.APPROVED;
+        if (approved && report.getStatus() == PlaceReport.Status.PENDING) {
+            applyCorrection(memberId, report.getPlace().getId(), request);
+        }
         report.resolve(memberId, approved, request.reason());
-        if (approved) {
-            var place = places.findLockedById(report.getPlace().getId())
+        events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.PLACE_REPORT));
+        return PlaceReportResponse.from(report);
+    }
+
+    private void applyCorrection(long memberId, long placeId, PlaceReportResolutionRequest request) {
+        if (request.priceChange() != null) {
+            adminEvidence.applyPriceCorrection(memberId, placeId, request.priceChange());
+        } else if (request.factChange() != null) {
+            adminEvidence.applyFactCorrection(memberId, placeId, request.factChange());
+        } else {
+            var place = places.findLockedById(placeId)
                     .orElseThrow(() -> new BusinessException(PlaceErrorCode.PLACE_NOT_FOUND.getErrorCode()));
             var changes = request.changes();
             String description = changes.description();
-            place.updateBasicInfo(changes.name() == null ? place.getName() : changes.name(),
+            basicInfo.update(place, memberId, changes.name() == null ? place.getName() : changes.name(),
+                    changes.address() == null ? place.getAddress() : changes.address(),
                     description == null ? place.getIntroduce() : description.isEmpty() ? null : description,
-                    changes.address() == null ? place.getAddress() : changes.address());
+                    request.evidence());
         }
-        events.publishEvent(new AdminWorkChanged(AdminWorkChanged.Type.PLACE_REPORT));
-        return PlaceReportResponse.from(report);
     }
 
     private void requireAdmin(long memberId) {

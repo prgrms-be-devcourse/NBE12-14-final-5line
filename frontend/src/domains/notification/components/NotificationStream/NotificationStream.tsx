@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { adminOperatingChangesKey } from '@/domains/admin/queries/adminOperatingChangeQueries';
+import { adminEvidenceRechecksKey } from '@/domains/admin/api/adminEvidenceRecheckApi';
 import { adminPlaceReportsKey } from '@/domains/admin/queries/adminPlaceReportQueries';
 import { useCurrentMember } from '@/domains/member/hooks/useCurrentMember';
 import { currentMemberQuery } from '@/domains/member/queries/currentMemberQuery';
@@ -66,6 +67,7 @@ function AccountNotificationStream({ memberId, role }: { memberId: number; role:
       void queryClient.invalidateQueries({ queryKey: adminWorkCountsKey });
       if (!type || type === 'OPERATING_REVIEW') {
         void queryClient.invalidateQueries({ queryKey: adminOperatingChangesKey });
+        void queryClient.invalidateQueries({ queryKey: adminEvidenceRechecksKey });
       }
       if (!type || type === 'PLACE_REPORT') {
         void queryClient.invalidateQueries({ queryKey: adminPlaceReportsKey });

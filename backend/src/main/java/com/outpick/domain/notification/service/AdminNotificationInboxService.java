@@ -10,6 +10,7 @@ import com.outpick.domain.notification.exception.NotificationErrorCode;
 import com.outpick.domain.notification.repository.AdminNotificationStore;
 import com.outpick.domain.place.entity.PlaceReport;
 import com.outpick.domain.place.repository.PlaceReportRepository;
+import com.outpick.domain.place.repository.VerificationRecheckStore;
 import com.outpick.domain.place.service.AdminOperatingChangeService;
 import com.outpick.global.error.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class AdminNotificationInboxService {
     private final AdminNotificationStore store;
     private final AdminOperatingChangeService operatingChanges;
     private final PlaceReportRepository reports;
+    private final VerificationRecheckStore rechecks;
     private final Clock placeClock;
 
     public AdminNotificationPageResponse list(long adminId, boolean unreadOnly, Long beforeId, int size) {
@@ -64,7 +66,8 @@ public class AdminNotificationInboxService {
 
     public WorkCounts workCounts(long adminId) {
         requireAdmin(adminId);
-        return new WorkCounts(operatingChanges.countPendingPlaces(), reports.countByStatus(PlaceReport.Status.PENDING));
+        return new WorkCounts(operatingChanges.countPendingPlaces(), reports.countByStatus(PlaceReport.Status.PENDING),
+                rechecks.countPending());
     }
 
     private void requireAdmin(long adminId) {
@@ -77,5 +80,5 @@ public class AdminNotificationInboxService {
         return LocalDateTime.now(placeClock).truncatedTo(ChronoUnit.MICROS);
     }
 
-    public record WorkCounts(long operatingReviewPlaces, long placeReports) {}
+    public record WorkCounts(long operatingReviewPlaces, long placeReports, long evidenceRecheckItems) {}
 }

@@ -174,15 +174,26 @@ class AdminOperatingChangeApiTests {
         addCandidate(placeId, "10:00", false);
         long candidateId = candidateId(placeId);
         var adminSession = login(admin);
+        String checkedAt = java.time.LocalDateTime.now(placeClock).minusDays(1).withNano(0)
+                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME);
         String body = """
                 {"decision":"APPROVED","reason":"공식 홈페이지 확인","officialSourceUrl":"https://example.com/official","checkedAt":"%s","officialEvidenceConfirmed":true}
-                """.formatted(java.time.LocalDateTime.now().withNano(0));
+                """.formatted(checkedAt);
         mvc.perform(patch(PATH + "/{id}/resolution", candidateId).cookie(adminSession.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
         resolve(adminSession, candidateId, body).andExpect(status().isNoContent());
         em.clear();
         mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("10:00"));
+                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("10:00"))
+                .andExpect(jsonPath("$.operatingInfo.verificationStatus").value("NEEDS_REVIEW"))
+                .andExpect(jsonPath("$.operatingInfo.comparedAt").value(checkedAt))
+                .andExpect(jsonPath("$.verifiedDetails.facts.length()").value(1))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].fieldKey").value("operatingHours"))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].value").value("10:00"))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].sourceUrl").value("https://example.com/official"))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].checkedAt").value(checkedAt))
+                .andExpect(jsonPath("$.verifiedDetails.facts[0].verifiedAt").isString())
+                .andExpect(jsonPath("$.verifiedDetails.operating.restDays").doesNotExist());
         mvc.perform(get(PATH).cookie(adminSession.cookies())).andExpect(jsonPath("$.totalElements").value(0));
         assertThat(jdbc.queryForMap("""
                 SELECT decision, resolved_by, resolution_reason FROM place_operating_change_candidate WHERE candidate_id = ?
@@ -208,42 +219,94 @@ class AdminOperatingChangeApiTests {
     }
 
     @Test
-    @DisplayName("TourAPI 변경 감지부터 승인, 공개 요금 재검수와 승인 사실 만료까지 이어진다")
+    @DisplayName("TourAPI 수집부터 관리자 알림, 승인·반려, 공개 요금 재검수까지 이어진다")
     void detectsApprovesAndExpiresChangedFeeAndConditions() throws Exception {
         var admin = members.saveAndFlush(Member.createAdmin("fee-workflow@example.com", "운영자", passwords.encode(PASSWORD)));
         long placeId = place("413", PlacePublishStatus.PUBLISHED);
+        long unchangedId = place("414", PlacePublishStatus.PUBLISHED);
+        long emptyId = place("415", PlacePublishStatus.PUBLISHED);
         var now = java.time.LocalDateTime.now(placeClock).withNano(0);
-        jdbc.update("UPDATE place_operating_info SET fee_info='60,000원' WHERE place_id=?", placeId);
+        String facilityName = "요금 검수 시설";
+        jdbc.update("UPDATE place SET name=? WHERE place_id=?", facilityName, placeId);
+        jdbc.update("UPDATE place_operating_info SET fee_info='60,000원', rest_days='매주 월요일' WHERE place_id=?", placeId);
         jdbc.update("""
                 INSERT INTO place_price(place_id,price_kind,price_basis,amount_krw,source_kind,source_url,checked_at,
                     verified_at,verification_status,review_due_at)
                 VALUES (?,'ADMISSION','NORMAL',60000,'OFFICIAL_WEBSITE','https://example.com/old',?,?,'VERIFIED',?)
                 """, placeId, now, now, now.plusDays(30));
-        var client = new TourApiOperatingClient(id -> """
+        var client = new TourApiOperatingClient(id -> {
+            String fields = switch (id) {
+                case "413" -> """
+                        ,"usefeeleports":"65,000원","reservation":"온라인 예약","expagerange":"만 7세 이상",
+                        "usetimeleports":"10:00","restdateleports":"매주 화요일"
+                        """;
+                case "414" -> """
+                        ,"usetimeleports":"09:00"
+                        """;
+                case "415" -> "";
+                default -> throw new AssertionError("예상하지 않은 수집 ID: " + id);
+            };
+            return """
                 {"response":{"header":{"resultCode":"0000"},"body":{"items":{"item":{
-                  "contentid":"413","contenttypeid":"28","usefeeleports":"65,000원","reservation":"온라인 예약",
-                  "expagerange":"만 7세 이상","usetimeleports":"09:00"}}}}}
-                """);
-        var baseline = changeReader.findPublishedAfter(placeId - 1, 1);
+                  "contentid":"%s","contenttypeid":"28"%s}}}}}
+                """.formatted(id, fields);
+        });
+        var baseline = changeReader.findPublishedAfter(placeId - 1, 3);
         var changes = new TourOperatingChangeReport().compare(baseline, client, placeId - 1);
-        assertThat(candidateStore.save(changes.candidates()).saved()).isEqualTo(3);
-        assertThat(candidateStore.save(changes.candidates()).duplicate()).isEqualTo(3);
+        assertThat(changes.requested()).isEqualTo(3);
+        assertThat(changes.unchanged()).isEqualTo(1);
+        assertThat(changes.noData()).isEqualTo(1);
+        assertThat(changes.candidates()).extracting(TourOperatingChangeReport.Candidate::placeId).containsExactly(placeId);
+        assertThat(candidateStore.saveScheduled(changes.candidates()).saved()).isEqualTo(5);
+        assertThat(candidateStore.saveScheduled(changes.candidates()).duplicate()).isEqualTo(5);
+        var eventIds = jdbc.queryForList("""
+                SELECT event_id FROM admin_notification_event
+                WHERE event_type='OPERATING_REVIEW' AND target_id IN (?, ?, ?)
+                """, Long.class, placeId, unchangedId, emptyId);
+        assertThat(eventIds).hasSize(1);
+        notificationProcessor.process(eventIds.getFirst());
+        notificationProcessor.process(eventIds.getFirst());
         var session = login(admin);
+        mvc.perform(get(NOTIFICATIONS).cookie(session.cookies()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].eventType").value("OPERATING_REVIEW"))
+                .andExpect(jsonPath("$.items[0].targetId").value(placeId));
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM admin_notification WHERE event_id=? AND recipient_user_id=?
+                """, Long.class, eventIds.getFirst(), admin.getId())).isOne();
+        mvc.perform(get(PATH).param("placeId", Long.toString(placeId)).cookie(session.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].candidates.length()").value(5));
+        // Reload the operating info after the test fixture changed it through JDBC.
+        em.clear();
+        mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("09:00"))
+                .andExpect(jsonPath("$.operatingInfo.feeInfo").value("60,000원"))
+                .andExpect(jsonPath("$.verifiedDetails.prices[0].amountKrw").value(60000));
         String approval = """
                 {"decision":"APPROVED","officialSourceUrl":"https://example.com/official","checkedAt":"%s","officialEvidenceConfirmed":true}
                 """.formatted(now);
-        for (String field : List.of("feeInfo", "booking", "restriction")) {
+        for (String field : List.of("feeInfo", "booking", "restriction", "operatingHours")) {
             long candidateId = jdbc.queryForObject(
                     "SELECT candidate_id FROM place_operating_change_candidate WHERE place_id=? AND field_name=?",
                     Long.class, placeId, field);
             resolve(session, candidateId, approval).andExpect(status().isNoContent());
         }
+        long rejectedId = jdbc.queryForObject(
+                "SELECT candidate_id FROM place_operating_change_candidate WHERE place_id=? AND field_name='restDays'",
+                Long.class, placeId);
+        resolve(session, rejectedId, """
+                {"decision":"REJECTED","reason":"공식 안내에 따르면 월요일 휴무 유지"}
+                """).andExpect(status().isNoContent());
         em.clear();
         mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.verifiedDetails.operating.operatingHours").value("10:00"))
+                .andExpect(jsonPath("$.operatingInfo.restDays").value("매주 월요일"))
                 .andExpect(jsonPath("$.verifiedDetails.operating.feeInfo").value("65,000원"))
                 .andExpect(jsonPath("$.verifiedDetails.operating.booking").value("온라인 예약"))
                 .andExpect(jsonPath("$.verifiedDetails.operating.restriction").value("만 7세 이상"))
                 .andExpect(jsonPath("$.verifiedDetails.prices").isEmpty());
+        mvc.perform(get("/api/v1/places/{id}", emptyId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("09:00"));
         mvc.perform(get("/api/v1/places/{id}/verified-details", placeId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.prices").isEmpty());
         assertThat(jdbc.queryForObject("""
@@ -260,12 +323,13 @@ class AdminOperatingChangeApiTests {
         mvc.perform(patch("/api/v1/admin/places/{id}/prices/{priceId}/review", placeId, priceId)
                 .cookie(session.cookies()).header(session.header(), session.token()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"VERIFIED\",\"revision\":\"" + priceIdRevision + "\"}")).andExpect(status().isNoContent());
-        mvc.perform(get("/api/v1/places").param("query", "테스트 시설"))
+        mvc.perform(get("/api/v1/places").param("query", facilityName))
                 .andExpect(jsonPath("$.items[0].pricePreview").value("기본 입장료 65,000원"));
         mvc.perform(get("/api/v1/places/{id}/verified-details", placeId).param("visitDate", visitDate.toString()))
                 .andExpect(jsonPath("$.prices[0].amountKrw").value(65000));
         jdbc.update("UPDATE place_price SET review_due_at=? WHERE price_id=?", now.minusSeconds(1), priceId);
-        mvc.perform(get("/api/v1/places").param("query", "테스트 시설"))
+        mvc.perform(get("/api/v1/places").param("query", facilityName))
+                .andExpect(jsonPath("$.items[0].id").value(placeId))
                 .andExpect(jsonPath("$.items[0].pricePreview").doesNotExist());
         mvc.perform(get("/api/v1/places/{id}/verified-details", placeId).param("visitDate", visitDate.toString()))
                 .andExpect(jsonPath("$.prices").isEmpty());
@@ -305,6 +369,10 @@ class AdminOperatingChangeApiTests {
                 """, candidateId)).containsEntry("decision", "REJECTED").containsEntry("resolution_reason", "공식 안내와 불일치");
         assertThat(jdbc.queryForObject("SELECT operating_hours FROM place_operating_info WHERE place_id = ?",
                 String.class, placeId)).isEqualTo("11:00");
+        em.clear();
+        mvc.perform(get("/api/v1/places/{id}", placeId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.operatingInfo.operatingHours").value("11:00"))
+                .andExpect(jsonPath("$.verifiedDetails.operating.operatingHours").doesNotExist());
     }
 
     @Test

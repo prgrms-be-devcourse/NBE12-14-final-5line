@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { getAdminPlaceDetail, getAdminPlaceEditOptions, getAdminPlaces } from '../api/adminApi';
+import { getAdminEvidence, getAdminPlaceDetail, getAdminPlaceEditOptions, getAdminPlaces } from '../api/adminApi';
 import type { AdminPlaceFilters } from '../types/adminPlace.type';
 
 export const adminPlacesKey = ['admin', 'places', 'list'];
@@ -20,5 +20,12 @@ export function adminPlaceDetailQuery(placeId: number) {
   return queryOptions({
     queryKey: ['admin', 'places', 'detail', placeId],
     queryFn: ({ signal }) => getAdminPlaceDetail(placeId, signal),
+  });
+}
+
+export function adminPlaceEvidenceQuery(placeId: number) {
+  return queryOptions({
+    queryKey: ['admin', 'places', 'evidence', placeId],
+    queryFn: ({ signal }) => getAdminEvidence(placeId, signal),
   });
 }

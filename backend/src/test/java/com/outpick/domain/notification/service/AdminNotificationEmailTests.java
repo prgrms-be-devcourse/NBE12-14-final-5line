@@ -66,7 +66,7 @@ class AdminNotificationEmailTests {
         var job = new Job(122, 0);
         when(emailJobs.findDue(20)).thenReturn(List.of(job));
         when(emailJobs.claim(job)).thenReturn(true);
-        when(emailJobs.findActiveTarget(122)).thenReturn(Optional.of(new MailTarget("admin@example.test", type, 50, "테스트 장소")));
+        when(emailJobs.findActiveTarget(122)).thenReturn(Optional.of(new MailTarget("admin@example.test", type, 50, "테스트 장소", null)));
 
         scheduler.sendDueEmails();
 
@@ -88,7 +88,7 @@ class AdminNotificationEmailTests {
         when(emailJobs.findDue(20)).thenReturn(List.of(job));
         when(emailJobs.claim(job)).thenReturn(true);
         when(emailJobs.findActiveTarget(122))
-                .thenReturn(Optional.of(new MailTarget("admin@example.test", "PLACE_REPORT", 50, null)));
+                .thenReturn(Optional.of(new MailTarget("admin@example.test", "PLACE_REPORT", 50, null, null)));
         doThrow(new MailSendException("SMTP not available")).when(sender).send(any(SimpleMailMessage.class));
 
         scheduler.sendDueEmails();

@@ -1,6 +1,7 @@
 package com.outpick.domain.place.dto;
 
 import com.outpick.domain.place.entity.PlaceReport;
+import com.outpick.domain.place.entity.PlacePublishStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -12,11 +13,12 @@ public record PlaceReportResponse(Long id, Long placeId, String placeName, Strin
                 report.getStatus(), report.getResolutionReason(), report.getCreatedAt());
     }
 
-    public record AdminDetail(PlaceReportResponse report, String address, String description, Long processorId) {
+    public record AdminDetail(PlaceReportResponse report, String address, String description, Long processorId,
+                              PlacePublishStatus placePublishStatus) {
         public static AdminDetail from(PlaceReport report) {
             var place = report.getPlace();
             return new AdminDetail(PlaceReportResponse.from(report), place.getAddress(), place.getIntroduce(),
-                    report.getProcessorId());
+                    report.getProcessorId(), place.getPublishStatus());
         }
     }
 

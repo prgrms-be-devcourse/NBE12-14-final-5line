@@ -53,3 +53,5 @@ export type PlaceDraftUpdateInput = {
 };
 
 export type PlaceVerificationInput = { url: string; verifiedFields: string[]; verifiedOn: string };
+
+export type PlaceBasicChangeEvidence = Pick<PlaceVerificationInput, 'url' | 'verifiedOn'>;

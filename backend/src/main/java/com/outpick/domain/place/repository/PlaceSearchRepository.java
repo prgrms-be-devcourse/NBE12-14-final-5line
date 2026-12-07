@@ -167,7 +167,7 @@ public class PlaceSearchRepository {
                 WHERE place_id IN (:ids) AND verification_status='VERIFIED' AND verified_at IS NOT NULL
                   AND NOT EXISTS (SELECT 1 FROM place_activity pa JOIN activity_type atp ON atp.activity_type_id=pa.activity_type_id
                     WHERE pa.place_id=place_price.place_id AND atp.name IN ('해수욕장','스노클링'))
-                  AND COALESCE(review_due_at, DATE_ADD(verified_at, INTERVAL 30 DAY)) > :now
+                  AND COALESCE(review_due_at, DATE_ADD(COALESCE(checked_at, verified_at), INTERVAL 30 DAY)) > :now
                   AND price_basis='NORMAL' AND price_kind='ADMISSION'
                   AND age_band IS NULL AND day_type IS NULL AND season_label IS NULL
                   AND duration_minutes IS NULL AND use_count IS NULL AND passenger_count IS NULL

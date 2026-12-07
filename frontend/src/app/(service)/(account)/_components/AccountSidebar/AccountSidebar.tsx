@@ -7,6 +7,7 @@ import { useId } from 'react';
 import type { Member } from '@/domains/member/api/memberApi';
 import { adminNavigationItems, commonNavigationItems, memberNavigationItems } from '@/domains/member/navigation/accountNavigationItems';
 import NotificationUnreadIndicator from '@/domains/notification/components/NotificationUnreadIndicator';
+import type { AdminWorkCounts } from '@/domains/notification/api/adminNotificationApi';
 import { adminWorkCountsQuery } from '@/domains/notification/queries/adminNotificationQueries';
 
 const regularMemberItems = [...commonNavigationItems, ...memberNavigationItems];
@@ -21,21 +22,22 @@ function NavigationLinks({ items, pathname, memberId, workCounts }: {
   items: typeof commonNavigationItems;
   pathname: string;
   memberId?: number;
-  workCounts?: { operatingReviewPlaces: number; placeReports: number };
+  workCounts?: AdminWorkCounts;
 }) {
   const unreadDescriptionId = useId();
 
   return (
     <ul className="flex flex-wrap gap-1 md:flex-col">
       {items.map(({ href, label, Icon }) => {
-        const pendingCount = href === '/admin/operating-changes/' ? workCounts?.operatingReviewPlaces
+        const pendingCount = href === '/admin/operating-changes/' && workCounts
+          ? workCounts.operatingReviewPlaces + (workCounts.evidenceRecheckItems ?? 0)
           : href === '/admin/place-reports/' ? workCounts?.placeReports : undefined;
         return (
           <li key={href}>
             <Link
               href={href}
               aria-current={currentLocation(href, pathname)}
-              aria-label={pendingCount ? `${label} 미처리 ${pendingCount}${href === '/admin/operating-changes/' ? '곳' : '건'}` : undefined}
+              aria-label={pendingCount ? `${label} 미처리 ${pendingCount}건` : undefined}
               aria-describedby={href === '/mypage/notifications/' ? unreadDescriptionId : undefined}
               className="flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold whitespace-nowrap text-[#51627a]
                   hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5147ff]

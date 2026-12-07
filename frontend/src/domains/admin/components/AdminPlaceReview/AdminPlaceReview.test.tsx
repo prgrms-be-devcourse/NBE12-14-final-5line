@@ -2,7 +2,7 @@
 
 import '../../../../../tests/setup-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { ReadonlyURLSearchParams, useSearchParams } from 'next/navigation';
@@ -40,6 +40,34 @@ const regions = http.get(`${api}/places/filters`, () => HttpResponse.json({
 beforeEach(() => server.use(
   http.get(`${api}/admin/places/:placeId/evidence`, () => HttpResponse.json({ prices: [], facts: [] }))
 ));
+
+it('공개 장소의 이름이나 주소를 직접 변경하면 확인 근거를 함께 저장한다', async () => {
+  let detail = { ...sharedDetail, ...publishedPlace };
+  const save = vi.fn(async ({ request }: { request: Request }) => {
+    const input = await request.json();
+    detail = { ...detail, name: input.name, address: input.address };
+    return HttpResponse.json(detail);
+  });
+  const path = `${placesUrl}/${detail.id}`;
+  server.use(
+    http.get(path, () => HttpResponse.json(detail)),
+    http.get(`${api}/auth/csrf`, () => HttpResponse.json({ token: 'test-token', headerName: 'X-CSRF-TOKEN' })),
+    http.patch(path, save)
+  );
+  const { user } = renderPlaces(`/admin/places/detail/?id=${detail.id}`);
+  const controls = within(await screen.findByRole('region', { name: '장소 정보와 공개 상태' }));
+  expect(controls.queryByLabelText('공식 출처 URL')).toBeNull();
+  await user.clear(controls.getByLabelText('주소'));
+  await user.type(controls.getByLabelText('주소'), '새 주소');
+  await user.click(controls.getByRole('button', { name: '정보 저장' }));
+  expect(save).not.toHaveBeenCalled();
+
+  await user.type(controls.getByLabelText('공식 출처 URL'), 'https://example.org/guide');
+  fireEvent.change(controls.getByLabelText('출처 확인일'), { target: { value: '2026-11-24' } });
+  await user.click(controls.getByRole('button', { name: '정보 저장' }));
+  await waitFor(() => expect(controls.queryByLabelText('공식 출처 URL')).toBeNull());
+  expect(save).toHaveBeenCalledTimes(1);
+});
 
 function renderPlaces(initialHref = '/admin/places/') {
   const user = userEvent.setup();

@@ -4,7 +4,9 @@ import com.outpick.domain.member.entity.MemberRole;
 import com.outpick.domain.member.service.MemberService;
 import com.outpick.domain.place.dto.AdminEvidenceResponse;
 import com.outpick.domain.place.dto.AdminPriceDraftRequest;
+import com.outpick.domain.place.dto.AdminPriceUpdateRequest;
 import com.outpick.domain.place.dto.AdminFactDraftRequest;
+import com.outpick.domain.place.dto.PlaceReportResolutionRequest;
 import com.outpick.domain.place.repository.PlaceRepository;
 import java.net.URI;
 import java.time.Clock;
@@ -16,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -99,8 +102,12 @@ public class AdminEvidenceService {
     }
 
     @Transactional
-    public void updatePrice(long memberId,long placeId,long priceId,com.outpick.domain.place.dto.AdminPriceUpdateRequest request) {
+    public void updatePrice(long memberId,long placeId,long priceId,AdminPriceUpdateRequest request) {
         requirePlace(memberId,placeId);
+        savePrice(placeId, priceId, request);
+    }
+
+    private void savePrice(long placeId, long priceId, AdminPriceUpdateRequest request) {
         if(!SOURCES.contains(request.sourceKind())||!validSource(request.sourceUrl())||
             (request.freeOfCharge()&&request.amountKrw()!=0)||
             (request.validFrom()!=null&&request.validUntil()!=null&&request.validFrom().isAfter(request.validUntil())))
@@ -117,6 +124,10 @@ public class AdminEvidenceService {
     @Transactional
     public void updateFact(long memberId,long placeId,long factId,AdminFactDraftRequest request) {
         requirePlace(memberId,placeId);
+        saveFact(placeId, factId, request);
+    }
+
+    private void saveFact(long placeId, long factId, AdminFactDraftRequest request) {
         if(!SOURCES.contains(request.sourceKind())||!validSource(request.sourceUrl())||
             !request.fieldKey().matches("[A-Za-z][A-Za-z0-9]{1,79}")||
             (request.validFrom()!=null&&request.validUntil()!=null&&request.validFrom().isAfter(request.validUntil())))
@@ -135,6 +146,20 @@ public class AdminEvidenceService {
     @Transactional
     public void reviewPrice(long memberId, long placeId, long priceId, String status, String expectedRevision) {
         requirePlace(memberId, placeId);
+        var row = lockPrice(placeId, priceId);
+        requireRevision(row, expectedRevision);
+        applyPriceReview(memberId, placeId, priceId, status, row);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void applyPriceCorrection(long memberId, long placeId, PlaceReportResolutionRequest.PriceChange change) {
+        requirePlace(memberId, placeId);
+        requireRevision(lockPrice(placeId, change.id()), change.revision());
+        savePrice(placeId, change.id(), change.update());
+        applyPriceReview(memberId, placeId, change.id(), "VERIFIED", lockPrice(placeId, change.id()));
+    }
+
+    private Object[] lockPrice(long placeId, long priceId) {
         var rows = jdbc.query("""
                 SELECT price_basis,amount_krw,free_of_charge,source_url,checked_at,
                        season_label,valid_from,valid_until,review_revision
@@ -142,38 +167,59 @@ public class AdminEvidenceService {
                 """,(rs,n)->new Object[]{rs.getString(1),rs.getObject(2),rs.getBoolean(3),rs.getString(4),
                 rs.getTimestamp(5),rs.getString(6),rs.getDate(7),rs.getDate(8),rs.getString(9)},placeId,priceId);
         if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        var row=rows.getFirst();
-        if (!expectedRevision.equals(row[row.length - 1])) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "검수 대상이 변경되었습니다. 다시 조회해 주세요.");
-        }
+        return rows.getFirst();
+    }
+
+    private void applyPriceReview(long memberId, long placeId, long priceId, String status, Object[] row) {
         if(status.equals("VERIFIED")) {
             if(!"NORMAL".equals(row[0]) || (row[1]==null && !Boolean.TRUE.equals(row[2])) ||
                     !validSource((String)row[3]) || row[4]==null ||
                     (row[5]!=null && (row[6]==null || row[7]==null)) ||
                     (row[6]!=null && row[7]!=null && ((java.sql.Date)row[6]).after((java.sql.Date)row[7])))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"정상가·금액·출처·확인일·시즌 적용기간을 확인해 주세요.");
+            verification.requireUnexpiredValidity(row[7] == null ? null : ((java.sql.Date) row[7]).toLocalDate());
         }
         if(status.equals("VERIFIED"))verification.approved(placeId,"PRICE",priceId,null,(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_price SET verification_status=?,verified_at=? WHERE place_id=? AND price_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,priceId);
+        if ("REJECTED".equals(status)) verification.closeRecheck("PRICE", priceId);
     }
 
     @Transactional
     public void reviewFact(long memberId, long placeId, long factId, String status, String expectedRevision) {
         requirePlace(memberId, placeId);
+        var row = lockFact(placeId, factId);
+        requireRevision(row, expectedRevision);
+        applyFactReview(memberId, placeId, factId, status, row);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void applyFactCorrection(long memberId, long placeId, PlaceReportResolutionRequest.FactChange change) {
+        requirePlace(memberId, placeId);
+        var row = lockFact(placeId, change.id());
+        requireRevision(row, change.revision());
+        if (!change.update().fieldKey().equals(row[0])) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "제보에서 정보 종류를 바꿀 수 없습니다.");
+        }
+        saveFact(placeId, change.id(), change.update());
+        applyFactReview(memberId, placeId, change.id(), "VERIFIED", lockFact(placeId, change.id()));
+    }
+
+    private Object[] lockFact(long placeId, long factId) {
         var rows=jdbc.query("""
                 SELECT field_key,JSON_UNQUOTE(JSON_EXTRACT(value_json,'$.entryStatus')),source_kind,source_url,checked_at,valid_from,valid_until,review_revision
                 FROM place_fact_review_state WHERE place_id=? AND fact_id=? FOR UPDATE
                 """,(rs,n)->new Object[]{rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),
                 rs.getTimestamp(5),rs.getDate(6),rs.getDate(7),rs.getString(8)},placeId,factId);
         if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        var row=rows.getFirst();
-        if (!expectedRevision.equals(row[row.length - 1])) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "검수 대상이 변경되었습니다. 다시 조회해 주세요.");
-        }
+        return rows.getFirst();
+    }
+
+    private void applyFactReview(long memberId, long placeId, long factId, String status, Object[] row) {
         if(status.equals("VERIFIED")) {
             if(!validSource((String)row[3]) || row[4]==null)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"출처 URL과 확인일이 필요합니다.");
+            verification.requireUnexpiredValidity(row[6] == null ? null : ((java.sql.Date) row[6]).toLocalDate());
             if("snorkelingSafety".equals(row[0]) && "ALLOWED".equals(row[1]) &&
                     (row[5]==null || row[6]==null ||
                     !("OFFICIAL_WEBSITE".equals(row[2]) || "OFFICIAL_PUBLIC_DATA".equals(row[2]))))
@@ -182,6 +228,13 @@ public class AdminEvidenceService {
         if(status.equals("VERIFIED"))verification.approved(placeId,"FACT",factId,(String)row[0],(String)row[3],((java.sql.Timestamp)row[4]).toLocalDateTime(),memberId);
         jdbc.update("UPDATE place_detail_fact SET verification_status=?,verified_at=? WHERE place_id=? AND fact_id=?",
                 status,status.equals("VERIFIED")?LocalDateTime.now(placeClock):null,placeId,factId);
+        if ("REJECTED".equals(status)) verification.closeRecheck("FACT", factId);
+    }
+
+    private void requireRevision(Object[] row, String expectedRevision) {
+        if (!expectedRevision.equals(row[row.length - 1])) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "검수 대상이 변경되었습니다. 최신 항목을 확인해 주세요.");
+        }
     }
 
     private boolean validSource(String text) {

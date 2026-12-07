@@ -9,6 +9,11 @@ import { markAdminNotificationRead, markAllAdminNotificationsRead, type AdminNot
 import { adminNotificationInboxQuery, adminNotificationKey, adminNotificationUnreadQuery } from '../queries/adminNotificationQueries';
 
 const actionClass = 'rounded-lg px-3 py-2 text-sm font-semibold text-[#5147d9] hover:bg-[#f3f1ff] focus-visible:outline-2 focus-visible:outline-[#5147ff] disabled:opacity-60';
+const destinations = {
+  PLACE_REPORT: { label: '장소 오류 제보', path: '/admin/place-reports/?id=' },
+  OPERATING_REVIEW: { label: '운영 정보 검수', path: '/admin/operating-changes/?placeId=' },
+  EVIDENCE_RECHECK: { label: '정보 재확인', path: '/admin/operating-changes/?recheckId=' },
+};
 
 export default function AdminNotificationMenu({ adminId, iconClassName }: { adminId: number; iconClassName: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -110,9 +115,8 @@ function AdminNotificationList({ adminId, unreadOnly, onNavigate }: {
       </p>}
       {items.length > 0 && <ul className="divide-y divide-slate-200">
         {items.map(item => {
-          const isReport = item.eventType === 'PLACE_REPORT';
-          const label = isReport ? '장소 오류 제보' : '운영 정보 검수';
-          const href = isReport ? `/admin/place-reports/?id=${item.targetId}` : `/admin/operating-changes/?placeId=${item.targetId}`;
+          const destination = destinations[item.eventType];
+          const href = destination.path + item.targetId;
           return <li key={item.notificationId}>
             <Link href={href} className="block rounded-lg px-2 py-3 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#5147ff]"
               onClick={event => {
@@ -120,7 +124,8 @@ function AdminNotificationList({ adminId, unreadOnly, onNavigate }: {
                 event.preventDefault();
                 void openNotification(item, href);
               }}>
-              <span className="block text-sm font-semibold">{label}{item.placeName ? ` · ${item.placeName}` : ''}</span>
+              <span className="block text-sm font-semibold">{destination.label}{item.placeName ? ` · ${item.placeName}` : ''}</span>
+              {item.recheckReason && <span className="block text-xs text-slate-600">{item.recheckReason}</span>}
               <time className="text-xs text-slate-600" dateTime={item.createdAt}>{item.createdAt.replace('T', ' ').slice(0, 16)}</time>
               {item.readAt === null && <span className="ml-2 text-xs font-semibold text-[#5147d9]">미읽음</span>}
             </Link>

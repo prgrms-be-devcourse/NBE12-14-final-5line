@@ -20,8 +20,10 @@ const member = { id: 9, role: 'USER' } as const;
 const api = 'https://api.outpick.test/api/v1';
 const inboxUrl = `${api}/members/me/notifications`;
 
-function renderAdminSidebar(operatingReviewPlaces = 0, placeReports = 0) {
-  server.use(http.get(`${api}/admin/notifications/work-counts`, () => HttpResponse.json({ operatingReviewPlaces, placeReports })));
+function renderAdminSidebar(operatingReviewPlaces = 0, placeReports = 0, evidenceRecheckItems = 0) {
+  server.use(http.get(`${api}/admin/notifications/work-counts`, () => HttpResponse.json({
+    operatingReviewPlaces, placeReports, evidenceRecheckItems,
+  })));
   render(<QueryClientProvider client={createQueryClient()}>
     <AccountSidebar member={{ id: 1, role: 'ADMIN' }} />
   </QueryClientProvider>);
@@ -106,10 +108,10 @@ describe('공통 사이드바', () => {
     expect(screen.getByRole('link', { name: '장소 관리', current: 'location' })).toBeTruthy();
   });
 
-  it('검수 장소 수와 미처리 제보 건수를 각각 표시한다', async () => {
+  it('운영 정보 검수는 변경 감지와 재확인 수의 합을, 제보는 별도 수를 표시한다', async () => {
     vi.mocked(usePathname).mockReturnValue('/admin/place-reports/');
-    renderAdminSidebar(1, 2);
-    expect(await screen.findByRole('link', { name: /운영 정보 검수.*미처리\s+1곳/ })).toBeTruthy();
+    renderAdminSidebar(3, 2, 4);
+    expect(await screen.findByRole('link', { name: /운영 정보 검수.*미처리\s+7건/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /오류 제보.*미처리\s+2건/, current: 'page' })).toBeTruthy();
   });
 });

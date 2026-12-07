@@ -10,7 +10,7 @@ public record AdminOperatingChangePageResponse(List<Item> items, int page, int s
 
     public record DailyReview(long approvedFields, long reviewedPlaces) {}
 
-    public record Item(long placeId, String placeName, List<Candidate> candidates) {
+    public record Item(long placeId, String placeName, String homepage, List<Candidate> candidates) {
         public Item {
             candidates = List.copyOf(candidates);
         }

@@ -4,13 +4,61 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TourOperatingChangeReportTests {
+    @Test
+    @DisplayName("두 재현 표본에서 변경 장소와 항목을 정확히 찾고 대조 대상 수를 기록한다")
+    void measuresReviewScreeningOnTwoFixedSamples() throws Exception {
+        var expected = Map.of(
+                "A", Map.of(8502L, List.of("operatingHours"), 8505L, List.of("feeInfo"),
+                        8507L, List.of("booking", "restriction")),
+                "B", Map.of(8511L, List.of("feeInfo"), 8514L, List.of("operatingHours"),
+                        8516L, List.of("booking", "restriction")));
+        var sampleRows = Objects.requireNonNull(getClass().getResourceAsStream("/outpick-review-sample.csv"));
+        try (var csv = new BufferedReader(new InputStreamReader(sampleRows, StandardCharsets.UTF_8))) {
+            var samples = csv.lines().skip(1).map(line -> line.split(",", -1)).toList();
+            for (String sample : List.of("A", "B")) {
+                var baseline = new ArrayList<TourOperatingChangeReport.Baseline>();
+                var responses = new java.util.HashMap<String, String>();
+                for (var row : samples) {
+                    if (!sample.equals(row[0])) continue;
+                    String id = row[1];
+                    baseline.add(new TourOperatingChangeReport.Baseline(Long.parseLong(id), "테스트 장소 " + id,
+                            "https://example.org/previous",
+                            new TourOperatingSnapshot(id, row[2], null, null, null, row[4], row[6], row[8])));
+                    responses.put(id, response(id, Map.of("usetimeleports", row[3], "usefeeleports", row[5],
+                            "reservation", row[7], "expagerange", row[9])));
+                }
+
+                var client = new TourApiOperatingClient(id -> Objects.requireNonNull(responses.get(id)));
+                long started = System.nanoTime();
+                var result = new TourOperatingChangeReport().compare(baseline, client, 0);
+                long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+                assertThat(result.requested()).isEqualTo(8);
+                assertThat(result.unchanged()).isEqualTo(5);
+                assertThat(result.issues()).isEmpty();
+                assertThat(result.candidates()).hasSize(expected.get(sample).size());
+                for (var candidate : result.candidates()) {
+                    assertThat(candidate.changes()).extracting(TourOperatingChangeReport.FieldChange::field)
+                            .containsExactlyElementsOf(expected.get(sample).get(candidate.placeId()));
+                    System.out.printf("%s · 장소 %d · %s%n", sample, candidate.placeId(), candidate.changes());
+                }
+                System.out.printf("%s · 수집 %d곳 · 검수 후보 %d곳 · 제외된 미변경 %d곳 · 고정 응답 처리 %dms%n",
+                        sample, result.requested(), result.candidates().size(), result.unchanged(), elapsedMs);
+            }
+        }
+    }
+
     @Test
     @DisplayName("값이 바뀐 항목만 이전 값과 출처와 함께 보고하고 빈 값과 요청 실패를 따로 기록한다")
     void reportsFieldChangesAndSeparatesMissingAndFailedResponses() {

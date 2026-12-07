@@ -6,8 +6,10 @@ import { useSearchParams } from 'next/navigation';
 import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { resolvePlaceReport, type AdminPlaceReportDetail, type ReportChanges, type ReportResolution } from '@/domains/admin/api/adminPlaceReportApi';
+import PlaceBasicChangeEvidenceFields, { readPlaceBasicChangeEvidence } from '@/domains/admin/components/PlaceBasicChangeEvidenceFields';
+import AdminEvidenceFields, { evidenceFactLabel, readEvidenceUpdate, type EvidenceSelection } from '@/domains/admin/components/AdminPlaceReview/AdminEvidenceFields';
 import { placeField, placeFieldLabel, placePanel, placeSecondaryButton } from '@/domains/admin/components/adminPlaceStyles';
-import { adminPlaceDetailQuery, adminPlacesKey } from '@/domains/admin/queries/adminPlacesQuery';
+import { adminPlaceDetailQuery, adminPlaceEvidenceQuery, adminPlacesKey } from '@/domains/admin/queries/adminPlacesQuery';
 import { adminPlaceReportDetailQuery, adminPlaceReportListKey, adminPlaceReportListQuery } from '@/domains/admin/queries/adminPlaceReportQueries';
 import { placeQueryKeys } from '@/domains/place/queries/placeQueryKeys';
 import type { PlaceReport, PlaceReportPage } from '@/domains/place/api/placeReportApi';
@@ -15,6 +17,7 @@ import DataTable from '@/shared/components/DataTable';
 import StatusBadge, { type StatusBadgeTone } from '@/shared/components/StatusBadge';
 import { ApiError } from '@/shared/lib/http/apiError';
 import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
+import { adminEvidenceRechecksKey } from '@/domains/admin/api/adminEvidenceRecheckApi';
 
 const path = '/admin/place-reports/';
 const statuses = {
@@ -177,10 +180,25 @@ function ReportContent({ detail }: { detail: AdminPlaceReportDetail }) {
 }
 
 function ResolutionForm({ detail }: { detail: AdminPlaceReportDetail }) {
-  const { report, address, description } = detail;
+  const { report, address, description, placePublishStatus } = detail;
   const client = useQueryClient();
   const [result, setResult] = useState<ReportResolution['result']>('APPROVED');
+  const [target, setTarget] = useState<'basic' | 'price' | 'fact'>('basic');
+  const [itemId, setItemId] = useState('');
+  const [name, setName] = useState(report.placeName ?? '');
+  const [nextAddress, setNextAddress] = useState(address ?? '');
   const [message, setMessage] = useState('');
+  const changesEvidence = result === 'APPROVED' && target !== 'basic';
+  const evidenceQuery = adminPlaceEvidenceQuery(report.placeId);
+  const storedEvidence = useQuery({ ...evidenceQuery, enabled: changesEvidence });
+  const prices = storedEvidence.data?.prices.filter(price => price.priceBasis === 'NORMAL') ?? [];
+  const facts = storedEvidence.data?.facts ?? [];
+  const selectedPrice = target === 'price' ? prices.find(price => String(price.id) === itemId) : undefined;
+  const selectedFact = target === 'fact' ? facts.find(fact => String(fact.id) === itemId) : undefined;
+  const selection: EvidenceSelection | undefined = selectedPrice ? { kind: 'price', record: selectedPrice }
+    : selectedFact ? { kind: 'fact', record: selectedFact } : undefined;
+  const requiresEvidence = result === 'APPROVED' && target === 'basic' && placePublishStatus === 'PUBLISHED'
+    && (name.trim() !== (report.placeName ?? '') || nextAddress.trim() !== (address ?? ''));
   const resolution = useMutation({
     mutationFn: (input: ReportResolution) => resolvePlaceReport(report.id, input),
     onSuccess: async () => {
@@ -192,7 +210,10 @@ function ResolutionForm({ detail }: { detail: AdminPlaceReportDetail }) {
     },
     onSettled: async (updated, error) => {
       if (error instanceof ApiError && error.details.kind === 'http' && error.details.status === 409) {
-        await client.invalidateQueries({ queryKey: adminPlaceReportDetailQuery(report.id).queryKey });
+        await Promise.all([
+          client.invalidateQueries({ queryKey: adminPlaceReportDetailQuery(report.id).queryKey }),
+          client.invalidateQueries({ queryKey: evidenceQuery.queryKey }),
+        ]);
       }
       if (updated?.status === 'APPROVED') {
         const search = { queryKey: placeQueryKeys.lists };
@@ -200,8 +221,12 @@ function ResolutionForm({ detail }: { detail: AdminPlaceReportDetail }) {
         await Promise.all([
           client.invalidateQueries(search),
           client.invalidateQueries({ queryKey: placeQueryKeys.detail(report.placeId) }),
+          client.invalidateQueries({ queryKey: ['place-verified-prices', report.placeId] }),
+          client.invalidateQueries({ queryKey: ['place-research-details', report.placeId] }),
           client.invalidateQueries({ queryKey: adminPlaceDetailQuery(report.placeId).queryKey }),
+          client.invalidateQueries({ queryKey: evidenceQuery.queryKey }),
           client.invalidateQueries({ queryKey: adminPlacesKey }),
+          client.invalidateQueries({ queryKey: adminEvidenceRechecksKey }),
         ]);
       }
     },
@@ -223,18 +248,29 @@ function ResolutionForm({ detail }: { detail: AdminPlaceReportDetail }) {
       resolution.mutate({ result, reason });
       return;
     }
+    if (changesEvidence) {
+      if (!selection) {
+        setMessage('반영할 기존 정보 항목을 선택해 주세요.');
+        return;
+      }
+      try {
+        resolution.mutate({ result, reason, ...readEvidenceUpdate(form, selection) });
+      } catch {
+        setMessage('구조화된 값의 JSON 형식을 확인해 주세요.');
+      }
+      return;
+    }
     const changes: ReportChanges = {};
-    const name = field('name');
-    const nextAddress = field('address');
     const nextDescription = field('description');
-    if (name !== (report.placeName ?? '')) changes.name = name;
-    if (nextAddress !== (address ?? '')) changes.address = nextAddress;
+    if (name.trim() !== (report.placeName ?? '')) changes.name = name.trim();
+    if (nextAddress.trim() !== (address ?? '')) changes.address = nextAddress.trim();
     if (nextDescription !== (description ?? '')) changes.description = nextDescription;
     if (!Object.keys(changes).length || changes.name === '' || changes.address === '') {
       setMessage('변경할 항목을 입력해 주세요. 장소명과 주소는 비워서 반영할 수 없어요.');
       return;
     }
-    resolution.mutate({ result, reason, changes });
+    const evidence = requiresEvidence ? readPlaceBasicChangeEvidence(form) : undefined;
+    resolution.mutate({ result, reason, changes, evidence });
   }
 
   return (
@@ -247,13 +283,51 @@ function ResolutionForm({ detail }: { detail: AdminPlaceReportDetail }) {
           <label className="flex gap-1"><input type="radio" name="result" checked={result === 'REJECTED'}
             onChange={() => setResult('REJECTED')} />반려</label>
         </div>
-        <div hidden={result === 'REJECTED'} className="space-y-3">
-          <label className={placeFieldLabel}>장소명 <input className={placeField} name="name" defaultValue={report.placeName ?? ''} maxLength={50} /></label>
-          <label className={placeFieldLabel}>주소 <input className={placeField} name="address" defaultValue={address ?? ''} maxLength={100} /></label>
+        {result === 'APPROVED' && <label className={placeFieldLabel}>반영할 정보
+          <select className={placeField} value={target} onChange={event => {
+            setTarget(event.target.value as typeof target);
+            setItemId('');
+            setMessage('');
+            resolution.reset();
+          }}>
+            <option value="basic">기본 정보</option>
+            <option value="price">요금</option>
+            <option value="fact">운영·상세 정보</option>
+          </select>
+        </label>}
+        <div hidden={result === 'REJECTED' || target !== 'basic'} className="space-y-3">
+          <label className={placeFieldLabel}>장소명 <input className={placeField} name="name" value={name} onChange={event => setName(event.target.value)} maxLength={50} /></label>
+          <label className={placeFieldLabel}>주소 <input className={placeField} name="address" value={nextAddress} onChange={event => setNextAddress(event.target.value)} maxLength={100} /></label>
           <label className={placeFieldLabel}>소개 <textarea className={placeField} name="description" defaultValue={description ?? ''} maxLength={2000} rows={3} /></label>
+          {requiresEvidence && <PlaceBasicChangeEvidenceFields />}
         </div>
+        {changesEvidence && <div className="space-y-3">
+          {storedEvidence.isPending && <p role="status" className="text-sm">기존 항목을 불러오고 있어요.</p>}
+          {storedEvidence.isError && <p role="alert" className="text-sm text-red-700">기존 항목을 불러오지 못했어요.{' '}
+            <button type="button" className="underline" onClick={() => void storedEvidence.refetch()}>다시 시도</button>
+          </p>}
+          {storedEvidence.isSuccess && <label className={placeFieldLabel}>기존 항목
+            <select className={placeField} required value={itemId} onChange={event => setItemId(event.target.value)}>
+              <option value="">항목을 선택해 주세요</option>
+              {target === 'price' ? prices.map(price => <option key={price.id} value={price.id}>
+                {price.ticketName ?? price.priceKind} · {price.freeOfCharge ? '무료' : price.amountKrw === null
+                  ? '금액 미확인' : `${price.amountKrw.toLocaleString('ko-KR')}원`} · #{price.id}
+              </option>) : facts.map(fact => <option key={fact.id} value={fact.id}>
+                {evidenceFactLabel(fact.fieldKey)} · {fact.validFrom ?? '시작일 없음'} · #{fact.id}
+              </option>)}
+            </select>
+          </label>}
+          {selection && <AdminEvidenceFields key={`${target}-${itemId}-${selection.record.revision}`} selection={selection} reconfirm />}
+          <p className="text-sm text-slate-600">
+            등록되지 않은 항목은 <Link href={`/admin/places/detail/?id=${report.placeId}#admin-place-evidence`} className="underline">
+              장소 상세의 정보 검수
+            </Link>에서 먼저 등록해 주세요.
+          </p>
+        </div>}
         <label className={placeFieldLabel}>처리 사유 <textarea className={placeField} name="reason" required maxLength={2000} rows={3} /></label>
-        <button type="submit" className={placeSecondaryButton}>{result === 'APPROVED' ? '반영 확정' : '반려 확정'}</button>
+        <button type="submit" className={placeSecondaryButton} disabled={changesEvidence && !selection}>
+          {result === 'APPROVED' ? '반영 확정' : '반려 확정'}
+        </button>
       </fieldset>
       {resolution.isPending && <p role="status" className="text-sm">제보를 처리하고 있어요.</p>}
       {(message || resolution.isError) && <p role="alert" className="text-sm text-red-700">

@@ -1,9 +1,12 @@
 package com.outpick.domain.notification.repository;
 
+import com.outpick.domain.place.dto.VerificationRecheckReason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,15 +41,19 @@ public class AdminNotificationEmailStore {
 
     public Optional<MailTarget> findActiveTarget(long notificationId) {
         return jdbc.query("""
-                SELECT u.email, e.event_type, e.target_id, p.name
+                SELECT u.email, e.event_type, e.target_id, p.name, a.recorded_at AS recheck_at, a.review_due_at, a.valid_until
                 FROM admin_notification n
                 JOIN `user` u ON u.user_id = n.recipient_user_id
                 JOIN admin_notification_event e ON e.event_id = n.event_id
                 LEFT JOIN correction_request r ON e.event_type = 'PLACE_REPORT' AND r.correction_request_id = e.target_id
-                LEFT JOIN place p ON p.place_id = CASE WHEN e.event_type = 'OPERATING_REVIEW' THEN e.target_id ELSE r.place_id END
+                LEFT JOIN place_verification_audit a ON e.event_type = 'EVIDENCE_RECHECK' AND a.audit_id = e.target_id
+                LEFT JOIN place p ON p.place_id = CASE WHEN e.event_type = 'OPERATING_REVIEW' THEN e.target_id
+                     WHEN e.event_type = 'EVIDENCE_RECHECK' THEN a.place_id ELSE r.place_id END
                 WHERE n.notification_id = ? AND u.role = 'ADMIN' AND u.status = 'ACTIVE'
                 """, (row, index) -> new MailTarget(row.getString("email"), row.getString("event_type"),
-                row.getLong("target_id"), row.getString("name")), notificationId).stream().findFirst();
+                row.getLong("target_id"), row.getString("name"), VerificationRecheckReason.describe(
+                row.getObject("recheck_at", LocalDateTime.class), row.getObject("review_due_at", LocalDateTime.class),
+                row.getObject("valid_until", LocalDate.class))), notificationId).stream().findFirst();
     }
 
     public void finish(Job job, Outcome outcome) {
@@ -73,6 +80,6 @@ public class AdminNotificationEmailStore {
     public record Job(long notificationId, int attempts) {
     }
 
-    public record MailTarget(String email, String eventType, long targetId, String placeName) {
+    public record MailTarget(String email, String eventType, long targetId, String placeName, String recheckReason) {
     }
 }

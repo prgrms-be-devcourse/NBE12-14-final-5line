@@ -1,7 +1,7 @@
 import { apiClient } from '@/shared/lib/http/apiClient';
 import { csrfHeader } from '@/domains/member/api/memberApi';
 import type {
-  AdminPlace, AdminPlaceDetail, AdminPlaceEditOptions, AdminPlaceFilters, AdminPlacePage, PlaceDraftInput, PlaceDraftUpdateInput, PlaceVerificationInput,
+  AdminPlace, AdminPlaceDetail, AdminPlaceEditOptions, AdminPlaceFilters, AdminPlacePage, PlaceBasicChangeEvidence, PlaceDraftInput, PlaceDraftUpdateInput, PlaceVerificationInput,
 } from '../types/adminPlace.type';
 
 export type AdminSummary = { failedSocialUnlinks?: number; pendingReports: number; draftPlaces: number; publishedPlaces: number };
@@ -43,6 +43,14 @@ export type AdminEvidence = {
     validFrom: string | null; validUntil: string | null;
     status: 'VERIFIED' | 'NEEDS_REVIEW' | 'REJECTED' }[];
 };
+type EvidenceSourceInput = {
+  sourceUrl: string; sourceKind: string; checkedAt: string; validFrom: string | null; validUntil: string | null;
+};
+export type PriceEvidenceUpdate = EvidenceSourceInput & { ticketName: string | null; amountKrw: number; freeOfCharge: boolean };
+export type FactEvidenceUpdate = EvidenceSourceInput & { fieldKey: string; valueJson: string };
+export type EvidenceUpdate =
+  | { priceChange: { id: number; revision: string; update: PriceEvidenceUpdate } }
+  | { factChange: { id: number; revision: string; update: FactEvidenceUpdate } };
 export async function getAdminEvidence(placeId: number, signal?: AbortSignal): Promise<AdminEvidence> {
   return (await apiClient.get<AdminEvidence>(`/api/v1/admin/places/${placeId}/evidence`, { signal })).data;
 }
@@ -51,7 +59,9 @@ export async function reviewAdminEvidence(placeId: number, kind: 'prices' | 'fac
   await apiClient.patch(`/api/v1/admin/places/${placeId}/${kind}/${id}/review`, { status, revision },
     { headers: await csrfHeader() });
 }
-export async function updateAdminPlace(placeId: number, input: { name: string; address: string; description: string }): Promise<AdminPlace> {
+export async function updateAdminPlace(placeId: number, input: {
+  name: string; address: string; description: string; evidence?: PlaceBasicChangeEvidence;
+}): Promise<AdminPlace> {
   return (await apiClient.patch<AdminPlace>(`/api/v1/admin/places/${placeId}`, input,
     { headers: await csrfHeader() })).data;
 }
@@ -89,9 +99,9 @@ export async function deletePlaceVerificationSource(placeId: number, sourceId: n
     { headers: await csrfHeader() })).data;
 }
 
-export async function updateAdminFact(placeId:number,factId:number,input:Record<string,unknown>):Promise<void> {
+export async function updateAdminFact(placeId:number,factId:number,input:FactEvidenceUpdate):Promise<void> {
   await apiClient.patch(`/api/v1/admin/places/${placeId}/facts/${factId}`,input,{headers:await csrfHeader()});
 }
-export async function updateAdminPrice(placeId:number,priceId:number,input:Record<string,unknown>):Promise<void> {
+export async function updateAdminPrice(placeId:number,priceId:number,input:PriceEvidenceUpdate):Promise<void> {
   await apiClient.patch(`/api/v1/admin/places/${placeId}/prices/${priceId}`,input,{headers:await csrfHeader()});
 }

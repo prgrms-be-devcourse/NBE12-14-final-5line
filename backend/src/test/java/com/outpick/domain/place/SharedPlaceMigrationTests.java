@@ -19,7 +19,7 @@ class SharedPlaceMigrationTests {
         var flyway=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword())
                 .locations("classpath:db/migration","classpath:db/shared-data").load();
         flyway.migrate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("64");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("65");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         try(var connection=java.sql.DriverManager.getConnection(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword());
             var statement=connection.createStatement()) {
