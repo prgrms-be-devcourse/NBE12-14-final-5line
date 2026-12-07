@@ -199,6 +199,27 @@ describe('카카오 장소 지도', () => {
     width.mockRestore(); height.mockRestore();
   });
 
+  it('지역을 바꾸면 새 결과의 좌표로 지도를 맞추고 조회를 반복하지 않는다', async () => {
+    const { api, map, handlers } = createFakeSdk();
+    vi.mocked(loadKakaoMaps).mockResolvedValue(api);
+    const onBoundsChange = vi.fn();
+    const props = { selection: null, onSelect: vi.fn(), onBoundsChange };
+    const view = render(<KakaoPlaceMap {...props} places={samplePlaces} fitKey="전체" />);
+    await screen.findByRole('button', { name: '눈마루 리조트 지도에서 선택' });
+    vi.useFakeTimers();
+
+    view.rerender(<KakaoPlaceMap {...props} places={[]} fitKey="강원" />);
+    view.rerender(<KakaoPlaceMap {...props} places={[samplePlaces[2]]} fitKey="강원" />);
+    expect(map.setCenter.mock.lastCall?.[0].getLat()).toBe(samplePlaces[2].latitude);
+
+    view.rerender(<KakaoPlaceMap {...props} places={[]} fitKey="경기" />);
+    view.rerender(<KakaoPlaceMap {...props} places={[samplePlaces[0]]} fitKey="경기" />);
+    expect(map.setCenter.mock.lastCall?.[0].getLat()).toBe(samplePlaces[0].latitude);
+
+    act(() => { handlers.get('idle')?.(); vi.advanceTimersByTime(300); });
+    expect(onBoundsChange).not.toHaveBeenCalled();
+  });
+
   it('공유된 중심과 확대 수준으로 생성하고 URL 변경 시 같은 지도를 이동한다', async () => {
     const { api, map } = createFakeSdk();
     vi.mocked(loadKakaoMaps).mockResolvedValue(api);
@@ -219,7 +240,7 @@ describe('카카오 장소 지도', () => {
     expect(map.setCenter.mock.calls.at(-1)?.[0].getLat()).toBe(37.6);
   });
 
-  it.each([true, false])('숨겨진 모바일 지도가 나타날 때 검색 범위가 저장됐는지(%s)에 따라 초기 검색을 처리한다', async hasSearchBounds => {
+  it.each([true, false])('숨겨진 모바일 지도가 나타날 때 저장된 검색 범위 유무(%s)와 관계없이 자동 재검색하지 않는다', async hasSearchBounds => {
     const { api, map } = createFakeSdk();
     vi.mocked(loadKakaoMaps).mockResolvedValue(api);
     let resize!: () => void;
@@ -241,11 +262,11 @@ describe('카카오 장소 지도', () => {
     expect(center.getLat()).toBe(37.375);
     expect(center.getLng()).toBe(128.525);
     act(() => { vi.advanceTimersByTime(300); });
-    expect(onBoundsChange).toHaveBeenCalledTimes(hasSearchBounds ? 0 : 1);
+    expect(onBoundsChange).not.toHaveBeenCalled();
     view.unmount();
     width.mockRestore(); height.mockRestore();
   });
-  it('장소 데이터가 늦게 도착해도 기본 서울 범위로 먼저 검색하지 않는다', async () => {
+  it('첫 장소 결과가 늦게 도착해도 지도만 맞추고 목록을 다시 조회하지 않는다', async () => {
     const { api, map } = createFakeSdk();
     vi.mocked(loadKakaoMaps).mockResolvedValue(api);
     let resize!: () => void;
@@ -266,7 +287,7 @@ describe('카카오 장소 지도', () => {
     view.rerender(<KakaoPlaceMap places={samplePlaces} selection={null} onSelect={vi.fn()} onBoundsChange={onBoundsChange}/>);
     expect(map.setBounds).toHaveBeenCalledOnce();
     act(() => { vi.advanceTimersByTime(300); });
-    expect(onBoundsChange).toHaveBeenCalledOnce();
+    expect(onBoundsChange).not.toHaveBeenCalled();
   });
 
 });

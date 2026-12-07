@@ -3,6 +3,7 @@ package com.outpick.domain.notification.service;
 import com.outpick.domain.member.repository.MemberRepository;
 import com.outpick.domain.member.security.MemberAuthenticationRevoked;
 import com.outpick.domain.member.security.MemberPrincipal;
+import com.outpick.domain.notification.repository.AdminNotificationStore;
 import com.outpick.domain.notification.repository.NotificationStore;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -35,18 +36,26 @@ public class NotificationStreamService {
     private static final int REPLAY_BATCH_SIZE = 100;
 
     private final NotificationStore notificationStore;
+    private final AdminNotificationStore adminNotificationStore;
     private final MemberRepository members;
     private final Clock clock;
-    private final ConcurrentHashMap<Long, Set<Connection>> connectionsByMember = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<StreamKey, Set<Connection>> connectionsByRecipient = new ConcurrentHashMap<>();
     private final ScheduledThreadPoolExecutor expiryScheduler = createExpiryScheduler();
 
-    public SseEmitter open(MemberPrincipal principal, Long lastNotificationId) {
+    public enum Channel {
+        MEMBER, ADMIN
+    }
+
+    private record StreamKey(Channel channel, long memberId) {
+    }
+
+    public SseEmitter open(Channel channel, MemberPrincipal principal, Long lastNotificationId) {
         if (!clock.instant().isBefore(principal.accessExpiresAt())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         long memberId = principal.memberId();
         var emitter = new SseEmitter(STREAM_TIMEOUT_MILLIS);
-        var connection = new Connection(principal, emitter);
+        var connection = new Connection(new StreamKey(channel, memberId), principal, emitter);
 
         emitter.onCompletion(() -> remove(connection));
         emitter.onTimeout(() -> remove(connection));
@@ -54,15 +63,14 @@ public class NotificationStreamService {
 
         synchronized (connection) {
             connection.recovering = lastNotificationId != null;
-            connectionsByMember.compute(memberId, (id, connections) -> {
+            connectionsByRecipient.compute(connection.key, (key, connections) -> {
                 Set<Connection> memberConnections = connections == null ? ConcurrentHashMap.newKeySet() : connections;
                 memberConnections.add(connection);
                 return memberConnections;
             });
 
             try {
-                long cursor = connection.recovering ? lastNotificationId
-                        : notificationStore.findLatestNotificationId(memberId);
+                long cursor = lastNotificationId != null ? lastNotificationId : latestNotificationId(channel, memberId);
                 // 인증 필터를 통과한 뒤 로그아웃이 확정됐을 수 있으므로 연결 등록 후 버전을 다시 확인한다.
                 boolean current = members.existsByIdAndAuthVersionAndStatus(memberId, principal.authVersion(), "ACTIVE");
                 var remaining = Duration.between(clock.instant(), principal.accessExpiresAt());
@@ -85,6 +93,11 @@ public class NotificationStreamService {
         return emitter;
     }
 
+    private long latestNotificationId(Channel channel, long memberId) {
+        return channel == Channel.ADMIN ? adminNotificationStore.findLatestNotificationId(memberId)
+                : notificationStore.findLatestNotificationId(memberId);
+    }
+
     private void replay(Connection connection, long cursor) {
         try {
             while (true) {
@@ -95,7 +108,10 @@ public class NotificationStreamService {
                     connection.replayRequested = false;
                 }
 
-                var ids = notificationStore.findNotificationIdsAfter(connection.principal.memberId(), cursor, REPLAY_BATCH_SIZE);
+                long memberId = connection.key.memberId();
+                var ids = connection.key.channel() == Channel.ADMIN
+                        ? adminNotificationStore.findNotificationIdsAfter(memberId, cursor, REPLAY_BATCH_SIZE)
+                        : notificationStore.findNotificationIdsAfter(memberId, cursor, REPLAY_BATCH_SIZE);
                 synchronized (connection) {
                     if (connection.closed) {
                         return;
@@ -134,8 +150,8 @@ public class NotificationStreamService {
         return SseEmitter.event().name("ready").id(Long.toString(cursor)).data("{}");
     }
 
-    void sendNotification(long memberId, long notificationId) {
-        var connections = connectionsByMember.get(memberId);
+    void sendNotification(Channel channel, long memberId, long notificationId) {
+        var connections = connectionsByRecipient.get(new StreamKey(channel, memberId));
         if (connections == null) {
             return;
         }
@@ -145,24 +161,45 @@ public class NotificationStreamService {
                         .data(Map.of("notificationId", id), MediaType.APPLICATION_JSON)));
     }
 
-    void reconnectAfterDispatchFailure() {
-        // 수신자를 확인하지 못했으므로 기존 연결을 재연결시켜 마지막 수신 위치부터 복구한다.
-        connectionsByMember.values().stream().flatMap(Set::stream).toList().forEach(this::closeAsync);
+    public boolean hasAdminConnection(long adminId) {
+        var connections = connectionsByRecipient.get(new StreamKey(Channel.ADMIN, adminId));
+        var now = clock.instant();
+        return connections != null && connections.stream()
+                .anyMatch(connection -> connection.expiry != null && !connection.closed
+                        && now.isBefore(connection.principal.accessExpiresAt()));
+    }
+
+    void sendAdminWorkChanged(AdminWorkChanged event) {
+        connectionsByRecipient.forEach((key, connections) -> {
+            if (key.channel() == Channel.ADMIN) {
+                connections.forEach(connection -> enqueue(connection, 0,
+                        SseEmitter.event().name("work-changed")
+                                .data(Map.of("type", event.type().name()), MediaType.APPLICATION_JSON)));
+            }
+        });
+    }
+
+    void reconnectAfterDispatchFailure(Channel channel) {
+        // 영향을 받은 스트림을 재연결시켜 마지막 수신 위치부터 복구한다.
+        connectionsByRecipient.entrySet().stream().filter(entry -> entry.getKey().channel() == channel)
+                .flatMap(entry -> entry.getValue().stream()).toList().forEach(this::closeAsync);
     }
 
     @Scheduled(fixedDelayString = "${outpick.notifications.heartbeat-delay:15s}")
     public void sendHeartbeat() {
-        connectionsByMember.values().forEach(connections -> connections.forEach(connection ->
+        connectionsByRecipient.values().forEach(connections -> connections.forEach(connection ->
                 enqueue(connection, 0, SseEmitter.event().comment("heartbeat"))));
     }
 
     @TransactionalEventListener
     void closeRevokedConnections(MemberAuthenticationRevoked event) {
-        var connections = connectionsByMember.get(event.memberId());
-        if (connections != null) {
-            connections.stream()
-                    .filter(connection -> connection.principal.authVersion() <= event.authVersion())
-                    .toList().forEach(this::closeAsync);
+        for (var channel : Channel.values()) {
+            var connections = connectionsByRecipient.get(new StreamKey(channel, event.memberId()));
+            if (connections != null) {
+                connections.stream()
+                        .filter(connection -> connection.principal.authVersion() <= event.authVersion())
+                        .toList().forEach(this::closeAsync);
+            }
         }
     }
 
@@ -200,7 +237,7 @@ public class NotificationStreamService {
                 return;
             }
             if (connection.recovering) {
-                // 복구 도중에는 전송 요청을 DB 재조회 신호로 사용하고 연결 유지 주석은 생략한다.
+                // 복구 중 새 알림은 DB 재조회로, 업무 상태는 ready 수신 후의 재조회로 복구한다.
                 if (notificationId > 0) {
                     connection.replayRequested = true;
                 }
@@ -253,7 +290,7 @@ public class NotificationStreamService {
                 connection.expiry.cancel(false);
             }
         }
-        connectionsByMember.computeIfPresent(connection.principal.memberId(), (memberId, connections) -> {
+        connectionsByRecipient.computeIfPresent(connection.key, (key, connections) -> {
             connections.remove(connection);
             return connections.isEmpty() ? null : connections;
         });
@@ -262,6 +299,7 @@ public class NotificationStreamService {
 
     @RequiredArgsConstructor
     private static class Connection {
+        private final StreamKey key;
         private final MemberPrincipal principal;
         private final SseEmitter emitter;
         private final ArrayDeque<SseEmitter.SseEventBuilder> pending = new ArrayDeque<>();
@@ -270,6 +308,6 @@ public class NotificationStreamService {
         private boolean replayRequested;
         private boolean draining;
         private volatile boolean closed;
-        private ScheduledFuture<?> expiry;
+        private volatile ScheduledFuture<?> expiry;
     }
 }

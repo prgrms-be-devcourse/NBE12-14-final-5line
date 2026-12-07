@@ -97,6 +97,12 @@ public class AuthTokenService {
         if (!previous.usableAt(now)) {
             if (previous.getRevokedAt() != null && now.isBefore(previous.getExpiresAt())) {
                 refreshTokens.revokeFamily(previous.getFamilyId(), now);
+                if (previous.getAuthVersion() == previous.getMember().getAuthVersion()) {
+                    var member = previous.getMember();
+                    var revoked = new MemberAuthenticationRevoked(member.getId(), member.getAuthVersion());
+                    member.revokeLogins();
+                    events.publishEvent(revoked);
+                }
             }
             return false;
         }
@@ -141,6 +147,13 @@ public class AuthTokenService {
         } catch (JwtException | IllegalArgumentException error) {
             return Optional.empty();
         }
+    }
+
+    public boolean isCurrent(HttpServletRequest request, MemberPrincipal principal) {
+        return authenticate(cookie(request, ACCESS_COOKIE))
+                .map(access -> access.member().getId().equals(principal.memberId())
+                        && access.member().getAuthVersion() == principal.authVersion())
+                .orElse(false);
     }
 
     record AuthenticatedAccess(Member member, Instant expiresAt) {

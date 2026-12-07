@@ -1,0 +1,207 @@
+{
+  "items": [
+    {
+      "id": 100020,
+      "name": "성능리조트00020",
+      "address": null,
+      "latitude": 37.4067455,
+      "longitude": 126.9404343,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 2,
+      "category": "아이스스케이팅",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100040,
+      "name": "성능리조트00040",
+      "address": null,
+      "latitude": 37.9487252,
+      "longitude": 128.7822834,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 3,
+      "category": "해수욕장",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100140,
+      "name": "성능리조트00140",
+      "address": null,
+      "latitude": 37.6563356,
+      "longitude": 127.6873333,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 5,
+      "category": "루지·레일바이크·중력 레이싱",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100340,
+      "name": "성능리조트00340",
+      "address": null,
+      "latitude": 37.1741724,
+      "longitude": 126.8853181,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 4,
+      "category": "워터파크",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100560,
+      "name": "성능리조트00560",
+      "address": null,
+      "latitude": 37.5474846,
+      "longitude": 127.0792678,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 7,
+      "category": "눈썰매",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 102000,
+      "name": "성능리조트02000",
+      "address": null,
+      "latitude": 37.1731006,
+      "longitude": 128.9553189,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 6,
+      "category": "스키",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100080,
+      "name": "성능리조트00080",
+      "address": null,
+      "latitude": 34.7202,
+      "longitude": 128.6238,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 3,
+      "category": "해수욕장",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100160,
+      "name": "성능리조트00160",
+      "address": null,
+      "latitude": 35.171902,
+      "longitude": 128.0624473,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 5,
+      "category": "루지·레일바이크·중력 레이싱",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100380,
+      "name": "성능리조트00380",
+      "address": null,
+      "latitude": 37.3824687,
+      "longitude": 127.1270637,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 2,
+      "category": "아이스스케이팅",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    },
+    {
+      "id": 100500,
+      "name": "성능리조트00500",
+      "address": null,
+      "latitude": 37.6548969,
+      "longitude": 128.7030958,
+      "representativeImage": null,
+      "imageAttribution": null,
+      "imageSourceUrl": null,
+      "imageLicense": null,
+      "categoryId": 4,
+      "category": "워터파크",
+      "recommendationType": "POPULAR",
+      "reasons": [
+        "현재 계절에 해당하는 활동",
+        "이용자가 즐겨찾기한 장소"
+      ],
+      "score": 1.0000000000000002,
+      "distanceKm": null
+    }
+  ],
+  "personalized": false,
+  "ratingAvailable": false,
+  "hasInterests": false
+}

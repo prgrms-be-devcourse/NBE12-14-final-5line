@@ -1,0 +1,9 @@
+{
+  "mysql_deadlock_errors": "0",
+  "pool_counters": [
+    "Innodb_buffer_pool_read_requests\t129508383",
+    "Innodb_buffer_pool_reads\t1556",
+    "Innodb_row_lock_time\t23",
+    "Innodb_row_lock_waits\t1"
+  ]
+}

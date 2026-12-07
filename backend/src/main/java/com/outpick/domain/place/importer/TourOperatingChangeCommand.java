@@ -1,5 +1,6 @@
 package com.outpick.domain.place.importer;
 
+import com.outpick.domain.notification.repository.AdminNotificationStore;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -54,6 +55,6 @@ public class TourOperatingChangeCommand {
 
     // 웹 서버용 애플리케이션 빈을 로드하지 않고 DB 자동 설정과 비교 조회만 사용한다.
     @EnableAutoConfiguration
-    @Import({TourOperatingChangeReader.class, TourOperatingCandidateStore.class})
+    @Import({TourOperatingChangeReader.class, TourOperatingCandidateStore.class, AdminNotificationStore.class})
     static class ReportConfiguration {}
 }

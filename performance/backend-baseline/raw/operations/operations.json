@@ -1,0 +1,610 @@
+{
+  "signup": {
+    "status": 201,
+    "ms": 106.741583
+  },
+  "login": {
+    "status": 200,
+    "ms": 111.77858399999995
+  },
+  "rotate": {
+    "status": 204,
+    "ms": 17.573791999999976
+  },
+  "admin_queue": {
+    "label": "queue",
+    "http": 1,
+    "bytes": 103,
+    "sequential_http_ms": 88.64408300000004,
+    "sql_count": 6,
+    "sql_ms": 23.614,
+    "rows_examined": 2,
+    "rows_sent": 4,
+    "tmp_tables": 2,
+    "sort_rows": 0,
+    "events": [
+      [
+        "statement/sql/select",
+        "0.3309",
+        "1",
+        "1",
+        "0",
+        "0",
+        "217557a867dc1c0db964dc9c1457826d"
+      ],
+      [
+        "statement/sql/select",
+        "0.3534",
+        "0",
+        "0",
+        "0",
+        "0",
+        "a5b5510984da1b4d7dcb92359c60e8cc"
+      ],
+      [
+        "statement/sql/select",
+        "0.3078",
+        "1",
+        "1",
+        "0",
+        "0",
+        "217557a867dc1c0db964dc9c1457826d"
+      ],
+      [
+        "statement/sql/select",
+        "21.0858",
+        "0",
+        "1",
+        "1",
+        "0",
+        "a60b0cb4e3e43804f2e6e8a33e092d02"
+      ],
+      [
+        "statement/sql/select",
+        "0.8445",
+        "0",
+        "0",
+        "0",
+        "0",
+        "194a1f1a743fb618cc5bada9780eea13"
+      ],
+      [
+        "statement/sql/select",
+        "0.6918",
+        "0",
+        "1",
+        "1",
+        "0",
+        "005222746654da1f07b10d6b670c3bde"
+      ]
+    ]
+  },
+  "two_reviews": [
+    {
+      "status": 409,
+      "ms": 107.63791600000006
+    },
+    {
+      "status": 204,
+      "ms": 74.82620800000007
+    }
+  ],
+  "resolved_rows": 1,
+  "review_sizes": {
+    "0": [
+      {
+        "label": "review_0",
+        "http": 1,
+        "bytes": 2,
+        "sequential_http_ms": 13.481207999999967,
+        "sql_count": 4,
+        "sql_ms": 1.019,
+        "rows_examined": 1,
+        "rows_sent": 1,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.2285",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.27",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.2174",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.303",
+            "0",
+            "0",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ]
+        ]
+      },
+      {
+        "label": "review_0",
+        "http": 1,
+        "bytes": 2,
+        "sequential_http_ms": 10.371332999999927,
+        "sql_count": 4,
+        "sql_ms": 1.053,
+        "rows_examined": 1,
+        "rows_sent": 1,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.2703",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.3054",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.2286",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.2491",
+            "0",
+            "0",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ]
+        ]
+      },
+      {
+        "label": "review_0",
+        "http": 1,
+        "bytes": 2,
+        "sequential_http_ms": 13.394958000000123,
+        "sql_count": 4,
+        "sql_ms": 1.209,
+        "rows_examined": 1,
+        "rows_sent": 1,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.2418",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.4406",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.2466",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.2798",
+            "0",
+            "0",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ]
+        ]
+      }
+    ],
+    "1": [
+      {
+        "label": "review_1",
+        "http": 1,
+        "bytes": 177,
+        "sequential_http_ms": 13.896792000000158,
+        "sql_count": 5,
+        "sql_ms": 1.967,
+        "rows_examined": 3,
+        "rows_sent": 2,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.2446",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.3377",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.1688",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.4141",
+            "2",
+            "1",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ],
+          [
+            "statement/sql/select",
+            "0.8019",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ec6da57add39dbe01b8157e7a41adea3"
+          ]
+        ]
+      },
+      {
+        "label": "review_1",
+        "http": 1,
+        "bytes": 177,
+        "sequential_http_ms": 10.395916000000227,
+        "sql_count": 5,
+        "sql_ms": 1.045,
+        "rows_examined": 3,
+        "rows_sent": 2,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.1885",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.0857",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.0658",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.1761",
+            "2",
+            "1",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ],
+          [
+            "statement/sql/select",
+            "0.5287",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ec6da57add39dbe01b8157e7a41adea3"
+          ]
+        ]
+      },
+      {
+        "label": "review_1",
+        "http": 1,
+        "bytes": 177,
+        "sequential_http_ms": 11.312916000000062,
+        "sql_count": 5,
+        "sql_ms": 1.106,
+        "rows_examined": 3,
+        "rows_sent": 2,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.1922",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.1247",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.1602",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.3947",
+            "2",
+            "1",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ],
+          [
+            "statement/sql/select",
+            "0.2343",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ec6da57add39dbe01b8157e7a41adea3"
+          ]
+        ]
+      }
+    ],
+    "8": [
+      {
+        "label": "review_8",
+        "http": 1,
+        "bytes": 1411,
+        "sequential_http_ms": 13.136084000000103,
+        "sql_count": 5,
+        "sql_ms": 1.162,
+        "rows_examined": 17,
+        "rows_sent": 9,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.217",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.0908",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.1836",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.4464",
+            "16",
+            "8",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ],
+          [
+            "statement/sql/select",
+            "0.2244",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ec6da57add39dbe01b8157e7a41adea3"
+          ]
+        ]
+      },
+      {
+        "label": "review_8",
+        "http": 1,
+        "bytes": 1411,
+        "sequential_http_ms": 11.550166999999778,
+        "sql_count": 5,
+        "sql_ms": 0.737,
+        "rows_examined": 17,
+        "rows_sent": 9,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.1548",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.1068",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.0913",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.2723",
+            "16",
+            "8",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ],
+          [
+            "statement/sql/select",
+            "0.1119",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ec6da57add39dbe01b8157e7a41adea3"
+          ]
+        ]
+      },
+      {
+        "label": "review_8",
+        "http": 1,
+        "bytes": 1411,
+        "sequential_http_ms": 10.810250000000021,
+        "sql_count": 5,
+        "sql_ms": 0.964,
+        "rows_examined": 17,
+        "rows_sent": 9,
+        "tmp_tables": 0,
+        "sort_rows": 0,
+        "events": [
+          [
+            "statement/sql/select",
+            "0.2227",
+            "1",
+            "1",
+            "0",
+            "0",
+            "092ed8186be64549127b41469fcc5db4"
+          ],
+          [
+            "statement/sql/select",
+            "0.0872",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ee214be805b6c9d0964a504c6ff68a82"
+          ],
+          [
+            "statement/sql/select",
+            "0.0801",
+            "0",
+            "0",
+            "0",
+            "0",
+            "69fd5d3b4a8ff6c4c4832ee2edfcad8d"
+          ],
+          [
+            "statement/sql/select",
+            "0.3295",
+            "16",
+            "8",
+            "0",
+            "0",
+            "a67d3a23e6917e5d10657e8ed24ede0e"
+          ],
+          [
+            "statement/sql/select",
+            "0.2445",
+            "0",
+            "0",
+            "0",
+            "0",
+            "ec6da57add39dbe01b8157e7a41adea3"
+          ]
+        ]
+      }
+    ]
+  },
+  "locks": [
+    "Innodb_row_lock_time\t23",
+    "Innodb_row_lock_waits\t1",
+    "Max_used_connections\t12"
+  ]
+}

@@ -7,17 +7,21 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/** Only facts explicitly verified for the requested date are exposed publicly. */
-public record PlaceVerifiedDetailsResponse(long placeId, Map<String, JsonNode> operating,
+/** Current verified values and separate notices for information that needs rechecking. */
+public record PlaceVerifiedDetailsResponse(long placeId, LocalDate priceDate, Map<String, JsonNode> operating,
                                            Map<String, JsonNode> activityDetails, List<String> tags,
-                                           List<Fact> facts, List<Price> prices) {
+                                           List<Fact> facts, List<Price> prices, List<RecheckHint> recheckHints) {
     public PlaceVerifiedDetailsResponse {
         operating = Map.copyOf(operating);
         activityDetails = Map.copyOf(activityDetails);
         tags = List.copyOf(tags);
         facts = List.copyOf(facts);
         prices = List.copyOf(prices);
+        recheckHints = List.copyOf(recheckHints);
     }
+
+    public record RecheckHint(String kind, String fieldKey, String label, String previousValue,
+                              LocalDateTime checkedAt) {}
 
     public record Fact(String fieldKey, JsonNode value, String sourceKind, String sourceUrl,
                        LocalDateTime checkedAt, LocalDateTime verifiedAt,

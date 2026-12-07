@@ -25,14 +25,20 @@ public class Member {
     @Column(name = "user_id")
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(unique = true, length = 100)
     private String email;
 
     @Column(nullable = false, length = 50)
     private String nickname;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
+    @Column(name = "password_hash", length = 255)
     private String passwordHash;
+
+    @Column(name = "social_provider", length = 16)
+    private String socialProvider;
+
+    @Column(name = "social_subject", length = 255)
+    private String socialSubject;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
@@ -58,6 +64,13 @@ public class Member {
         this.email = email;
         this.nickname = nickname;
         this.passwordHash = passwordHash;
+    }
+
+    public static Member createSocial(String provider, String subject, String nickname) {
+        Member member = new Member(null, nickname, null);
+        member.socialProvider = provider;
+        member.socialSubject = subject;
+        return member;
     }
 
     public static Member createAdmin(String email, String nickname, String passwordHash) {

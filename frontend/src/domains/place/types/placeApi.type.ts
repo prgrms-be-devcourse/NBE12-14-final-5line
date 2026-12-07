@@ -9,10 +9,11 @@ export type PlaceSummary = {
   imageSourceUrl?: string | null;
   imageLicense?: string | null;
   pricePreview?: string | null;
+  activityTypes?: string[];
 };
 export type PlacePage = { items: PlaceSummary[]; page: number; size: number; totalElements: number };
 export type PlaceCatalog = {
-  regions: { id: number; name: string }[];
+  regions: { id: number; name: string; aliases?: string[] }[];
   categories: { id: number; name: string; activityTypeIds: number[]; publishedPlaceCount?: number }[];
 };
 export type PlaceSelection = { query: string; category: string; region: string; season: string; environment: string; sort: string };
@@ -30,9 +31,22 @@ export type PlaceOperatingInfoData = {
   officialSourceUrl: string | null;
   comparedAt: string | null;
 };
+export type VerifiedPlaceFact = {
+  fieldKey: string;
+  value: unknown;
+  sourceUrl: string | null;
+  checkedAt: string | null;
+};
+export type PlaceRecheckHint = {
+  kind: 'PRICE' | 'FACT' | 'OPERATING';
+  fieldKey: string | null;
+  label: string | null;
+  previousValue: string | null;
+  checkedAt: string | null;
+};
 export type PlaceDetailData = PlaceSummary & {
   operatingInfo?: PlaceOperatingInfoData | null;
-  verifiedDetails?: { prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown> } | null;
+  verifiedDetails?: { priceDate?: string; prices: VerifiedPlacePrice[]; activityDetails: Record<string, unknown>; operating: Record<string, unknown>; facts?: VerifiedPlaceFact[]; recheckHints?: PlaceRecheckHint[] } | null;
   nameAlias: string | null;
   description: string | null;
   homepage: string | null;

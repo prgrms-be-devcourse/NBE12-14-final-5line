@@ -1,5 +1,6 @@
 'use client';
 
+import AdminPresence from '@/domains/presence/AdminPresence';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { adminSummaryQuery } from '../../queries/adminSummaryQuery';
@@ -23,6 +24,8 @@ export default function AdminDashboard() {
       px-[25px] py-[30px] text-white min-[761px]:min-h-[210px] min-[761px]:px-11 min-[761px]:py-[39px]"><div><p className="mb-6 text-[10px] font-[850] tracking-[.18em] text-[#c2c7ff]">MANAGE THE OUTSIDE</p><h1 className="mb-3 text-[clamp(28px,3vw,41px)] tracking-[-.055em]">오늘의 운영 현황</h1>
         <span className="text-[13px] text-[#d8dbfa]">검토가 필요한 내용을 확인하고 새 장소를 준비하세요.</span></div>
       <div className="admin-dashboardHeroArt" aria-hidden="true"><i /><i /><i /></div></section>
+    <AdminPresence />
+    {!!summary?.failedSocialUnlinks && <p role="alert" className="mt-4 text-[#a73240]">소셜 계정 연결 해제 실패 {summary.failedSocialUnlinks}건 · 운영 확인이 필요합니다.</p>}
     {isError && <p role="alert" className="text-[#a73240]">현황을 불러오지 못했어요. 새로고침해 주세요.</p>}
     {isPending && <p role="status">운영 현황을 불러오고 있어요.</p>}
     {summary && <section className="mt-5 mb-7 grid grid-cols-3 gap-2 max-[391px]:grid-cols-2 min-[761px]:mb-10 min-[761px]:gap-3.5" aria-label="운영 현황">

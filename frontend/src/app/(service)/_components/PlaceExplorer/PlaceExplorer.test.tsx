@@ -91,6 +91,28 @@ afterEach(() => {
 });
 
 describe('DB 장소 목록 화면', () => {
+  it('비로그인 탐색에서 장소 목록을 한 번만 요청하고 회원 정보는 요청하지 않는다', async () => {
+    const sessionRequested = vi.fn();
+    const memberRequested = vi.fn();
+    server.use(
+      http.get('https://api.outpick.test/api/v1/auth/session', () => {
+        sessionRequested();
+        return HttpResponse.json({ authenticated: false, canRefresh: false });
+      }),
+      http.get('https://api.outpick.test/api/v1/members/me', () => {
+        memberRequested();
+        return new HttpResponse(null, { status: 401 });
+      })
+    );
+
+    mount();
+    expect(await screen.findByRole('heading', { name: '눈마루 리조트' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: '눈마루 리조트 로그인하고 관심 장소 저장' })).toBeTruthy();
+    expect(sessionRequested).toHaveBeenCalledOnce();
+    expect(memberRequested).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(1);
+  });
+
   it('좌표가 없는 장소도 목록에 유지하고 지도에는 좌표가 있는 곳만 표시한다', async () => {
     mount();
     expect(await screen.findByRole('heading', { name: '눈마루 리조트' })).toBeTruthy();
@@ -115,7 +137,7 @@ describe('DB 장소 목록 화면', () => {
     expect(screen.getByLabelText('테스트 지도').getAttribute('data-hovered')).toBeNull();
     expect(link.querySelector('h2')?.textContent).toBe('눈마루 리조트');
     expect(link.querySelector('button, a')).toBeNull();
-    expect(card.querySelectorAll('a')).toHaveLength(2);
+    expect(card.querySelectorAll('a')).toHaveLength(3);
     expect(requests).toHaveLength(1);
   });
   it('한 번 받은 50곳으로 마커를 표시하고 스크롤과 마커 선택으로 카드를 10개씩 펼친다', async () => {
@@ -155,7 +177,8 @@ describe('DB 장소 목록 화면', () => {
     expect(screen.getByRole('button', { name: '지도 보기' })).toBeTruthy();
     expect(list.getAllByRole('listitem')).toHaveLength(40);
     expect(list.getByRole('link', { name: '검증 장소 35 상세 보기' }).closest('article')?.className).toContain('outpick-placeCardSelected');
-    expect(scrollToCard).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    expect(screen.getByRole('button', { name: '지도 보기' }).getAttribute('aria-pressed')).toBe('true');
+    expect(scrollToCard).not.toHaveBeenCalled();
 
     act(() => reachListEnd());
     expect(list.getAllByRole('listitem')).toHaveLength(50);
@@ -175,8 +198,8 @@ describe('DB 장소 목록 화면', () => {
     await screen.findByRole('heading', { name: '눈마루 리조트' });
     await user.click(screen.getByRole('button', { name: '스키·보드' }));
     await user.selectOptions(screen.getByRole('combobox', { name: '지역' }), '강원');
-    await user.selectOptions(screen.getByRole('combobox', { name: '시즌' }), '겨울');
-    await user.selectOptions(screen.getByRole('combobox', { name: '실내외' }), '실외');
+    await user.selectOptions(screen.getByRole('combobox', { name: '계절' }), '겨울');
+    await user.selectOptions(screen.getByRole('combobox', { name: '장소 유형' }), '실외');
     await user.type(screen.getByRole('textbox', { name: '장소명 검색' }), '눈마루');
     expect(new URLSearchParams(window.location.search).get('query')).toBeNull();
     await user.click(screen.getByRole('button', { name: '검색' }));
@@ -357,14 +380,14 @@ describe('DB 장소 목록 화면', () => {
     expect(await screen.findByRole('heading', { name: '눈마루 리조트' })).toBeTruthy();
     expect(window.location.search).toBe('');
   });
-  it('기본 필터에서 초기화해도 제출하지 않은 검색어를 지운다', async () => {
+  it('검색어 지우기로 제출하지 않은 검색어를 지운다', async () => {
     const user = userEvent.setup();
     mount();
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: '장소명 검색' });
     await screen.findByRole('heading', { name: '눈마루 리조트' });
     await user.type(input, '미제출 검색어');
 
-    await user.click(screen.getByRole('button', { name: '필터 초기화' }));
+    await user.click(screen.getByRole('button', { name: '검색어 지우기' }));
 
     expect(input.value).toBe('');
     expect(window.location.search).toBe('');
@@ -388,7 +411,7 @@ describe('DB 장소 목록 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '테스트 마커 1' }));
     if (scrollArea === '목록') {
-      const pane = screen.getByRole('region', { name: '새로운 즐거움을 발견하세요' });
+      const pane = screen.getByRole('region', { name: '장소 탐색' });
       pane.style.overflowY = 'auto';
       pane.scrollTop = 920;
     }
@@ -400,7 +423,7 @@ describe('DB 장소 목록 화면', () => {
 
     const returned = mount(client);
     if (scrollArea === '목록') {
-      const pane = screen.getByRole('region', { name: '새로운 즐거움을 발견하세요' });
+      const pane = screen.getByRole('region', { name: '장소 탐색' });
       pane.style.overflowY = 'auto';
       pane.scrollTo = paneScrollTo;
     }
@@ -434,12 +457,12 @@ describe('DB 장소 목록 화면', () => {
     const user = userEvent.setup(); mount();
     await screen.findByRole('heading', { name: '눈마루 리조트' });
     expect(screen.getByLabelText('테스트 지도').getAttribute('data-view')).toBe(JSON.stringify({ lat: 37.375, lng: 128.525, level: 8 }));
-    await user.selectOptions(screen.getByRole('combobox', { name: '시즌' }), '겨울');
+    await user.selectOptions(screen.getByRole('combobox', { name: '계절' }), '겨울');
     await act(async () => {
       const traversed = new Promise<void>(resolve => window.addEventListener('popstate', () => resolve(), { once: true }));
       window.history.back(); await traversed;
     });
-    expect((screen.getByRole('combobox', { name: '시즌' }) as HTMLSelectElement).value).toBe('');
+    expect((screen.getByRole('combobox', { name: '계절' }) as HTMLSelectElement).value).toBe('');
     expect(new URLSearchParams(window.location.search).get('region')).toBe('강원');
   });
 });
@@ -456,18 +479,15 @@ it('장소 카드에서 미확인 요금·출처와 상세 도로명주소를 �
   expect(within(card as HTMLElement).getByText('경기도 고양시 일산동구')).toBeTruthy();
   expect(card.textContent).not.toMatch(/요금 미확인|중앙로|TourAPI|공공누리|사진 출처/);
   expect(within(card as HTMLElement).getByRole('link', { name: `${rows[0].name} 상세 보기` })).toBeTruthy();
-  expect(within(card as HTMLElement).queryByRole('link', { name: /카카오맵 길찾기/ })).toBeNull();
+  const directions=within(card as HTMLElement).getByRole('link', { name: /카카오맵 길찾기/ });
+  expect(directions.getAttribute('href')).toContain('https://map.kakao.com/link/to/');
+  expect(directions.closest('a')?.parentElement?.closest('a')).toBeNull();
 });
 
-it('지도 범위가 남아 있어도 좌표 없는 스노클링 장소를 목록에서 제외하지 않는다',async()=>{
-  window.history.replaceState(null,'','/explore/?category=스노클링&south=37&west=127&north=38&east=128');
-  server.use(http.get(base+'/filters',()=>HttpResponse.json({regions:[],categories:[{id:15,name:'스노클링',activityTypeIds:[15]}]})),http.get(base,({request})=>{
-    const params=new URL(request.url).searchParams;
-    expect(params.getAll('activityTypeIds')).toEqual(['15']);
-    expect(params.has('south')).toBe(false);
-    return HttpResponse.json({items:[{id:999,name:'스노클링 검증 장소',address:'제주',latitude:null,longitude:null}],page:0,size:50,totalElements:1});
-  }));
+it('제거한 스노클링 공유 링크는 전체 탐색으로 돌아간다',async()=>{
+  window.history.replaceState(null,'','/explore/?category=스노클링');
+  server.use(http.get(base+'/filters',()=>HttpResponse.json({regions:[],categories:[{id:1,name:'스키',activityTypeIds:[1]}]})),http.get(base,()=>HttpResponse.json({items:[],page:0,size:50,totalElements:0})));
   mount();
-  expect(await screen.findByRole('heading',{name:'스노클링 검증 장소'})).toBeTruthy();
-  expect(screen.getByLabelText('테스트 지도').getAttribute('data-ids')).toBe('');
+  expect(await screen.findByRole('button',{name:/스키/})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:/스노클링/})).toBeNull();
 });

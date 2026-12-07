@@ -1,3 +1,14 @@
+server:
+  servlet:
+    session:
+      timeout: 5m
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+        name: OUTPICK_OAUTH
+        path: /
+
 spring:
   application:
     name: backend
@@ -9,6 +20,7 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+    locations: classpath:db/migration,classpath:db/shared-data
   servlet:
     multipart:
       max-file-size: 5MB

@@ -1,0 +1,38 @@
+.comparison-share {
+  display: inline-flex;
+  min-width: 7rem;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  font-weight: 600;
+  transition: color .35s ease, background-color .35s ease;
+}
+.comparison-share[data-copied="true"] {
+  background: #eeebff;
+  color: #4732c7;
+}
+.comparison-share-icon {
+  position: relative;
+  width: 15px;
+  height: 15px;
+}
+.comparison-share-icon svg {
+  position: absolute;
+  inset: 0;
+  transition: opacity .25s ease, transform .5s cubic-bezier(.2,.8,.2,1);
+}
+.comparison-share-icon svg:last-child {
+  opacity: 0;
+  transform: scale(.4) rotate(-30deg);
+}
+.comparison-share[data-copied="true"] svg:first-child {
+  opacity: 0;
+  transform: scale(.4) rotate(30deg);
+}
+.comparison-share[data-copied="true"] svg:last-child {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .comparison-share, .comparison-share-icon svg { transition: none; }
+}

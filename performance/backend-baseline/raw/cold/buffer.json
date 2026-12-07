@@ -1,0 +1,56 @@
+[
+  {
+    "run": 1,
+    "plan_root": "-> Aggregate: count(0)  (cost=1278 rows=1) (actual time=154..154 rows=1 loops=1)",
+    "docker_client_ms": 338.624,
+    "delta": {
+      "Innodb_buffer_pool_read_requests": 168824,
+      "Innodb_buffer_pool_reads": 410
+    }
+  },
+  {
+    "run": 2,
+    "plan_root": "-> Aggregate: count(0)  (cost=341 rows=1) (actual time=53.8..53.8 rows=1 loops=1)",
+    "docker_client_ms": 232.334,
+    "delta": {
+      "Innodb_buffer_pool_read_requests": 162265,
+      "Innodb_buffer_pool_reads": 0
+    }
+  },
+  {
+    "run": 3,
+    "plan_root": "-> Aggregate: count(0)  (cost=341 rows=1) (actual time=61.5..61.5 rows=1 loops=1)",
+    "docker_client_ms": 266.322,
+    "delta": {
+      "Innodb_buffer_pool_read_requests": 162265,
+      "Innodb_buffer_pool_reads": 0
+    }
+  },
+  {
+    "run": 4,
+    "plan_root": "-> Aggregate: count(0)  (cost=341 rows=1) (actual time=57.1..57.1 rows=1 loops=1)",
+    "docker_client_ms": 225.165,
+    "delta": {
+      "Innodb_buffer_pool_read_requests": 162265,
+      "Innodb_buffer_pool_reads": 0
+    }
+  },
+  {
+    "run": 5,
+    "plan_root": "-> Aggregate: count(0)  (cost=341 rows=1) (actual time=55.8..55.8 rows=1 loops=1)",
+    "docker_client_ms": 221.967,
+    "delta": {
+      "Innodb_buffer_pool_read_requests": 162269,
+      "Innodb_buffer_pool_reads": 0
+    }
+  },
+  {
+    "run": 6,
+    "plan_root": "-> Aggregate: count(0)  (cost=341 rows=1) (actual time=52.2..52.2 rows=1 loops=1)",
+    "docker_client_ms": 220.825,
+    "delta": {
+      "Innodb_buffer_pool_read_requests": 162265,
+      "Innodb_buffer_pool_reads": 0
+    }
+  }
+]

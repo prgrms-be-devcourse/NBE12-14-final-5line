@@ -1,0 +1,15 @@
+{
+  "backend": {
+    "tests": 290,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "suites": 52,
+    "bootJar": true
+  },
+  "frontend": {
+    "tests": 244,
+    "failures": 0,
+    "productionBuild": true
+  }
+}

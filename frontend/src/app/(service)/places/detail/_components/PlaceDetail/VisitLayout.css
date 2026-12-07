@@ -1,0 +1,10 @@
+/* Shared visitor information tables. Keep conditions wrapping and numeric amounts intact. */
+.visit-layout table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.visit-layout table thead { background: #f5f6f8; color: #526178; }
+.visit-layout table :is(td, th) { padding: .55rem .65rem; line-height: 1.5; }
+.visit-layout table tbody tr + tr { border-top: 1px solid #e5e8ef; }
+.visit-layout .visit-media > div:first-child { height: clamp(145px, 30vw, 250px); aspect-ratio: auto; }
+.visit-layout table [scope="row"] { overflow-wrap: break-word; }
+@media (max-width: 480px) {
+  .visit-layout table :is(td, th) { padding: .5rem .4rem; font-size: .8125rem; }
+}

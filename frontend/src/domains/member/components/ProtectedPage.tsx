@@ -1,5 +1,6 @@
 'use client';
 
+import { loginForCurrentPage } from '@/domains/member/components/authReturn';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useCurrentMember } from '../hooks/useCurrentMember';
@@ -32,7 +33,7 @@ export default function ProtectedPage({
   }, [isPending]);
 
   useEffect(() => {
-    if (destination) router.replace(destination);
+    if (destination) router.replace(destination === '/login/' ? loginForCurrentPage() : destination);
   }, [destination, router]);
 
   if (!isPending && showLoading) setShowLoading(false);

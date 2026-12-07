@@ -1,0 +1,752 @@
+[
+ {
+  "label": "list",
+  "http": 1,
+  "bytes": 7914,
+  "sequential_http_ms": 187.463875,
+  "sql_count": 4,
+  "sql_ms": 173.637,
+  "rows_examined": 199948,
+  "rows_sent": 41,
+  "tmp_tables": 2,
+  "sort_rows": 40,
+  "events": [
+   [
+    "statement/sql/select",
+    "121.3082",
+    "100114",
+    "20",
+    "1",
+    "20",
+    "ea0b71b9da1558fa00b27d938e2d10fd"
+   ],
+   [
+    "statement/sql/select",
+    "0.9023",
+    "10",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.8142",
+    "60",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "50.6127",
+    "99764",
+    "1",
+    "1",
+    "0",
+    "3d3573f496160311697a99bc75841a44"
+   ]
+  ]
+ },
+ {
+  "label": "keyword",
+  "http": 1,
+  "bytes": 6308,
+  "sequential_http_ms": 114.32054199999997,
+  "sql_count": 5,
+  "sql_ms": 100.353,
+  "rows_examined": 196884,
+  "rows_sent": 42,
+  "tmp_tables": 2,
+  "sort_rows": 4590,
+  "events": [
+   [
+    "statement/sql/select",
+    "50.6428",
+    "96129",
+    "20",
+    "1",
+    "4570",
+    "d97225692a93048a47d4b2238ad899d9"
+   ],
+   [
+    "statement/sql/select",
+    "0.808",
+    "43",
+    "1",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.3105",
+    "0",
+    "0",
+    "0",
+    "0",
+    "a5b5510984da1b4d7dcb92359c60e8cc"
+   ],
+   [
+    "statement/sql/select",
+    "0.825",
+    "57",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "47.7671",
+    "100655",
+    "1",
+    "1",
+    "0",
+    "7822dea35b8782172ff5e06d8069410c"
+   ]
+  ]
+ },
+ {
+  "label": "distance",
+  "http": 1,
+  "bytes": 5192,
+  "sequential_http_ms": 193.184166,
+  "sql_count": 6,
+  "sql_ms": 180.458,
+  "rows_examined": 199934,
+  "rows_sent": 41,
+  "tmp_tables": 2,
+  "sort_rows": 40,
+  "events": [
+   [
+    "statement/sql/select",
+    "0.2495",
+    "0",
+    "0",
+    "0",
+    "0",
+    "55c8504873410daf8e5613be70ebf411"
+   ],
+   [
+    "statement/sql/select",
+    "128.3285",
+    "100114",
+    "20",
+    "1",
+    "20",
+    "f877aab8f55b672ab9e333ec37ca0244"
+   ],
+   [
+    "statement/sql/select",
+    "1.3571",
+    "0",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.8754",
+    "56",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "48.5518",
+    "99764",
+    "1",
+    "1",
+    "0",
+    "3d3573f496160311697a99bc75841a44"
+   ],
+   [
+    "statement/sql/select",
+    "1.0959",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1e94889c162fbb8bc779f61e317c11a0"
+   ]
+  ]
+ },
+ {
+  "label": "map",
+  "http": 1,
+  "bytes": 8551,
+  "sequential_http_ms": 96.6917920000001,
+  "sql_count": 4,
+  "sql_ms": 83.052,
+  "rows_examined": 117829,
+  "rows_sent": 41,
+  "tmp_tables": 0,
+  "sort_rows": 8431,
+  "events": [
+   [
+    "statement/sql/select",
+    "35.9764",
+    "46294",
+    "20",
+    "0",
+    "8411",
+    "528b215633828bada72f50420308900e"
+   ],
+   [
+    "statement/sql/select",
+    "0.8775",
+    "32",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.6178",
+    "59",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "45.5798",
+    "71444",
+    "1",
+    "0",
+    "0",
+    "e8a7c5ba5847693561ceeeee747c0a7e"
+   ]
+  ]
+ },
+ {
+  "label": "popular",
+  "http": 1,
+  "bytes": 4184,
+  "sequential_http_ms": 1133.878625,
+  "sql_count": 2,
+  "sql_ms": 1122.543,
+  "rows_examined": 46423,
+  "rows_sent": 16,
+  "tmp_tables": 9,
+  "sort_rows": 46079,
+  "events": [
+   [
+    "statement/sql/select",
+    "0.1551",
+    "7",
+    "6",
+    "0",
+    "0",
+    "855ec9bfb2eb78b4c711b6fb4f42e1a9"
+   ],
+   [
+    "statement/sql/select",
+    "1122.3876",
+    "46416",
+    "10",
+    "9",
+    "46079",
+    "467fcac6501bc9381c0406ad2954e35d"
+   ]
+  ]
+ },
+ {
+  "label": "list",
+  "http": 1,
+  "bytes": 7914,
+  "sequential_http_ms": 163.8971659999999,
+  "sql_count": 4,
+  "sql_ms": 149.806,
+  "rows_examined": 199948,
+  "rows_sent": 41,
+  "tmp_tables": 2,
+  "sort_rows": 40,
+  "events": [
+   [
+    "statement/sql/select",
+    "100.8838",
+    "100114",
+    "20",
+    "1",
+    "20",
+    "ea0b71b9da1558fa00b27d938e2d10fd"
+   ],
+   [
+    "statement/sql/select",
+    "1.0086",
+    "10",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.6755",
+    "60",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "47.2385",
+    "99764",
+    "1",
+    "1",
+    "0",
+    "3d3573f496160311697a99bc75841a44"
+   ]
+  ]
+ },
+ {
+  "label": "keyword",
+  "http": 1,
+  "bytes": 6308,
+  "sequential_http_ms": 123.77387500000037,
+  "sql_count": 4,
+  "sql_ms": 105.809,
+  "rows_examined": 196884,
+  "rows_sent": 42,
+  "tmp_tables": 2,
+  "sort_rows": 4590,
+  "events": [
+   [
+    "statement/sql/select",
+    "62.2577",
+    "96129",
+    "20",
+    "1",
+    "4570",
+    "d97225692a93048a47d4b2238ad899d9"
+   ],
+   [
+    "statement/sql/select",
+    "1.1782",
+    "43",
+    "1",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.4003",
+    "57",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "41.9732",
+    "100655",
+    "1",
+    "1",
+    "0",
+    "7822dea35b8782172ff5e06d8069410c"
+   ]
+  ]
+ },
+ {
+  "label": "distance",
+  "http": 1,
+  "bytes": 5192,
+  "sequential_http_ms": 207.00133300000002,
+  "sql_count": 4,
+  "sql_ms": 187.785,
+  "rows_examined": 199934,
+  "rows_sent": 41,
+  "tmp_tables": 2,
+  "sort_rows": 40,
+  "events": [
+   [
+    "statement/sql/select",
+    "138.3702",
+    "100114",
+    "20",
+    "1",
+    "20",
+    "f877aab8f55b672ab9e333ec37ca0244"
+   ],
+   [
+    "statement/sql/select",
+    "1.2462",
+    "0",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.9816",
+    "56",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "47.187",
+    "99764",
+    "1",
+    "1",
+    "0",
+    "3d3573f496160311697a99bc75841a44"
+   ]
+  ]
+ },
+ {
+  "label": "map",
+  "http": 1,
+  "bytes": 8551,
+  "sequential_http_ms": 104.32770800000046,
+  "sql_count": 4,
+  "sql_ms": 91.691,
+  "rows_examined": 117829,
+  "rows_sent": 41,
+  "tmp_tables": 0,
+  "sort_rows": 8431,
+  "events": [
+   [
+    "statement/sql/select",
+    "39.2605",
+    "46294",
+    "20",
+    "0",
+    "8411",
+    "528b215633828bada72f50420308900e"
+   ],
+   [
+    "statement/sql/select",
+    "0.5942",
+    "32",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.6703",
+    "59",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "51.1655",
+    "71444",
+    "1",
+    "0",
+    "0",
+    "e8a7c5ba5847693561ceeeee747c0a7e"
+   ]
+  ]
+ },
+ {
+  "label": "popular",
+  "http": 1,
+  "bytes": 4184,
+  "sequential_http_ms": 1716.2644170000005,
+  "sql_count": 4,
+  "sql_ms": 1708.567,
+  "rows_examined": 46423,
+  "rows_sent": 16,
+  "tmp_tables": 9,
+  "sort_rows": 46079,
+  "events": [
+   [
+    "statement/sql/select",
+    "0.3113",
+    "7",
+    "6",
+    "0",
+    "0",
+    "855ec9bfb2eb78b4c711b6fb4f42e1a9"
+   ],
+   [
+    "statement/sql/select",
+    "1707.0902",
+    "46416",
+    "10",
+    "9",
+    "46079",
+    "467fcac6501bc9381c0406ad2954e35d"
+   ],
+   [
+    "statement/sql/select",
+    "0.4348",
+    "0",
+    "0",
+    "0",
+    "0",
+    "55c8504873410daf8e5613be70ebf411"
+   ],
+   [
+    "statement/sql/select",
+    "0.7307",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1e94889c162fbb8bc779f61e317c11a0"
+   ]
+  ]
+ },
+ {
+  "label": "list",
+  "http": 1,
+  "bytes": 7914,
+  "sequential_http_ms": 174.64204200000034,
+  "sql_count": 4,
+  "sql_ms": 155.552,
+  "rows_examined": 199948,
+  "rows_sent": 41,
+  "tmp_tables": 2,
+  "sort_rows": 40,
+  "events": [
+   [
+    "statement/sql/select",
+    "108.7185",
+    "100114",
+    "20",
+    "1",
+    "20",
+    "ea0b71b9da1558fa00b27d938e2d10fd"
+   ],
+   [
+    "statement/sql/select",
+    "1.1725",
+    "10",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.8732",
+    "60",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "44.7881",
+    "99764",
+    "1",
+    "1",
+    "0",
+    "3d3573f496160311697a99bc75841a44"
+   ]
+  ]
+ },
+ {
+  "label": "keyword",
+  "http": 1,
+  "bytes": 6308,
+  "sequential_http_ms": 108.5635000000007,
+  "sql_count": 4,
+  "sql_ms": 96.41,
+  "rows_examined": 196884,
+  "rows_sent": 42,
+  "tmp_tables": 2,
+  "sort_rows": 4590,
+  "events": [
+   [
+    "statement/sql/select",
+    "51.8732",
+    "96129",
+    "20",
+    "1",
+    "4570",
+    "d97225692a93048a47d4b2238ad899d9"
+   ],
+   [
+    "statement/sql/select",
+    "1.221",
+    "43",
+    "1",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.3808",
+    "57",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "42.9346",
+    "100655",
+    "1",
+    "1",
+    "0",
+    "7822dea35b8782172ff5e06d8069410c"
+   ]
+  ]
+ },
+ {
+  "label": "distance",
+  "http": 1,
+  "bytes": 5192,
+  "sequential_http_ms": 192.95312499999983,
+  "sql_count": 4,
+  "sql_ms": 175.288,
+  "rows_examined": 199934,
+  "rows_sent": 41,
+  "tmp_tables": 2,
+  "sort_rows": 40,
+  "events": [
+   [
+    "statement/sql/select",
+    "126.4566",
+    "100114",
+    "20",
+    "1",
+    "20",
+    "f877aab8f55b672ab9e333ec37ca0244"
+   ],
+   [
+    "statement/sql/select",
+    "1.3558",
+    "0",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.6457",
+    "56",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "46.8303",
+    "99764",
+    "1",
+    "1",
+    "0",
+    "3d3573f496160311697a99bc75841a44"
+   ]
+  ]
+ },
+ {
+  "label": "map",
+  "http": 1,
+  "bytes": 8551,
+  "sequential_http_ms": 110.82437499999997,
+  "sql_count": 4,
+  "sql_ms": 92.128,
+  "rows_examined": 117829,
+  "rows_sent": 41,
+  "tmp_tables": 0,
+  "sort_rows": 8431,
+  "events": [
+   [
+    "statement/sql/select",
+    "45.8799",
+    "46294",
+    "20",
+    "0",
+    "8411",
+    "528b215633828bada72f50420308900e"
+   ],
+   [
+    "statement/sql/select",
+    "0.758",
+    "32",
+    "0",
+    "0",
+    "0",
+    "725108cbd13a61bcf1a9f199a8b67acc"
+   ],
+   [
+    "statement/sql/select",
+    "0.7401",
+    "59",
+    "20",
+    "0",
+    "20",
+    "995bfa3aa30cdc3d3f17406401cf5bf2"
+   ],
+   [
+    "statement/sql/select",
+    "44.7504",
+    "71444",
+    "1",
+    "0",
+    "0",
+    "e8a7c5ba5847693561ceeeee747c0a7e"
+   ]
+  ]
+ },
+ {
+  "label": "popular",
+  "http": 1,
+  "bytes": 4184,
+  "sequential_http_ms": 1497.6277499999994,
+  "sql_count": 3,
+  "sql_ms": 1469.029,
+  "rows_examined": 46423,
+  "rows_sent": 16,
+  "tmp_tables": 9,
+  "sort_rows": 46079,
+  "events": [
+   [
+    "statement/sql/select",
+    "4.8182",
+    "7",
+    "6",
+    "0",
+    "0",
+    "855ec9bfb2eb78b4c711b6fb4f42e1a9"
+   ],
+   [
+    "statement/sql/select",
+    "1461.1834",
+    "46416",
+    "10",
+    "9",
+    "46079",
+    "467fcac6501bc9381c0406ad2954e35d"
+   ],
+   [
+    "statement/sql/delete",
+    "3.027",
+    "0",
+    "0",
+    "0",
+    "0",
+    "001292eab41c6f194d12525853fae7b3"
+   ]
+  ]
+ }
+]

@@ -31,6 +31,10 @@ public class PlaceOperatingInfo {
     private String contactPhone;
     @Column(name = "opening_period", columnDefinition = "TEXT")
     private String openingPeriod;
+    @Column(name = "booking_info", columnDefinition = "TEXT")
+    private String bookingInfo;
+    @Column(name = "restriction_info", columnDefinition = "TEXT")
+    private String restrictionInfo;
     @Column(name = "source_url", length = 1000)
     private String sourceUrl;
     @Column(name = "collected_at", nullable = false, columnDefinition = "DATETIME")
@@ -46,12 +50,21 @@ public class PlaceOperatingInfo {
     @Column(name = "compared_at", columnDefinition = "DATETIME")
     private LocalDateTime comparedAt;
 
+    @Column(name = "review_due_at", columnDefinition = "DATETIME")
+    private LocalDateTime reviewDueAt;
+
     public PlaceOperatingInfo(Place place, String contentId, String hours, String restDays, String phone, LocalDateTime collectedAt) {
         this(place, contentId, hours, restDays, phone, null, null, collectedAt);
     }
 
     public PlaceOperatingInfo(Place place, String contentId, String hours, String restDays, String phone,
                               String openingPeriod, String feeInfo, LocalDateTime collectedAt) {
+        this(place, contentId, hours, restDays, phone, openingPeriod, feeInfo, null, null, collectedAt);
+    }
+
+    public PlaceOperatingInfo(Place place, String contentId, String hours, String restDays, String phone,
+                              String openingPeriod, String feeInfo, String booking, String restriction,
+                              LocalDateTime collectedAt) {
         this.place = Objects.requireNonNull(place, "place");
         if (contentId == null || !contentId.matches("[0-9]{1,50}")) throw new IllegalArgumentException("잘못된 콘텐츠 ID");
         this.sourceContentId = contentId;
@@ -60,8 +73,10 @@ public class PlaceOperatingInfo {
         this.contactPhone = nullableText(phone, 100);
         this.openingPeriod = nullableText(openingPeriod, 10000);
         this.feeInfo = nullableText(feeInfo, 10000);
-        if (operatingHours == null && this.restDays == null && contactPhone == null
-                && this.openingPeriod == null && this.feeInfo == null)
+        this.bookingInfo = nullableText(booking, 10000);
+        this.restrictionInfo = nullableText(restriction, 10000);
+        if (this.operatingHours == null && this.restDays == null && contactPhone == null
+                && this.openingPeriod == null && this.feeInfo == null && bookingInfo == null && restrictionInfo == null)
             throw new IllegalArgumentException("수집한 운영 안내가 없습니다.");
         this.sourceUrl = "https://www.data.go.kr/data/15101578/openapi.do";
         this.collectedAt = Objects.requireNonNull(collectedAt, "collectedAt");

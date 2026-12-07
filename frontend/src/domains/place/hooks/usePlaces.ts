@@ -11,7 +11,7 @@ export function usePlaceCatalog() {
 }
 
 export function usePlaces(
-  filters: Omit<PlaceSelection, 'sort'>,
+  filters: Omit<PlaceSelection, 'sort'> & { sort?:string; latitude?:number; longitude?:number },
   bounds: PlaceMapBounds | null,
   keepPreviousArea: boolean
 ) {

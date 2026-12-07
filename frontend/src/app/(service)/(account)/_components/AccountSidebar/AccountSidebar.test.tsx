@@ -20,6 +20,15 @@ const member = { id: 9, role: 'USER' } as const;
 const api = 'https://api.outpick.test/api/v1';
 const inboxUrl = `${api}/members/me/notifications`;
 
+function renderAdminSidebar(operatingReviewPlaces = 0, placeReports = 0, evidenceRecheckItems = 0) {
+  server.use(http.get(`${api}/admin/notifications/work-counts`, () => HttpResponse.json({
+    operatingReviewPlaces, placeReports, evidenceRecheckItems,
+  })));
+  render(<QueryClientProvider client={createQueryClient()}>
+    <AccountSidebar member={{ id: 1, role: 'ADMIN' }} />
+  </QueryClientProvider>);
+}
+
 describe('공통 사이드바', () => {
   it('일반 회원에게 공통 메뉴만 표시하고 현재 페이지를 강조한다', () => {
     vi.mocked(usePathname).mockReturnValue('/mypage/favorites');
@@ -29,7 +38,7 @@ describe('공통 사이드바', () => {
     render(<QueryClientProvider client={client}><AccountSidebar member={member} /></QueryClientProvider>);
 
     const menu = within(screen.getByRole('navigation', { name: '공통 메뉴' }));
-    expect(menu.getAllByRole('link').map(link => link.textContent)).toEqual(['마이페이지', '내 제보 상태', '관심 장소', '알림함']);
+    expect(menu.getAllByRole('link').map(link => link.textContent)).toEqual(['마이페이지', '관심 종목', '내 제보 상태', '관심 장소', '알림함']);
     expect(menu.getByRole('link', { name: '관심 장소', current: 'page' })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: '관리자 메뉴' })).toBeNull();
   });
@@ -80,7 +89,7 @@ describe('공통 사이드바', () => {
   ])('운영자에게 두 메뉴를 표시하고 %s에서 %s 항목만 강조한다', (pathname, label) => {
     vi.mocked(usePathname).mockReturnValue(pathname);
 
-    render(<AccountSidebar member={{ id: 1, role: 'ADMIN' }} />);
+    renderAdminSidebar();
 
     const menu = within(screen.getByRole('navigation', { name: '관리자 메뉴' }));
     const commonMenu = within(screen.getByRole('navigation', { name: '공통 메뉴' }));
@@ -89,5 +98,20 @@ describe('공통 사이드바', () => {
     expect(commonMenu.getAllByRole('link').map(link => link.textContent)).toEqual(['마이페이지']);
     expect(menu.getAllByRole('link').map(link => link.textContent)).toEqual(['운영 현황', '장소 관리', '운영 정보 검수', '공지 관리', '오류 제보', '후기 신고']);
     expect(screen.getAllByRole('link', { current: 'page' })).toEqual([screen.getByRole('link', { name: label })]);
+  });
+
+  it('장소 상세에서 장소 관리 메뉴를 강조한다', () => {
+    vi.mocked(usePathname).mockReturnValue('/admin/places/detail/');
+
+    renderAdminSidebar();
+
+    expect(screen.getByRole('link', { name: '장소 관리', current: 'location' })).toBeTruthy();
+  });
+
+  it('운영 정보 검수는 변경 감지와 재확인 수의 합을, 제보는 별도 수를 표시한다', async () => {
+    vi.mocked(usePathname).mockReturnValue('/admin/place-reports/');
+    renderAdminSidebar(3, 2, 4);
+    expect(await screen.findByRole('link', { name: /운영 정보 검수.*미처리\s+7건/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /오류 제보.*미처리\s+2건/, current: 'page' })).toBeTruthy();
   });
 });

@@ -31,10 +31,15 @@ public class PlaceDetailService {
         var activities = repository.findActivityResponses(placeId);
         var image = place.getRepresentativeImage();
         var info = place.getOperatingInfo();
+        boolean expired = info != null && info.getVerificationStatus() == com.outpick.domain.place.entity.PlaceOperatingInfo.VerificationStatus.VERIFIED
+                && info.getVerifiedAt() != null
+                && !(info.getReviewDueAt() == null
+                ? (info.getComparedAt() == null ? info.getVerifiedAt() : info.getComparedAt()).plusDays(30)
+                : info.getReviewDueAt()).isAfter(LocalDateTime.now(placeClock));
         var operatingInfo = info == null ? null : new PlaceOperatingInfoResponse(info.getOperatingHours(), info.getRestDays(), info.getFeeInfo(),
                 info.getContactPhone(), info.getOpeningPeriod(),
-                info.getSourceUrl(), info.getCollectedAt(), info.getVerificationStatus().name(),
-                info.getVerifiedAt(), info.getReviewNote(), info.getOfficialSourceUrl(), info.getComparedAt());
+                info.getSourceUrl(), info.getCollectedAt(), expired ? "NEEDS_REVIEW" : info.getVerificationStatus().name(),
+                expired ? null : info.getVerifiedAt(), info.getReviewNote(), info.getOfficialSourceUrl(), info.getComparedAt());
         var notices = repository.findActiveNotices(placeId, LocalDateTime.now(placeClock));
         var activeNoticeSourceIds = notices.stream().map(PlaceNoticeResponse::sourceRecordId).collect(Collectors.toSet());
         var sources = repository.findVerifiedSources(placeId).stream()

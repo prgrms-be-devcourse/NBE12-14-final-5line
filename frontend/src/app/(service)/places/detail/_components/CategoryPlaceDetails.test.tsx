@@ -7,7 +7,14 @@ import CategoryPlaceDetails, { type PlaceEvidence } from './CategoryPlaceDetails
 const evidence = (label:string,text:string):PlaceEvidence => ({label,text,sourceUrl:'https://example.com/rules',checkedAt:'',status:'NEEDS_REVIEW'});
 afterEach(cleanup);
 describe('종목별 방문 정보',()=>{
-  it.each([['스키','스키장 운영 안내'],['워터파크','워터파크 운영 안내'],['눈썰매','눈썰매장 운영 안내'],['아이스스케이팅','자유 스케이팅 및 정빙 시간'],['해수욕장','운영 정보']])('%s의 운영정보만 실제 값으로 표시한다',(name,title)=>{
+  it('기본 시간에 바로 붙은 토요일 야간 개장 시간을 구분한다', () => {
+    render(<CategoryPlaceDetails activities={['루지']} items={[evidence('운영시간', '09:00~18:00[토요일] 09:00~20:00 (야간개장) ※ 홈페이지 참고')]}/>);
+    const table = screen.getByRole('table', {name:'요일별 운영시간 및 출발 회차 비교'});
+    expect(within(table).getByRole('columnheader', {name:'토요일'})).toBeTruthy();
+    expect(within(table).getByRole('cell', {name:'09:00~20:00'})).toBeTruthy();
+    expect(screen.getByText(/야간개장.*홈페이지 참고/)).toBeTruthy();
+  });
+  it.each([['스키','스키장 운영 안내'],['워터파크','워터파크 운영 안내'],['눈썰매','눈썰매장 운영 안내'],['아이스스케이팅','빙상장 운영시간'],['해수욕장','운영 정보']])('%s의 운영정보만 실제 값으로 표시한다',(name,title)=>{
     render(<CategoryPlaceDetails activities={[name]} items={[evidence('운영시간','10:00~18:00')]}/>);
     expect(screen.getByRole('heading',{name:title})).toBeTruthy();
     expect(screen.queryByRole('heading',{name:'주차 및 편의시설'})).toBeNull();
@@ -47,14 +54,35 @@ describe('종목별 방문 정보',()=>{
     const items=[evidence('운영시간','상시 개방10:00~19:00 * 7~8월 해수욕장 개장 기간'),evidence('운영 시즌','2026-07-16 ~ 2026-08-17')];
     const view=render(<CategoryPlaceDetails activities={['해수욕장']} items={items}/>);
     expect(screen.getByRole('heading',{name:'운영 정보'})).toBeTruthy();
-    expect(screen.getByText('이용 시간')).toBeTruthy();
+    expect(screen.getByText('개장 기간 이용 시간')).toBeTruthy();
     expect(screen.getByText('개장 기간')).toBeTruthy();
     expect(screen.getByText('상시 개방')).toBeTruthy();
     expect(screen.getByText('10:00~19:00')).toBeTruthy();
     expect(screen.getByText('7~8월 해수욕장 개장 기간')).toBeTruthy();
-    expect(screen.getByText(items[1].text)).toBeTruthy();
+    expect(screen.getByText(/^2026년 7월 16일 ~ 8월 17일/)).toBeTruthy();
     view.rerender(<CategoryPlaceDetails activities={['스키']} items={items}/>);
     expect(screen.getByText('운영 시즌')).toBeTruthy();
+  });
+
+  it('해수욕장 개장 기간은 한 번만 표시하고 구역별 시간과 조건을 분리한다', () => {
+    render(<CategoryPlaceDetails activities={['해수욕장']} items={[
+      evidence('휴무일', '연중무휴'),
+      evidence('운영시간', '- 바다 09:00~18:00- 백사장 09:00~19:30 ※ 개장 기간 기준'),
+      evidence('개장일', '2026-07-17'),
+      evidence('폐장일', '2026-08-23'),
+      evidence('개장 기간', '2026-07-17 ~ 2026-08-23'),
+    ]}/>);
+    for (const [label, value] of [
+      ['개장 기간', '2026년 7월 17일 ~ 8월 23일'],
+      ['해수욕 시간', '09:00~18:00'],
+      ['해변 이용 시간', '09:00~19:30'],
+    ]) {
+      const row = screen.getByRole('rowheader', { name: label }).closest('tr')!;
+      expect(within(row).getByText(text => text === value || text === value + ' (지난 시즌)')).toBeTruthy();
+    }
+    expect(screen.getByText('개장 기간 기준')).toBeTruthy();
+    expect(screen.queryByText('연중무휴')).toBeNull();
+    expect(screen.queryByRole('rowheader', { name: /^(개장일|폐장일|이용 시간)$/ })).toBeNull();
   });
 
   it('평일·주말 이용시간과 시간권 금액을 각각 별도 행으로 표시한다',()=>{
@@ -86,4 +114,15 @@ it('월별 운영시간을 나란히 비교하고 단독 출발시간도 회차�
   expect(screen.getByRole('columnheader',{name:'11월~4월'})).toBeTruthy();
   expect(screen.getByRole('columnheader',{name:'5월~10월'})).toBeTruthy();
   expect(screen.getByRole('rowheader',{name:'3회차'})).toBeTruthy();
+});
+
+it('이용권 가격과 이용 조건을 분리하고 출처 원문의 날짜를 운영 기록에 표시한다', () => {
+  render(<CategoryPlaceDetails activities={['스키']} items={[
+    evidence('이용요금', '리프트+장비렌탈 46,000원 \n※ 시기 별로 상이함으로 홈페이지 참조'),
+    evidence('운영시간 조사 자료', 'end: 16:30 / date: 2026-11-25 / start: 08:30'),
+  ]}/>);
+  expect(screen.getByRole('rowheader', { name: '리프트권 + 장비 대여' })).toBeTruthy();
+  expect(screen.getByRole('cell', { name: '46,000원' })).toBeTruthy();
+  expect(screen.getByRole('rowheader', { name: '2026-11-25 운영 기록' })).toBeTruthy();
+  expect(screen.getByRole('cell', { name: '08:30 ~ 16:30' })).toBeTruthy();
 });

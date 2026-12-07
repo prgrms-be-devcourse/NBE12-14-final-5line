@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="485" viewBox="0 0 760 485" role="img" aria-labelledby="title">
+<title id="title">비발디파크 슬로프와 리프트 참고 지도</title>
+<metadata>Data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright. Selected ways: 739049321, 996683269, 996683270, 996683271, 996683272, 996683273, 996683274, 996683275, 996683276, 996683277, 996685261, 1427700383, 1427700386, 1427700387, 1427700388, 1427700389, 1427700390, 1427700391, 1427700392, 1427700393.</metadata>
+<rect width="760" height="485" fill="#f2f6f3"/>
+<pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#dce7df" stroke-width="1"/></pattern>
+ <rect x="17" y="17" width="726" height="451" rx="18" fill="url(#grid)" stroke="#d7e5dc"/>
+ <g fill="#334155" font-family="system-ui, sans-serif"><text x="47" y="47" font-size="14" text-anchor="middle">북</text><path d="M47 54 L41 69 L47 65 L53 69Z"/></g>
+<polyline points="146.3,262.8 201.2,164.7 215.5,145.9" fill="none" stroke="#087b6c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="528.5,416.0 543.9,402.1 554.4,375.1 572.5,352.0 588.3,335.4 598.7,324.6 613.7,292.2 609.3,270.3 594.8,249.7" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="594.8,249.7 610.3,231.4" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="610.3,231.4 611.6,223.5 607.6,212.9 604.6,198.5" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="594.8,249.7 578.3,236.0 562.3,232.2 542.2,235.3 505.1,229.9 442.8,199.2" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="604.6,198.5 566.4,173.4 519.8,155.6 483.5,138.3 448.4,121.7 409.5,115.5 360.5,104.7 294.2,79.7" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="507.3,430.0 474.4,437.0 453.3,436.0 429.4,411.5 403.6,400.1 399.5,397.4 383.9,386.9 369.4,370.1 366.9,367.2 338.8,337.9 320.2,298.1 303.1,238.3 283.3,191.2 262.5,137.2" fill="none" stroke="#526178" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="369.4,370.1 370.3,340.6 360.1,311.0 366.6,278.2 388.9,253.1 405.5,235.7 412.6,225.5 413.7,212.9" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="399.5,397.4 364.6,393.7 331.0,373.8 291.7,332.5 267.0,305.7 258.1,250.7 237.0,169.6 229.7,140.1" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="442.8,199.2 439.7,191.9 438.3,188.5 427.4,179.8 353.3,153.0 346.3,149.3 294.2,79.7" fill="none" stroke="#087b6c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="413.7,212.9 409.6,199.6 397.9,187.6 375.2,172.0 346.3,149.3" fill="none" stroke="#087b6c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="264.9,85.2 308.4,141.0 343.3,191.4 369.6,224.4 374.3,230.3 408.0,272.7 429.3,299.2 433.0,303.8 462.7,340.7 487.9,372.9 499.3,387.5 514.2,406.5 528.4,424.6" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="520.3,408.2 490.5,340.1 474.9,304.5 451.3,250.7 441.3,227.9 429.9,202.0" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="504.9,424.4 498.6,416.5 496.8,414.1 494.5,411.2 477.3,389.3 474.1,385.1 439.0,340.4 433.0,332.8 400.5,291.3 398.1,288.2 393.9,283.3 378.5,263.4 362.5,242.8 360.7,240.6 358.9,238.3 356.0,234.5 334.7,207.1 294.4,155.4 280.0,136.9" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="250.3,144.9 265.6,183.8 280.0,220.2 299.5,269.7 308.7,292.8 324.2,332.2 332.4,353.0" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="246.1,148.0 259.0,181.2 277.9,229.5 298.7,282.9 308.2,306.9 316.6,328.7 323.6,346.6" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="460.7,180.9 420.2,163.0 391.2,150.2 351.2,132.5 311.0,114.7 293.0,106.8" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="294.3,100.7 319.9,112.7 353.9,128.6 425.7,162.3 452.2,174.7 463.8,180.1" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="297.0,95.6 336.4,110.3 370.2,122.9 403.9,135.4 440.4,149.0 472.7,161.0 496.2,169.8 536.0,184.6 596.8,207.2" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="269.3,67.0 277.8,68.9 344.2,84.1 402.6,97.5 471.7,113.3 544.6,130.0 569.8,135.8 605.5,144.0 612.6,145.6" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<path d="M448.4 121.7 L475.4 104.7" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="456.4" y="93.7" width="38" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="475.4" y="108.7" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">재즈</text>
+<path d="M201.2 164.7 L234.2 147.7" stroke="#087b6c" stroke-opacity=".45" fill="none"/>
+<rect x="209.2" y="136.7" width="50" height="22" rx="6" fill="white" stroke="#087b6c" stroke-opacity=".32"/>
+<text x="234.2" y="151.7" fill="#087b6c" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">블루스</text>
+<path d="M427.4 179.8 L460.4 162.8" stroke="#087b6c" stroke-opacity=".45" fill="none"/>
+<rect x="435.4" y="151.8" width="50" height="22" rx="6" fill="white" stroke="#087b6c" stroke-opacity=".32"/>
+<text x="460.4" y="166.8" fill="#087b6c" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">발라드</text>
+<path d="M542.2 235.3 L569.2 218.3" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="550.2" y="207.3" width="38" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="569.2" y="222.3" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">레게</text>
+<path d="M388.9 253.1 L415.9 236.1" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="396.9" y="225.1" width="38" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="415.9" y="240.1" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">펑키</text>
+<path d="M267.0 305.7 L294.0 288.7" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="275.0" y="277.7" width="38" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="294.0" y="292.7" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">힙합</text>
+<path d="M588.3 335.4 L621.3 318.4" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="596.3" y="307.4" width="50" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="621.3" y="322.4" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">클래식</text>
+<path d="M369.4 370.1 L402.4 353.1" stroke="#526178" stroke-opacity=".45" fill="none"/>
+<rect x="377.4" y="342.1" width="50" height="22" rx="6" fill="white" stroke="#526178" stroke-opacity=".32"/>
+<text x="402.4" y="357.1" fill="#526178" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">테크노</text>
+<a href="https://www.openstreetmap.org/copyright"><text x="735" y="480" text-anchor="end" fill="#475569" font-size="10" font-family="system-ui, sans-serif">© OpenStreetMap contributors · ODbL</text></a>
+</svg>

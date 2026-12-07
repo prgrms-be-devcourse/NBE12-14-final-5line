@@ -1,33 +1,103 @@
+import { ReportFieldLink } from '../PlaceReportForm';
+import { useId } from 'react';
 import type { VerifiedPlacePrice } from '@/domains/place/types/placeApi.type';
 import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
-const kinds: Record<string,string>={ADMISSION:'이용권',RENTAL:'장비 대여',PARKING:'주차',FACILITY:'편의시설',EXPERIENCE:'체험'};
-const units: Record<string,string>={PERSON:'1인',VEHICLE:'차량',EQUIPMENT:'장비',GROUP:'단체'};
-const ages: Record<string,string>={ADULT:'성인',YOUTH:'청소년',CHILD:'어린이'};
-const days: Record<string,string>={WEEKDAY:'평일',WEEKEND:'주말',HOLIDAY:'공휴일'};
-export default function PlaceVerifiedPricePanel({prices}:{prices:VerifiedPlacePrice[];hideEmpty?:boolean}) {
-  prices=prices.filter(price=>price.freeOfCharge || price.amountKrw!==null);
-  if(!prices.length)return null;
-  const groups=Map.groupBy(prices,price=>price.priceKind);
-  return <section aria-labelledby="verified-prices-heading" className="my-5 space-y-4 rounded-2xl border border-[#e9edf3] p-4 sm:p-6">
-    <h2 id="verified-prices-heading" className="text-lg font-semibold">확인된 정상 이용요금</h2>
-    {!prices.length&&<p className="text-sm text-[#637188]">검증된 현재 요금이 없습니다. 가격 미확인은 무료를 뜻하지 않습니다.</p>}
-    {[...groups].map(([kind,items])=><div key={kind}><h3 className="mb-2 text-sm font-semibold text-[#182238]">{kinds[kind]??kind}</h3>
-      <table className="w-full table-fixed text-left text-[13px] leading-6"><caption className="sr-only">{kinds[kind]??kind} 요금표</caption>
-        <thead><tr className="bg-[#F5F6F8] text-xs text-[#637188]"><th className="w-[38%] rounded-l-lg px-2 py-2 font-medium" scope="col">이용권·대상</th><th className="w-[32%] px-2 py-2 font-medium" scope="col">시간·횟수·단위</th><th className="rounded-r-lg px-2 py-2 text-right font-medium" scope="col">금액</th></tr></thead>
-        <tbody>{items!.map((price,index)=>{
-          const usage=[price.durationMinutes!=null&&`${price.durationMinutes}분`,price.useCount!=null&&`${price.useCount}회`,price.passengerCount!=null&&`${price.passengerCount}인승`,price.priceUnit&&(units[price.priceUnit]??price.priceUnit)].filter(Boolean);
-          const conditions=[price.dayType&&(days[price.dayType]??price.dayType),price.seasonLabel,price.residencyCondition,price.mandatoryExtraCost&&'필수 추가 비용',price.equipmentIncluded===true&&'장비 포함',price.equipmentIncluded===false&&'장비 별도',price.validFrom&&`시작 ${price.validFrom}`,price.validUntil&&`종료 ${price.validUntil}`].filter(Boolean);
-          return <tr key={index} className="border-b border-[#E5E8EF] align-top last:border-0 [overflow-wrap:anywhere]">
-            <th scope="row" className="px-2 py-3 text-left font-medium text-[#182238]"><span className="block">{price.ticketName||price.equipmentType||kinds[kind]||kind}</span>{price.ageBand&&<span className="block text-xs font-normal text-[#637188]">{ages[price.ageBand]??price.ageBand}</span>}{conditions.map((condition,i)=><span key={i} className="mt-1 block text-xs font-normal text-[#637188]">{condition}</span>)}</th>
-            <td className="px-2 py-3 text-[#637188]">{usage.map((value,i)=><span className="block" key={i}>{value}</span>)}</td>
-            <td className="px-2 py-3 text-right font-bold text-[#5942FF]">{price.freeOfCharge?'무료':price.amountKrw===null?null:<><span className="whitespace-nowrap">{price.amountKrw.toLocaleString()}</span><span className="block text-xs font-normal">원</span></>}</td>
-          </tr>;
-        })}</tbody>
-      </table>
-    </div>)}
-    {prices.length>0&&<details className="text-xs leading-6 text-[#637188]"><summary className="cursor-pointer py-2 text-[#5942FF]">요금 원문 및 추가 조건</summary>{prices.map((price,index)=>{
-      const source=safeHttpUrl(price.sourceUrl);
-      return <div key={index} className="border-t border-[#E5E8EF] py-3"><p className="font-medium">{price.ticketName||kinds[price.priceKind]||price.priceKind}</p>{price.rawPriceText&&<p className="mt-1 whitespace-pre-line">{price.rawPriceText}</p>}{price.equipmentType&&<p>장비: {price.equipmentType}</p>}{typeof price.additionalConditions==='string'&&<p>{price.additionalConditions}</p>}{source&&<a href={source} target="_blank" rel="noopener noreferrer" className="underline">요금 원문 출처</a>}{price.verifiedAt&&<p>확인일 {price.verifiedAt.slice(0,10)}</p>}</div>;
-    })}</details>}
+
+const kinds: Record<string, string> = { ADMISSION: '이용권', RENTAL: '장비 대여', PARKING: '주차', FACILITY: '편의시설', EXPERIENCE: '체험' };
+const units: Record<string, string> = { PERSON: '1인', VEHICLE: '차량당', EQUIPMENT: '장비', GROUP: '단체' };
+const ages: Record<string, string> = { ADULT: '성인', YOUTH: '청소년', CHILD: '어린이' };
+const days = new Map([['WEEKDAY', '평일'], ['WEEKEND', '주말'], ['WEEKEND_HOLIDAY', '주말·공휴일'], ['SATURDAY_HOLIDAY', '토요일·공휴일'], ['HOLIDAY', '공휴일']]);
+
+function priceLabel(price: VerifiedPlacePrice) {
+  const details = [
+    price.equipmentType && !price.ticketName?.includes(price.equipmentType) && price.equipmentType,
+    price.durationMinutes != null && !/\d+\s*(?:시간|분)/.test(price.ticketName ?? '') &&
+      (price.durationMinutes % 60 === 0 ? `${price.durationMinutes / 60}시간` : `${price.durationMinutes}분`),
+    price.useCount != null && !/\d+\s*회/.test(price.ticketName ?? '') && `${price.useCount}회`,
+    price.passengerCount != null && !/\d+\s*인승/.test(price.ticketName ?? '') && `${price.passengerCount}인승`,
+    price.priceUnit && (units[price.priceUnit] ?? price.priceUnit),
+  ].filter(Boolean);
+  const ticket = price.ticketName || price.equipmentType || kinds[price.priceKind] || price.priceKind;
+  const age = price.ageBand && (ages[price.ageBand] ?? price.ageBand);
+  const conditions = [
+    price.seasonLabel,
+    price.validFrom && price.validUntil
+      ? `${price.validFrom} ~ ${price.validUntil}`
+      : price.validFrom ? `${price.validFrom}부터` : price.validUntil && `${price.validUntil}까지`,
+    price.residencyCondition,
+    price.equipmentIncluded === true && '장비 포함',
+    price.equipmentIncluded === false && '장비 별도',
+    price.mandatoryExtraCost && '필수 추가 비용',
+    typeof price.additionalConditions === 'string' && price.additionalConditions,
+  ].filter(Boolean);
+  return {
+    title: age ? `${ticket} · ${age}` : ticket,
+    description: [...new Set([...details.filter(detail => detail !== ticket), ...conditions])].join(' · '),
+  };
+}
+
+export default function PlaceVerifiedPricePanel({ prices }: { prices: VerifiedPlacePrice[] }) {
+  const heading = useId();
+  const visible = prices.filter(price => price.freeOfCharge || price.amountKrw != null);
+  if (!visible.length) return null;
+
+  const groups = Map.groupBy(visible, price => JSON.stringify([price.priceKind, Boolean(price.dayType)]));
+  const sources = [...new Set(visible.map(price => safeHttpUrl(price.sourceUrl)).filter((value): value is string => Boolean(value)))];
+
+  return <section aria-labelledby={heading} className="my-5 space-y-4 border-t border-slate-200 py-4">
+    <h2 id={heading} className="text-[17px] font-semibold">확인된 정상 이용요금</h2><ReportFieldLink field="요금"/>
+    {[...groups].map(([groupKey, items]) => {
+      const kind = items[0].priceKind;
+      items.sort((a,b) => (a.durationMinutes ?? Infinity) - (b.durationMinutes ?? Infinity));
+      const groupedRows = Map.groupBy(items, price => {
+        const { title, description } = priceLabel(price);
+        return JSON.stringify([title, description, price.priceType, price.additionalConditions]);
+      });
+      const presentDays = new Set(items.map(price => price.dayType ?? ''));
+      const columns = [...days.keys(), ...[...presentDays].filter(day => !days.has(day))].filter(day => presentDays.has(day));
+      const descriptions = new Set(items.map(item => priceLabel(item).description));
+      const commonDescription = groupedRows.size > 1 && descriptions.size === 1 ? priceLabel(items[0]).description : '';
+      return <div key={groupKey}>
+        <h3 className="mb-2 text-sm font-semibold text-[#182238]">{kinds[kind] ?? kind}</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-full border-collapse text-sm leading-5">
+            <caption className="sr-only">{kinds[kind] ?? kind} 요금표</caption>
+            <thead><tr className="bg-[#F5F6F8] text-xs text-[#526178]">
+              <th scope="col" className="w-full min-w-24 rounded-l-lg px-3 py-2 text-left font-medium">구분</th>
+              {columns.map(day => <th key={day} scope="col" className="whitespace-nowrap px-2 py-2 text-right font-medium last:rounded-r-lg sm:px-3">{days.get(day) ?? (day || '요금')}</th>)}
+            </tr></thead>
+            <tbody>{[...groupedRows].map(([key, row]) => {
+              const { title, description } = priceLabel(row[0]);
+              return <tr key={key} className="border-b border-[#E5E8EF] align-top last:border-0">
+                <th scope="row" className="break-keep px-3 py-2.5 text-left font-medium text-[#182238]">
+                  {title}
+                  {description && !commonDescription && <span className="mt-1 block text-xs font-normal leading-5 text-[#526178] [overflow-wrap:anywhere]">{description}</span>}
+                </th>
+                {columns.map(day => {
+                  const amounts = [...new Set(row.filter(price => (price.dayType ?? '') === day).map(price =>
+                    price.freeOfCharge ? '무료' : `${price.amountKrw!.toLocaleString('ko-KR')}원`
+                  ))];
+                  return <td key={day} className="whitespace-nowrap px-2 py-2.5 text-right font-semibold tabular-nums text-[#182238] sm:px-3">
+                    {amounts.length ? amounts.map(amount => <span key={amount} className="block">{amount}</span>) : <span className="font-normal text-slate-500">—</span>}
+                  </td>;
+                })}
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+        {commonDescription && <p className="mt-2 text-xs leading-5 text-slate-600">{commonDescription}</p>}
+      </div>;
+    })}
+    {sources.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1">
+      {sources.map((source, index) => <a key={source} href={source} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5942FF] underline">
+        공식 요금 안내{sources.length > 1 ? ` ${index + 1}` : ''} ↗
+      </a>)}
+    </div>}
+    {visible.some(price => price.rawPriceText) && <details className="text-xs leading-6 text-[#526178]">
+      <summary className="cursor-pointer text-[#5942FF]">요금 원문 및 추가 조건</summary>
+      <ul className="mt-2 space-y-2">
+        {[...new Set(visible.map(price => price.rawPriceText).filter(Boolean))].map(text => <li key={text} className="whitespace-pre-line break-words">{text}</li>)}
+      </ul>
+    </details>}
   </section>;
 }

@@ -82,6 +82,29 @@ class PlaceSearchApiTests {
     }
 
     @Test
+    void distantOrMissingCoordinatesRemainReachableInSliceMode() throws Exception {
+        var path = "/api/v1/places?sort=distance&latitude=37.37&longitude=128.39&size=1&includeTotal=false";
+        mvc.perform(get(path)).andExpect(jsonPath("$.items[0].id").value(first.getId()))
+                .andExpect(jsonPath("$.hasNext").value(true)).andExpect(jsonPath("$.totalElements").doesNotExist());
+        mvc.perform(get(path + "&page=3")).andExpect(jsonPath("$.items[0].latitude").doesNotExist())
+                .andExpect(jsonPath("$.hasNext").value(false));
+    }
+
+    @Test
+    void sitemapReflectsWithdrawalWithoutAnotherBuild() throws Exception {
+        String link = "/places/p/" + first.getId() + "/</loc>";
+        String publication = "/api/v1/places/" + first.getId() + "/publication";
+        mvc.perform(get(publication)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/places/sitemap.xml")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(link)));
+        em.find(Place.class, first.getId()).changePublishStatus(PlacePublishStatus.HIDDEN);
+        em.flush();
+        mvc.perform(get(publication)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/places/sitemap.xml")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(link))));
+    }
+
+    @Test
     void returnsOnlyPublishedPlacesWithoutAuthenticationOrDataWrapper() throws Exception {
         mvc.perform(get("/api/v1/places"))
                 .andExpect(status().isOk())
@@ -99,7 +122,7 @@ class PlaceSearchApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/places'].get.parameters[*].name", containsInAnyOrder(
                         "query", "regionId", "activityTypeIds", "season", "environmentType",
-                        "south", "west", "north", "east", "page", "size", "sort")));
+                        "south", "west", "north", "east", "page", "size", "sort", "latitude", "longitude", "includeTotal")));
     }
 
     @Test

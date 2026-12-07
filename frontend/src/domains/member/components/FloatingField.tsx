@@ -28,7 +28,7 @@ export default function FloatingField({ label, value, onChange, type = 'text', a
   return (
     <div className={`u025-f${up ? ' is-up' : ''}${focused ? ' is-focus' : ''}${error ? ' is-bad' : ''}${validEmail ? ' is-ok' : ''}`}>
       <div className="u025-box">
-        <input id={id} className="u025-in" type={type === 'password' && showPassword ? 'text' : type}
+        <input id={id} className="u025-in" placeholder=" " type={type === 'password' && showPassword ? 'text' : type}
           value={value} onChange={event => onChange(event.target.value)} onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)} autoComplete={autoComplete} autoFocus={autoFocus} required={required} disabled={disabled} minLength={minLength} maxLength={maxLength} aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined} />

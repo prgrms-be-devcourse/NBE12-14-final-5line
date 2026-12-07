@@ -1,27 +1,43 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
 import { getOperatingChanges, resolveOperatingChange } from '../api/adminOperatingChangeApi';
 import type { OperatingChange, OperatingChangeResolution } from '../api/adminOperatingChangeApi';
 import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
 import { placeQueryKeys } from '@/domains/place/queries/placeQueryKeys';
+import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
+import { adminOperatingChangesKey } from '../queries/adminOperatingChangeQueries';
+import ReviewPlaceHomepageLink from './ReviewPlaceHomepageLink';
 
-const listKey = ['admin', 'operating-changes'] as const;
 const fieldLabels: Record<string, string> = {
   operatingHours: '이용시간',
   restDays: '휴무일',
   contactPhone: '문의전화',
   openingPeriod: '개장 기간',
   feeInfo: '이용요금',
+  booking: '예약 조건',
+  restriction: '이용 제한',
 };
 const button = 'rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50';
 
-export default function AdminOperatingChanges() {
+export default function AdminOperatingChanges({ placeId }: { placeId?: number }) {
   const [page, setPage] = useState(0);
   const [message, setMessage] = useState('');
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: [...listKey, page], queryFn: ({ signal }) => getOperatingChanges(page, signal) });
+  const target = useQuery({
+    queryKey: [...adminOperatingChangesKey, 'place', placeId],
+    queryFn: ({ signal }) => getOperatingChanges(0, signal, placeId),
+    enabled: placeId !== undefined,
+    refetchOnMount: 'always',
+  });
+  const targetUnavailable = placeId !== undefined && target.data?.totalElements === 0;
+  const showTarget = placeId !== undefined && !targetUnavailable;
+  const list = useQuery({
+    queryKey: [...adminOperatingChangesKey, page], queryFn: ({ signal }) => getOperatingChanges(page, signal), enabled: !showTarget,
+  });
+  const query = showTarget ? target : list;
   const mutation = useMutation({
     mutationFn: resolveOperatingChange,
     onMutate: () => setMessage(''),
@@ -34,20 +50,24 @@ export default function AdminOperatingChanges() {
         setPage(page - 1);
       }
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: listKey }),
+        queryClient.invalidateQueries({ queryKey: adminOperatingChangesKey }),
+        queryClient.invalidateQueries({ queryKey: adminWorkCountsKey }),
         decision === 'APPROVED'
           ? queryClient.invalidateQueries({ queryKey: placeQueryKeys.detail(placeId), exact: true })
+          : undefined,
+        decision === 'APPROVED'
+          ? queryClient.invalidateQueries({ queryKey: ['place-research-details', placeId] })
           : undefined,
       ]);
     },
   });
 
   return (
-    <section className="mx-auto max-w-4xl space-y-5">
-      <header>
-        <h1 className="text-3xl font-extrabold tracking-tight">운영 정보 검수</h1>
-        <p className="mt-2 text-sm text-slate-600">이전 값과 새 값을 비교해 주세요. 승인하면 해당 항목이 장소 상세에 반영돼요.</p>
-      </header>
+    <div className="space-y-5">
+      {showTarget && <Link href="/admin/operating-changes/" className="inline-block text-sm font-semibold text-indigo-700 hover:underline">
+        전체 검수 후보 보기
+      </Link>}
+      {targetUnavailable && <p role="status" className="text-sm text-slate-600">이 장소에 현재 검수할 후보가 없어요. 전체 검수 목록을 표시합니다.</p>}
       {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
       {query.isPending && <p role="status">검수 후보를 불러오고 있어요.</p>}
       {query.isError && <div role="alert" className="flex items-center gap-3">
@@ -61,9 +81,12 @@ export default function AdminOperatingChanges() {
           <article key={place.placeId} aria-labelledby={`review-place-${place.placeId}`}
             className="rounded-xl border border-slate-200 bg-white">
             <header className="flex flex-wrap items-baseline justify-between gap-x-3 px-5 py-4">
-              <h2 id={`review-place-${place.placeId}`} className="text-lg font-bold">
-                {place.placeName ?? `장소 #${place.placeId}`}
-              </h2>
+              <div className="flex min-w-0 items-center gap-1">
+                <h2 id={`review-place-${place.placeId}`} className="text-lg font-bold">
+                  {place.placeName ?? `장소 #${place.placeId}`}
+                </h2>
+                <ReviewPlaceHomepageLink homepage={place.homepage} placeName={place.placeName ?? `장소 #${place.placeId}`} />
+              </div>
               <p className="text-sm text-slate-600">변경 {place.candidates.length}건</p>
             </header>
             {place.candidates.map(candidate => (
@@ -74,7 +97,7 @@ export default function AdminOperatingChanges() {
             ))}
           </article>
         ))}
-        {(page > 0 || (page + 1) * query.data.size < query.data.totalElements) && (
+        {!showTarget && (page > 0 || (page + 1) * query.data.size < query.data.totalElements) && (
           <nav aria-label="검수 후보 페이지" className="flex gap-3">
             <button className={button} disabled={page === 0 || mutation.isPending} onClick={() => setPage(page - 1)}>이전</button>
             <button className={button} disabled={(page + 1) * query.data.size >= query.data.totalElements || mutation.isPending}
@@ -82,7 +105,7 @@ export default function AdminOperatingChanges() {
           </nav>
         )}
       </>}
-    </section>
+    </div>
   );
 }
 
@@ -94,12 +117,15 @@ function CandidateReview({ placeId, candidate, disabled, error, resolve }: {
   resolve: (input: OperatingChangeResolution) => void;
 }) {
   const [reason, setReason] = useState('');
+  const [officialSourceUrl, setOfficialSourceUrl] = useState('');
+  const [checkedAt, setCheckedAt] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
   const field = fieldLabels[candidate.field] ?? candidate.field;
   const reasonId = `review-reason-${candidate.candidateId}`;
   const fieldId = `review-field-${candidate.candidateId}`;
 
   function submit(decision: OperatingChangeResolution['decision']) {
-    resolve({ candidateId: candidate.candidateId, placeId, decision, reason: reason.trim() });
+    resolve({ candidateId: candidate.candidateId, placeId, decision, reason: reason.trim(), officialSourceUrl, checkedAt: checkedAt ? `${checkedAt}:00` : undefined, officialEvidenceConfirmed: confirmed });
   }
 
   return (
@@ -120,11 +146,23 @@ function CandidateReview({ placeId, candidate, disabled, error, resolve }: {
           className="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm"
           onChange={event => setReason(event.target.value)} />
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">확인한 공식 출처
+          <input type="url" value={officialSourceUrl} placeholder="https://" disabled={disabled}
+            className="mt-1 block w-full rounded-lg border border-slate-300 p-2" onChange={e => setOfficialSourceUrl(e.target.value)} />
+        </label>
+        <label className="text-sm">실제 확인 시각
+          <input type="datetime-local" value={checkedAt} disabled={disabled}
+            className="mt-1 block w-full rounded-lg border border-slate-300 p-2" onChange={e => setCheckedAt(e.target.value)} />
+        </label>
+      </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed}
+        disabled={disabled} onChange={e => setConfirmed(e.target.checked)} />공식 원문에서 변경 값을 직접 확인했습니다.</label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex justify-end gap-3">
         <button type="button" className={button} disabled={disabled || !reason.trim()} onClick={() => submit('REJECTED')}>반려</button>
         <button type="button" className={`${button} border-indigo-700 bg-indigo-700 text-white`}
-          disabled={disabled} onClick={() => submit('APPROVED')}>승인</button>
+          disabled={disabled || !confirmed || !checkedAt || !officialSourceUrl.startsWith('https://')} onClick={() => submit('APPROVED')}>승인</button>
       </div>
     </section>
   );

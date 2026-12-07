@@ -25,6 +25,7 @@ public class TourOperatingInfoWriter {
         var place = em.find(Place.class, imported.getPlaceId());
         em.persist(new PlaceOperatingInfo(place, snapshot.contentId(), snapshot.operatingHours(), snapshot.restDays(),
                 snapshot.contactPhone(), snapshot.openingPeriod(), snapshot.feeInfo(),
+                snapshot.booking(), snapshot.restriction(),
                 LocalDateTime.now(placeClock).withNano(0)));
         em.flush();
         return "CREATED";

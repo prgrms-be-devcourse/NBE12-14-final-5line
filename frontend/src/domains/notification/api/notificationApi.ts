@@ -24,9 +24,10 @@ type NotificationRead = { notificationId: number; readAt: string };
 
 const notificationsPath = '/api/v1/members/me/notifications';
 
-export function openNotificationStream(afterId?: string): EventSource {
+export function openNotificationStream(afterId?: string, role: 'USER' | 'ADMIN' = 'USER'): EventSource {
+  const path = role === 'ADMIN' ? '/api/v1/admin/notifications' : notificationsPath;
   const url = apiClient.getUri({
-    url: `${notificationsPath}/stream`,
+    url: `${path}/stream`,
     params: { afterId },
   });
   return new EventSource(url, { withCredentials: true });

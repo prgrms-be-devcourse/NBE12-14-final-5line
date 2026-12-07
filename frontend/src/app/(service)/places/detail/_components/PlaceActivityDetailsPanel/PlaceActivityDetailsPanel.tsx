@@ -10,7 +10,7 @@ const labels: Record<string, string> = {
   ageRestriction: '연령 제한', guardianRule: '보호자 동반',
 };
 const keys: Record<string, string[]> = {
-  아이스스케이팅: ['freeSkatingHours', 'resurfacingTimes', 'skateRental'],
+  아이스스케이팅: ['freeSkatingHours', 'resurfacingTimes'],
   해수욕장: ['openingDate', 'closingDate', 'swimmingHours', 'amenities', 'safetyInfo'],
   스노클링: ['siteType', 'experiencePrograms', 'coastalTerrain', 'depthRange', 'underwaterVisibility', 'entryExit'],
   워터파크: ['ticketTypes', 'indoorFacilities', 'outdoorFacilities', 'operatingSeason', 'usageRestrictions'],
@@ -35,11 +35,10 @@ export default function PlaceActivityDetailsPanel({ activities, facts, operating
   if (visible.length === 0) return null;
   return <section aria-labelledby="activity-details-heading" className="border-t border-[#e9edf3] py-7">
     <h2 id="activity-details-heading" className="mb-3 text-[18px] font-bold">종목별 확인 정보</h2>
-    {visible.length === 0 ? <p className="text-[13px] text-[#718096]">검증된 종목별 상세정보가 없습니다. 방문 전 공식 안내를 확인하세요.</p> :
-      visible.map(item => <div key={item.name} className="mb-4 rounded-lg border border-[#e9edf3] p-4 text-[13px]">
-        <h3 className="font-bold">{item.name}</h3><dl className="mt-2 space-y-2">{item.fields.map(key =>
-          <div key={key} className="grid grid-cols-[120px_1fr] gap-3"><dt className="text-[#8793a7]">{labels[key]}</dt>
-            <dd className="wrap-anywhere">{display(facts[key] ?? operating[key])}</dd></div>)}</dl>
-      </div>)}
+    {visible.map(item => <div key={item.name} className="mb-4 rounded-lg border border-[#e9edf3] p-4 text-[13px]">
+      <h3 className="font-bold">{item.name}</h3><dl className="mt-2 space-y-2">{item.fields.map(key =>
+        <div key={key} className="grid grid-cols-[120px_1fr] gap-3"><dt className="text-[#8793a7]">{labels[key]}</dt>
+          <dd className="wrap-anywhere">{display(facts[key] ?? operating[key])}</dd></div>)}</dl>
+    </div>)}
   </section>;
 }

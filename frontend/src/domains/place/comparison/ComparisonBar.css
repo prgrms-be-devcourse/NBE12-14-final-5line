@@ -1,0 +1,14 @@
+/* Lucian UX/UI Prompt #178 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#178 */
+.cmp-dock{position:sticky;bottom:0;z-index:30;padding:8px 16px max(8px,env(safe-area-inset-bottom));background:white;color:#fff;font-family:inherit}
+.cmp-inner{max-width:1080px;margin:auto;background:#202338;border-radius:14px;display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:16px;padding:9px 12px}
+.cmp-summary,.cmp-actions,.cmp-chips,.cmp-chip{display:flex;align-items:center}
+.cmp-summary{gap:8px;font-size:14px;font-weight:650;white-space:nowrap}
+.cmp-count{font-size:12px;color:#cdc9ff;font-variant-numeric:tabular-nums}
+.cmp-actions{gap:12px}.cmp-chips{gap:6px;min-width:0;overflow:auto}
+.cmp-chip{min-width:0;max-width:230px;gap:6px;background:#393c51;border-radius:9px;padding:6px 10px;min-height:38px;font-size:13px;color:white}
+.cmp-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmp-chip svg{flex:none;color:#d7d9e6}
+.cmp-reset{color:#dedfec;font-size:12px;min-height:38px}.cmp-primary{display:inline-grid;place-items:center;background:white;color:#482dca;padding:6px 12px;border-radius:9px;font-size:14px;font-weight:700;min-height:38px;white-space:nowrap}
+.cmp-hint{font-size:13px}.cmp-message{color:#33364e;font-size:13px;text-align:center;margin-top:5px}
+.cmp-dock :focus-visible{outline:2px solid #bbb6ff;outline-offset:-2px}.cmp-dock button:active{transform:translateY(1px)}
+@media(max-width:700px){.cmp-dock{padding-inline:8px}.cmp-inner{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}.cmp-chips{grid-column:1/-1;grid-row:2}.cmp-actions{grid-column:2;grid-row:1;gap:9px}.cmp-chip{max-width:65%;min-height:36px}.cmp-summary{font-size:13px}.cmp-primary{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.cmp-dock button:active{transform:none}}

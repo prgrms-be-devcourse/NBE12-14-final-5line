@@ -1,5 +1,6 @@
 'use client';
 
+import { loginForCurrentPage } from '@/domains/member/components/authReturn';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import ActionToast from '@/shared/components/ActionToast';
@@ -23,7 +24,7 @@ export default function FavoritePlaceButton({ placeId, iconOnly = false, placeNa
   if (member.isPending) return null;
   if (member.isError && iconOnly) return <button type="button" className={style} aria-label={`${name} 로그인 상태 다시 확인`} title="로그인 상태를 확인하지 못했어요. 다시 시도" onClick={()=>void member.refetch()}><Bookmark size={18} aria-hidden="true"/></button>;
   if (member.isError) return <p className={errorClassName} role="alert">로그인 상태를 확인하지 못했어요. <button type="button" className="underline" onClick={() => void member.refetch()}>다시 시도</button></p>;
-  if (!member.data) return <Link className={style} href="/login/" aria-label={iconOnly ? `${name} 로그인하고 관심 장소 저장` : undefined} title={iconOnly ? '로그인하고 관심 장소 저장' : undefined}><Bookmark aria-hidden="true" size={iconOnly ? 18 : 14} />{!iconOnly && '로그인하고 관심 장소 저장'}</Link>;
+  if (!member.data) return <Link className={style} href={loginForCurrentPage(`/places/detail/?id=${placeId}`)} aria-label={iconOnly ? `${name} 로그인하고 관심 장소 저장` : undefined} title={iconOnly ? '로그인하고 관심 장소 저장' : undefined}><Bookmark aria-hidden="true" size={iconOnly ? 18 : 14} />{!iconOnly && '로그인하고 관심 장소 저장'}</Link>;
   if (member.data.role !== 'USER') return null;
 
   return <MemberFavoriteButton key={`${member.data.id}:${placeId}`} memberId={member.data.id} placeId={placeId} iconOnly={iconOnly} placeName={name} />;

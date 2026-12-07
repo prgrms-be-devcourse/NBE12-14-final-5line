@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="760" height="350" preserveAspectRatio="xMinYMin meet" viewBox="0 0 760 350" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="760" height="350"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-350)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="760" height="350" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="20" y="320" style="font-family: Helvetica-Bold; font-size: 18px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,640) scale(1,-1)">OUTPICK   /   MySQL rows examined per request</text>
+			<text x="20" y="300" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,600) scale(1,-1)">50,000 places. Median of three standalone traces. Includes the exact count for each search.</text>
+			<text x="20" y="259" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,518) scale(1,-1)">List</text>
+			<rect x="150" y="259" width="440.0" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="595.0" y="259" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,518) scale(1,-1)">199,948</text>
+			<rect x="150" y="244" width="203.71356552703702" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="358.713565527037" y="244" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,488) scale(1,-1)">92,573</text>
+			<text x="20" y="211" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,422) scale(1,-1)">Map</text>
+			<rect x="150" y="211" width="259.2912157160862" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="414.2912157160862" y="211" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,422) scale(1,-1)">117,829</text>
+			<rect x="150" y="196" width="121.10188649048752" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="276.1018864904875" y="196" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,392) scale(1,-1)">55,032</text>
+			<text x="20" y="163" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,326) scale(1,-1)">Distance</text>
+			<rect x="150" y="163" width="439.96919198991736" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="594.9691919899174" y="163" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,326) scale(1,-1)">199,934</text>
+			<rect x="150" y="148" width="305.27217076439877" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="460.27217076439877" y="148" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,296) scale(1,-1)">138,724</text>
+			<text x="20" y="115" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,230) scale(1,-1)">Keyword</text>
+			<rect x="150" y="115" width="433.25744693620345" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="588.2574469362035" y="115" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,230) scale(1,-1)">196,884</text>
+			<rect x="150" y="100" width="112.75511633024587" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="267.75511633024587" y="100" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,200) scale(1,-1)">51,239</text>
+			<text x="20" y="67" style="font-family: Helvetica-Bold; font-size: 11px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,134) scale(1,-1)">Popular</text>
+			<rect x="150" y="67" width="102.15716086182408" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(51%,57%,65%); fill-rule: evenodd;"/>
+			<text x="257.1571608618241" y="67" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,134) scale(1,-1)">46,423</text>
+			<rect x="150" y="52" width="0.14743833396681794" height="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(27%,32%,72%); fill-rule: evenodd;"/>
+			<text x="155.14743833396682" y="52" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,104) scale(1,-1)">67</text>
+			<text x="20" y="20" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,19%,28%); stroke:none;" transform="translate(0,40) scale(1,-1)">Upper: baseline    Lower: optimized    |    Common linear scale, zero origin.</text>
+		</g>
+	</g>
+</svg>

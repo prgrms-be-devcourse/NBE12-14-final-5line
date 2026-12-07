@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="485" viewBox="0 0 760 485" role="img" aria-labelledby="title">
+<title id="title">오크밸리 슬로프와 리프트 참고 지도</title>
+<metadata>Data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright. Selected ways: 1554480096, 1554480097, 1554480099, 1554480100, 1554480101.</metadata>
+<rect width="760" height="485" fill="#f2f6f3"/>
+<pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#dce7df" stroke-width="1"/></pattern>
+ <rect x="17" y="17" width="726" height="451" rx="18" fill="url(#grid)" stroke="#d7e5dc"/>
+ <g fill="#334155" font-family="system-ui, sans-serif"><text x="47" y="47" font-size="14" text-anchor="middle">북</text><path d="M47 54 L41 69 L47 65 L53 69Z"/></g>
+<polyline points="227.8,107.3 274.8,100.6 286.3,98.9 342.0,90.9 391.6,83.7 405.4,81.7 450.4,75.3 486.0,70.1 507.7,67.0" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="225.6,170.6 246.4,210.4 274.1,263.4 294.3,302.2 329.5,369.5 362.4,432.7" fill="none" stroke="#596579" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/>
+<polyline points="363.9,437.0 321.9,430.3 298.9,415.7 278.0,395.4 253.6,360.9 246.4,335.9 246.2,335.2 239.2,302.6 243.0,280.8 250.3,266.4 260.9,248.9 273.6,222.6 283.0,197.9 284.8,174.2 274.7,157.5 242.3,131.0" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="363.9,437.0 406.3,424.8 430.8,411.2 439.1,398.4 442.1,374.4 437.8,339.0 425.9,319.1 413.5,294.0 402.7,253.2 392.8,214.5 388.8,198.9 382.4,182.8 365.1,160.1 356.6,152.7 349.4,149.4 330.9,144.5 288.9,137.1 242.3,131.0" fill="none" stroke="#285cb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="534.4,85.3 493.9,91.6 448.6,99.8 423.6,103.5 380.9,109.9 242.3,131.0" fill="none" stroke="#087b6c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M423.6 103.5 L445.1 86.5" stroke="#087b6c" stroke-opacity=".45" fill="none"/>
+<rect x="431.6" y="75.5" width="27" height="22" rx="6" fill="white" stroke="#087b6c" stroke-opacity=".32"/>
+<text x="445.1" y="90.5" fill="#087b6c" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">I</text>
+<path d="M392.8 214.5 L414.3 197.5" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="400.8" y="186.5" width="27" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="414.3" y="201.5" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">F</text>
+<path d="M243.0 280.8 L264.5 263.8" stroke="#285cb5" stroke-opacity=".45" fill="none"/>
+<rect x="251.0" y="252.8" width="27" height="22" rx="6" fill="white" stroke="#285cb5" stroke-opacity=".32"/>
+<text x="264.5" y="267.8" fill="#285cb5" font-size="13" font-weight="650" text-anchor="middle" font-family="system-ui, sans-serif">G</text>
+<a href="https://www.openstreetmap.org/copyright"><text x="735" y="480" text-anchor="end" fill="#475569" font-size="10" font-family="system-ui, sans-serif">© OpenStreetMap contributors · ODbL</text></a>
+</svg>

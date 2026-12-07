@@ -1,0 +1,15 @@
+{
+  "place": 10000,
+  "place_activity": 10025,
+  "place_activity_season": 6632,
+  "place_price": 2579,
+  "place_detail_fact": 1265,
+  "place_operating_info": 3288,
+  "review": 5116,
+  "favorite": 5582,
+  "place_import_candidate": 714,
+  "place_duplicate_alias": 1,
+  "published_flag": 9271,
+  "api_visible": 9145,
+  "flyway": "63"
+}

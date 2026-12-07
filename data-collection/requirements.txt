@@ -1,0 +1,2 @@
+# The local CSV collector uses only Python's standard library.
+PyMySQL==1.1.2
