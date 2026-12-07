@@ -58,7 +58,7 @@ public class AdminOperatingChangeService {
                     ORDER BY latest_detected_at DESC, c.place_id DESC
                     LIMIT ? OFFSET ?
                 )
-                SELECT c.candidate_id, c.place_id, p.name, c.field_name, c.previous_value,
+                SELECT c.candidate_id, c.place_id, p.name, p.homepage, c.field_name, c.previous_value,
                        c.new_value, c.previous_source_url, c.new_source_url, c.detected_at
                 FROM page_places selected
                 JOIN place p ON p.place_id = selected.place_id
@@ -66,7 +66,7 @@ public class AdminOperatingChangeService {
                 WHERE c.resolved_at IS NULL
                 ORDER BY selected.latest_detected_at DESC, selected.place_id DESC, c.detected_at DESC, c.candidate_id DESC
                 """, row -> {
-            var place = new ReviewPlace(row.getLong("place_id"), row.getString("name"));
+            var place = new ReviewPlace(row.getLong("place_id"), row.getString("name"), row.getString("homepage"));
             var candidate = new AdminOperatingChangePageResponse.Candidate(
                     row.getLong("candidate_id"), row.getString("field_name"), row.getString("previous_value"),
                     row.getString("new_value"), row.getString("previous_source_url"), row.getString("new_source_url"),
@@ -75,7 +75,7 @@ public class AdminOperatingChangeService {
         }, published, placeId, placeId, size, (long) page * size);
         var items = groups.entrySet().stream()
                 .map(group -> new AdminOperatingChangePageResponse.Item(
-                        group.getKey().id(), group.getKey().name(), group.getValue()))
+                        group.getKey().id(), group.getKey().name(), group.getKey().homepage(), group.getValue()))
                 .toList();
         var dayStart = LocalDateTime.now(placeClock).toLocalDate().atStartOfDay();
         var dailyReview = jdbc.queryForObject("""
@@ -97,7 +97,7 @@ public class AdminOperatingChangeService {
                 + "AND (? IS NULL OR c.place_id = ?)", Long.class, PlacePublishStatus.PUBLISHED.getCode(), placeId, placeId);
     }
 
-    private record ReviewPlace(long id, String name) {}
+    private record ReviewPlace(long id, String name, String homepage) {}
 
     @Transactional
     public void resolve(long memberId, long candidateId, AdminOperatingChangeResolutionRequest request) {

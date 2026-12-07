@@ -32,7 +32,7 @@ public class VerificationRecheckStore {
                           String sourceUrl, LocalDateTime checkedAt, LocalDateTime verifiedAt,
                           LocalDateTime reviewDueAt, LocalDate validUntil, String scopeKey) {}
 
-    public record Task(long id, long placeId, String placeName, String kind, long entityId, String fieldKey,
+    public record Task(long id, long placeId, String placeName, String homepage, String kind, long entityId, String fieldKey,
                        String label, String previousValue, String sourceUrl, LocalDateTime checkedAt,
                        LocalDateTime reviewDueAt, LocalDate validUntil, PriceConditions priceConditions) {}
 
@@ -76,7 +76,7 @@ public class VerificationRecheckStore {
     public TaskPage pending(Long targetId, Long beforeId, int size) {
         var rows = jdbc.query("""
                 WITH pending_tasks AS (
-                    SELECT a.audit_id, a.place_id, p.name AS place_name, a.entity_kind, a.entity_id, a.field_key,
+                    SELECT a.audit_id, a.place_id, p.name AS place_name, p.homepage, a.entity_kind, a.entity_id, a.field_key,
                            COALESCE(a.recheck_label, pr.ticket_name, pr.price_kind) AS recheck_label,
                            a.previous_value, a.source_url, a.checked_at, a.review_due_at, a.valid_until,
                            pr.age_band, pr.day_type, pr.season_label, pr.duration_minutes, pr.use_count,
@@ -99,7 +99,7 @@ public class VerificationRecheckStore {
                     row.getObject("use_count", Integer.class), row.getObject("passenger_count", Integer.class),
                     row.getString("price_unit"), row.getString("equipment_type")) : null;
             var task = new Task(row.getLong("audit_id"), row.getLong("place_id"), row.getString("place_name"),
-                    kind, row.getLong("entity_id"), row.getString("field_key"), row.getString("recheck_label"),
+                    row.getString("homepage"), kind, row.getLong("entity_id"), row.getString("field_key"), row.getString("recheck_label"),
                     row.getString("previous_value"), row.getString("source_url"), row.getObject("checked_at", LocalDateTime.class),
                     row.getObject("review_due_at", LocalDateTime.class), row.getObject("valid_until", LocalDate.class), price);
             return new TaskAtPlaceCursor(task, row.getLong("cursor_id"));

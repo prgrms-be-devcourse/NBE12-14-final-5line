@@ -11,7 +11,7 @@ export type OperatingChange = {
   detectedAt: string;
 };
 
-type OperatingChangeGroup = { placeId: number; placeName: string | null; candidates: OperatingChange[] };
+type OperatingChangeGroup = { placeId: number; placeName: string | null; homepage?: string | null; candidates: OperatingChange[] };
 type OperatingChangePage = { items: OperatingChangeGroup[]; page: number; size: number; totalElements: number; dailyReview?: { approvedFields: number; reviewedPlaces: number } };
 
 export type OperatingChangeResolution = {

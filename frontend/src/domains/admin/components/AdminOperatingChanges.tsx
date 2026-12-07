@@ -9,6 +9,7 @@ import { safeHttpUrl } from '@/domains/place/lib/placeLinks';
 import { placeQueryKeys } from '@/domains/place/queries/placeQueryKeys';
 import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
 import { adminOperatingChangesKey } from '../queries/adminOperatingChangeQueries';
+import ReviewPlaceHomepageLink from './ReviewPlaceHomepageLink';
 
 const fieldLabels: Record<string, string> = {
   operatingHours: '이용시간',
@@ -80,9 +81,12 @@ export default function AdminOperatingChanges({ placeId }: { placeId?: number })
           <article key={place.placeId} aria-labelledby={`review-place-${place.placeId}`}
             className="rounded-xl border border-slate-200 bg-white">
             <header className="flex flex-wrap items-baseline justify-between gap-x-3 px-5 py-4">
-              <h2 id={`review-place-${place.placeId}`} className="text-lg font-bold">
-                {place.placeName ?? `장소 #${place.placeId}`}
-              </h2>
+              <div className="flex min-w-0 items-center gap-1">
+                <h2 id={`review-place-${place.placeId}`} className="text-lg font-bold">
+                  {place.placeName ?? `장소 #${place.placeId}`}
+                </h2>
+                <ReviewPlaceHomepageLink homepage={place.homepage} placeName={place.placeName ?? `장소 #${place.placeId}`} />
+              </div>
               <p className="text-sm text-slate-600">변경 {place.candidates.length}건</p>
             </header>
             {place.candidates.map(candidate => (

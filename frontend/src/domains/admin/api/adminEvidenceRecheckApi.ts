@@ -6,7 +6,7 @@ const path = '/api/v1/admin/evidence-rechecks';
 
 export type Recheck = {
   task: {
-    id: number; placeId: number; placeName: string | null; kind: 'PRICE' | 'FACT' | 'OPERATING';
+    id: number; placeId: number; placeName: string | null; homepage?: string | null; kind: 'PRICE' | 'FACT' | 'OPERATING';
     entityId: number; fieldKey: string | null; label: string | null; checkedAt: string | null;
     reviewDueAt: string | null; validUntil: string | null;
     previousValue: string | null;

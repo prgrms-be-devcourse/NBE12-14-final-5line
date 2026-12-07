@@ -28,7 +28,7 @@ describe('운영 정보 검수 화면', () => {
     server.use(http.get('https://api.outpick.test/api/v1/admin/evidence-rechecks', ({ request }) => {
       expect(new URL(request.url).searchParams.get('id')).toBe('27');
       return HttpResponse.json({ items: [{
-        task: { id: 27, placeId: 7, placeName: '스키장', kind: 'PRICE', entityId: 31, label: '성인권',
+        task: { id: 27, placeId: 7, placeName: '스키장', homepage: 'https://example.com/ski', kind: 'PRICE', entityId: 31, label: '성인권',
           validUntil: '2026-12-05', reviewDueAt: '2026-12-06T10:30:00' },
         reason: '적용 기간 종료 · 재확인 기한 경과',
       }], nextBeforeId: null });
@@ -39,6 +39,9 @@ describe('운영 정보 검수 화면', () => {
       .toMatch(/^\/admin\/operating-changes\/?\?rechecks=1$/);
     expect(tabs.getByRole('link', { name: /변경 감지.*3곳/ }).getAttribute('aria-current')).toBeNull();
     expect(await screen.findByText('적용 기간 종료 · 재확인 기한 경과')).toBeTruthy();
+    const homepage = screen.getByRole('link', { name: /스키장 공식 홈페이지/ });
+    expect(homepage.getAttribute('href')).toBe('https://example.com/ski');
+    expect(homepage.getAttribute('target')).toBe('_blank');
     expect(screen.getByRole('link', { name: '이 항목 검수하기' }).getAttribute('href'))
       .toMatch(/^\/admin\/places\/detail\/?\?id=7#review-price-31$/);
   });
@@ -62,6 +65,7 @@ describe('운영 정보 검수 화면', () => {
     render(<QueryClientProvider client={createQueryClient()}><AdminOperatingChangesPage /></QueryClientProvider>);
 
     const card = within(await screen.findByRole('article', { name: '비발디파크 오션월드' }));
+    expect(card.queryByRole('link', { name: /공식 홈페이지/ })).toBeNull();
     expect(await screen.findByText('검수 대기 4개')).toBeTruthy();
     expect(card.getByText('재확인 4건')).toBeTruthy();
     expect(screen.getAllByRole('article')).toHaveLength(1);
@@ -81,7 +85,7 @@ describe('운영 정보 검수 화면', () => {
     };
     const hours = { candidateId: 2, field: 'operatingHours', previousValue: '09:00', newValue: '10:00', ...sources };
     const fee = { candidateId: 1, field: 'feeInfo', previousValue: null, newValue: '65,000원', ...sources };
-    const place = { placeId: 2, placeName: '테스트 시설' };
+    const place = { placeId: 2, placeName: '테스트 시설', homepage: 'https://example.com/facility' };
     vi.mocked(getOperatingChanges).mockResolvedValueOnce({
       items: [{ ...place, candidates: [hours, fee] }],
       page: 0, size: 20, totalElements: 1, dailyReview: { approvedFields: 3, reviewedPlaces: 3 },
@@ -91,6 +95,8 @@ describe('운영 정보 검수 화면', () => {
     render(<QueryClientProvider client={createQueryClient()}><AdminOperatingChanges /></QueryClientProvider>);
 
     const card = within(await screen.findByRole('article', { name: '테스트 시설' }));
+    expect(card.getByRole('link', { name: /테스트 시설 공식 홈페이지/ }).getAttribute('href'))
+      .toBe('https://example.com/facility');
     expect(card.getByText('변경 2건')).toBeTruthy();
     expect(screen.queryByText(/오늘 내가 승인한 장소/)).toBeNull();
     expect(card.getByRole('region', { name: '이용시간' })).toBeTruthy();
@@ -126,6 +132,7 @@ describe('운영 정보 검수 화면', () => {
     expect(await tabs.findByRole('link', { name: /변경 감지.*3곳/, current: 'page' })).toBeTruthy();
     expect(await screen.findByText(/이 장소에 현재 검수할 후보가 없어요/)).toBeTruthy();
     expect(await screen.findByRole('article', { name: '다른 검수 장소' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /공식 홈페이지/ })).toBeNull();
     expect(getOperatingChanges).toHaveBeenCalledWith(0, expect.any(AbortSignal), 7);
   });
 });

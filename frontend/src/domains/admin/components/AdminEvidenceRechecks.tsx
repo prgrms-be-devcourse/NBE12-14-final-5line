@@ -7,6 +7,7 @@ import type { Recheck } from '../api/adminEvidenceRecheckApi';
 import { adminWorkCountsKey } from '@/domains/notification/queries/adminNotificationQueries';
 import { evidenceFactLabel } from './AdminPlaceReview/AdminEvidenceFields';
 import { placeSecondaryButton } from './adminPlaceStyles';
+import ReviewPlaceHomepageLink from './ReviewPlaceHomepageLink';
 
 const ageLabels: Record<string, string> = { ADULT: '성인', CHILD: '소인', YOUTH: '청소년', SENIOR: '경로' };
 const dayLabels: Record<string, string> = {
@@ -54,7 +55,10 @@ export default function AdminEvidenceRechecks({ recheckId, pendingCount }: { rec
     {[...places].map(([placeId, group]) => (
       <article key={placeId} aria-labelledby={`recheck-place-${placeId}`} className="rounded-xl border border-slate-200 bg-white">
         <header className="flex flex-wrap items-baseline justify-between gap-x-3 px-5 py-4">
-          <h2 id={`recheck-place-${placeId}`} className="text-lg font-bold">{group[0].task.placeName ?? `장소 #${placeId}`}</h2>
+          <div className="flex min-w-0 items-center gap-1">
+            <h2 id={`recheck-place-${placeId}`} className="text-lg font-bold">{group[0].task.placeName ?? `장소 #${placeId}`}</h2>
+            <ReviewPlaceHomepageLink homepage={group[0].task.homepage} placeName={group[0].task.placeName ?? `장소 #${placeId}`} />
+          </div>
           <p className="text-sm text-slate-600">재확인 {group.length}건</p>
         </header>
         <ul>{group.map(item => <RecheckRow key={item.task.id} item={item}
