@@ -1373,7 +1373,7 @@ class AdminPlaceApiTests {
         String factRevision = jdbc.queryForObject("SELECT review_revision FROM place_fact_review_state WHERE fact_id=?", String.class, factId);
         String priceBody = """
                 {"result":"APPROVED","reason":"공식 요금 확인","priceChange":{"id":%d,"revision":"%s",
-                  "update":{"amountKrw":15000,"sourceKind":"OFFICIAL_WEBSITE","sourceUrl":"https://example.org/rates",
+                  "update":{"amountKrw":15000,"freeOfCharge":false,"sourceKind":"OFFICIAL_WEBSITE","sourceUrl":"https://example.org/rates",
                   "checkedAt":"2026-11-24T09:00:00"}}}
                 """;
 
@@ -1426,9 +1426,12 @@ class AdminPlaceApiTests {
         try {
             mvc.perform(resolvePlaceReport(reportId, admin, """
                     {"result":"APPROVED","reason":"공식 요금 확인","priceChange":{"id":%d,"revision":"%s",
-                     "update":{"amountKrw":15000,"sourceKind":"OFFICIAL_WEBSITE","sourceUrl":"https://example.org/rates",
+                     "update":{"amountKrw":15000,"freeOfCharge":false,"sourceKind":"OFFICIAL_WEBSITE","sourceUrl":"https://example.org/rates",
                      "checkedAt":"2026-12-02T09:00:00"}}}
-                    """.formatted(priceId, revision))).andExpect(status().isBadRequest());
+                    """.formatted(priceId, revision))).andExpect(status().isBadRequest())
+                    .andExpect(result -> assertThat(result.getResolvedException())
+                            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                            .hasMessageContaining("실제 확인 시각을 입력해 주세요."));
             assertThat(jdbc.queryForObject("SELECT review_revision FROM place_price_review_state WHERE price_id=?",
                     String.class, priceId)).isEqualTo(revision);
             mvc.perform(get("/api/v1/admin/place-reports/{id}", reportId.longValue()).cookie(admin.cookies()))
